@@ -12,15 +12,15 @@
 - Unit tests: 7 passed.
 - PostgreSQL 17 and S3 emulator API tests: 4 passed.
 - Chromium: 4 scenarios passed, including Drive at 390px and 1280px, TOTP and session management, and the PWA offline fallback.
-- Real Compose: verification pending on the GitHub Actions runner.
+- Real Compose: fresh startup and all four API scenarios passed against PostgreSQL and MinIO in run 48623179764. The job stopped at Playwright system dependency installation, before browser and persistence verification.
 
 ## In progress
 
-P1 Foundation and auth. Work includes first-run Compose setup, 2FA and recovery, session management, PWA installation, and build, lint, and test gates.
+P1 Foundation and auth is implemented. The outstanding gate is a real Compose deployment and persistence test on GitHub Actions.
 
 ## Exact next step
 
-Coordinate the auth API contract, run the production build and lint, then run the PostgreSQL and browser suites alongside the Compose smoke test. Record the outcomes here before declaring P1 complete and beginning P2.
+Check the [P1 verification run](https://github.com/itspsr/bharatbox/actions/runs/48623179764) for fresh Compose startup and the container recreation test. If it passes, record the results, publish the verified tree on `main`, and start P2 with the item hierarchy and version migration. If it fails, read the failed step log and rerun after a targeted fix.
 
 ## Remaining phases
 

@@ -26,3 +26,6 @@ Univer licensing references: [Open-source and commercial editions](https://unive
 - Validate moves and restores under a per-owner transaction. Reject destination cycles and conflicting live names. Hide descendants of a trashed folder from normal browsing and share access.
 - Store public share tokens as hashes and issue short-lived access after password verification. Recheck revocation and expiry when serving shared content.
 - Record upload expiry and storage cleanup in PostgreSQL. Redis and BullMQ run retryable jobs without deciding the authoritative quota state.
+- Schedule cleanup with a single BullMQ worker. Let a bounded database scan recover overdue uploads after a worker or Redis restart. Delete a quota reservation only after object storage confirms cleanup.
+- Exchange a share token from the public page URL fragment for a short-lived, path-scoped cookie grant. Persist only token hashes and recheck expiry, revocation, and effective visibility before download.
+- Limit previews to bounded plain text and verified raster types. Keep other formats available as attachments.
