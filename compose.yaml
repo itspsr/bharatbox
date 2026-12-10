@@ -1,48 +1,132 @@
 services:
+  initialize:
+    image: node:24-bookworm-slim
+    volumes:
+      - db-credentials:/run/bharatbox/db
+      - storage-credentials:/run/bharatbox/storage
+      - auth-credentials:/run/bharatbox/auth
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      S3_PASSWORD: ${S3_PASSWORD:-}
+      AUTH_ENCRYPTION_KEY: ${AUTH_ENCRYPTION_KEY:-}
+    command:
+      - node
+      - -e
+      - |
+        const { randomBytes } = require('node:crypto');
+        const { chownSync, existsSync, readFileSync, renameSync, writeFileSync } = require('node:fs');
+        const paths = {
+          DB_PASSWORD: '/run/bharatbox/db/password',
+          S3_PASSWORD: '/run/bharatbox/storage/password',
+          AUTH_ENCRYPTION_KEY: '/run/bharatbox/auth/key',
+        };
+        for (const [name, path] of Object.entries(paths)) {
+          const configured = process.env[name];
+          const stored = existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+          if (stored !== undefined && configured && configured !== stored) {
+            throw new Error(name + ' differs from the initialized value');
+          }
+          const value = stored ?? (configured || randomBytes(32).toString('hex'));
+          if (/[\r\n\0]/.test(value) ||
+              (name === 'AUTH_ENCRYPTION_KEY' ? !/^[a-fA-F0-9]{64}$$/.test(value) : value.length < 8)) {
+            throw new Error(name + ' has an invalid format');
+          }
+          if (stored === undefined) {
+            const temporary = path + '.new';
+            writeFileSync(temporary, value, { mode: 0o400 });
+            chownSync(temporary, 1000, 1000);
+            renameSync(temporary, path);
+          }
+        }
   db:
     image: postgres:17
     environment:
       POSTGRES_USER: bharatbox
       POSTGRES_DB: bharatbox
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run ./setup.sh}
+      POSTGRES_PASSWORD_FILE: /run/bharatbox/db/password
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - db-credentials:/run/bharatbox/db:ro
+    depends_on:
+      initialize:
+        condition: service_completed_successfully
     healthcheck:
-      test: [CMD-SHELL, "pg_isready -U bharatbox -d bharatbox"]
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, bharatbox, -d, bharatbox]
       interval: 3s
       timeout: 3s
       retries: 20
   storage:
-    image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
-    command: server /data
+    build:
+      context: .
+      target: storage
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        export MINIO_ROOT_PASSWORD="$$(cat /run/bharatbox/storage/password)"
+        exec minio server /data
     environment:
       MINIO_ROOT_USER: bharatbox
-      MINIO_ROOT_PASSWORD: ${S3_PASSWORD:?Run ./setup.sh}
     volumes:
       - objects:/data
+      - storage-credentials:/run/bharatbox/storage:ro
+    depends_on:
+      initialize:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:9000/minio/health/ready]
+      interval: 3s
+      timeout: 3s
+      retries: 20
   api:
-    build: .
-    command: npm run api
+    build:
+      context: .
+      target: app
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        db_password="$$(node -p 'encodeURIComponent(require("node:fs").readFileSync("/run/bharatbox/db/password", "utf8"))')"
+        export DATABASE_URL="postgresql://bharatbox:$$db_password@db:5432/bharatbox"
+        export AWS_SECRET_ACCESS_KEY="$$(cat /run/bharatbox/storage/password)"
+        export AUTH_ENCRYPTION_KEY="$$(cat /run/bharatbox/auth/key)"
+        exec node dist/server.js
     environment:
-      DATABASE_URL: postgresql://bharatbox:${DB_PASSWORD}@db:5432/bharatbox
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
       S3_ENDPOINT: http://storage:9000
       S3_PATH_STYLE: "true"
       S3_INIT_BUCKET: "true"
       AWS_ACCESS_KEY_ID: bharatbox
-      AWS_SECRET_ACCESS_KEY: ${S3_PASSWORD:?Run ./setup.sh}
+    volumes:
+      - db-credentials:/run/bharatbox/db:ro
+      - storage-credentials:/run/bharatbox/storage:ro
+      - auth-credentials:/run/bharatbox/auth:ro
     depends_on:
       storage:
-        condition: service_started
+        condition: service_healthy
       db:
         condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
   web:
-    build: .
-    command: npm run web -- --port 8080
+    build:
+      context: .
+      target: app
+    command: npm run web -- --hostname 0.0.0.0 --port 8080
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 volumes:
   pgdata:
   objects:
+  db-credentials:
+  storage-credentials:
+  auth-credentials:

@@ -12,8 +12,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run lint
+      - run: npm run build
       - run: npm test
-      - run: ./setup.sh
+      - run: docker compose up --build --wait
       - run: curl --retry 30 --retry-all-errors --retry-delay 1 -fsS http://localhost:8080/api/health
       - run: node --test tests/api.integration.mjs
       - run: python -m pip install playwright

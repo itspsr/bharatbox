@@ -1,0 +1,140 @@
+'use client';
+
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { request, type Account } from './api';
+import { QuotaSettings } from './quota-settings';
+
+type Enrollment = { secret: string; uri: string };
+type Session = { id: string; createdAt: string; expiresAt: string; current: boolean };
+
+type Props = {
+  account: Account;
+  onAccountChange: (account: Account) => void;
+  onSignOut: () => void;
+};
+
+function dateLabel(date: string) {
+  return new Date(date).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+export function SecuritySettings({ account, onAccountChange, onSignOut }: Props) {
+  const [enrollment, setEnrollment] = useState<Enrollment>();
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>();
+  const [sessions, setSessions] = useState<Session[]>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  function loadSessions() {
+    return request<Session[]>('auth/sessions');
+  }
+
+  useEffect(() => {
+    let active = true;
+    loadSessions().then(result => { if (active) setSessions(result); })
+      .catch(failure => { if (active) setError(failure.message); });
+    return () => { active = false; };
+  }, []);
+
+  async function action(work: () => Promise<void>) {
+    setBusy(true);
+    setError('');
+    try {
+      await work();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Request failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>, work: (values: FormData) => Promise<void>) {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    void action(() => work(values));
+  }
+
+  let controls: ReactNode;
+  if (recoveryCodes) {
+    controls = (
+      <div aria-labelledby="recovery-heading" className="grid gap-3">
+        <h4 id="recovery-heading" className="text-lg font-semibold">Recovery codes</h4>
+        <p>Store these codes somewhere safe before closing this screen. Each code can be used once to sign in.</p>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {recoveryCodes.map(code => <li key={code}><code>{code}</code></li>)}
+        </ul>
+        <button className="primary justify-self-start" onClick={() => setRecoveryCodes(undefined)}>Done saving codes</button>
+      </div>
+    );
+  } else if (account.totp_enabled) {
+    controls = (
+      <form className="grid max-w-md gap-3" onSubmit={event => submit(event, async values => {
+        await request('auth/totp/disable', 'POST', { password: values.get('password'), code: values.get('code') });
+        onAccountChange({ ...account, totp_enabled: false });
+      })}>
+        <p>Two-factor authentication is enabled.</p>
+        <label className="grid gap-1">Password<input name="password" type="password" autoComplete="current-password" required /></label>
+        <label className="grid gap-1">Authenticator or recovery code<input name="code" maxLength={64} autoComplete="one-time-code" required /></label>
+        <button disabled={busy} className="primary justify-self-start">Disable two-factor authentication</button>
+      </form>
+    );
+  } else if (enrollment) {
+    controls = (
+      <form className="grid max-w-md gap-3" onSubmit={event => submit(event, async values => {
+        const result = await request<{ recoveryCodes: string[] }>('auth/totp/enable', 'POST', { code: values.get('code') });
+        setRecoveryCodes(result.recoveryCodes);
+        setEnrollment(undefined);
+        onAccountChange({ ...account, totp_enabled: true });
+      })}>
+        <p>Add the setup key to your authenticator app, then enter the six-digit code it generates.</p>
+        <label className="grid gap-1">Setup key<input readOnly value={enrollment.secret} className="font-mono" /></label>
+        {enrollment.uri.startsWith('otpauth://totp/') && <a href={enrollment.uri} className="underline">Open authenticator app</a>}
+        <label className="grid gap-1">Authenticator code<input name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" required /></label>
+        <div className="flex flex-wrap gap-2">
+          <button disabled={busy} className="primary">Enable two-factor authentication</button>
+          <button disabled={busy} type="button" onClick={() => { setEnrollment(undefined); setError(''); }}>Cancel setup</button>
+        </div>
+      </form>
+    );
+  } else {
+    controls = (
+      <form className="grid max-w-md gap-3" onSubmit={event => submit(event, async values => {
+        setEnrollment(await request<Enrollment>('auth/totp/setup', 'POST', { password: values.get('password') }));
+      })}>
+        <label className="grid gap-1">Password<input name="password" type="password" autoComplete="current-password" required /></label>
+        <button disabled={busy} className="primary justify-self-start">Set up two-factor authentication</button>
+      </form>
+    );
+  }
+
+  return (
+    <section className="panel rounded-2xl p-5 md:p-8" aria-labelledby="security-heading">
+      <h2 id="security-heading" className="mb-5 text-2xl font-semibold">Security settings</h2>
+      {error && <p role="alert" className="mb-4">{error}</p>}
+      <section className="mb-8" aria-labelledby="totp-heading">
+        <h3 id="totp-heading" className="mb-3 text-lg font-semibold">Two-factor authentication</h3>
+        {controls}
+      </section>
+      <section aria-labelledby="sessions-heading">
+        <h3 id="sessions-heading" className="mb-3 text-lg font-semibold">Active sessions</h3>
+        {sessions ? (
+          <ul className="grid gap-3">
+            {sessions.map(session => (
+              <li className="panel flex flex-wrap items-center justify-between gap-3 rounded-lg p-3" key={session.id}>
+                <div>
+                  <p className="font-medium">{session.current ? 'Current session' : 'Signed-in session'}</p>
+                  <p className="text-sm">Started {dateLabel(session.createdAt)} · Expires {dateLabel(session.expiresAt)}</p>
+                </div>
+                {!session.current && <button className="underline" disabled={busy} onClick={() => void action(async () => {
+                  await request('auth/sessions/' + encodeURIComponent(session.id), 'DELETE');
+                  setSessions(current => current?.filter(candidate => candidate.id !== session.id));
+                })}>Revoke session</button>}
+              </li>
+            ))}
+          </ul>
+        ) : <p role="status">{error ? 'Could not load sessions.' : 'Loading sessions…'}</p>}
+        {sessions?.length === 0 && <button className="underline" onClick={onSignOut}>Return to sign in</button>}
+      </section>
+      {account.is_admin && <QuotaSettings />}
+    </section>
+  );
+}

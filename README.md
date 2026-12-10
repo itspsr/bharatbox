@@ -8,29 +8,50 @@ This early development checkpoint includes account signup, sign-in, revocable se
 
 ## Local setup
 
-Install Docker with Compose v2 and OpenSSL, then run:
+Install Docker with Compose v2. From a fresh clone, run:
 
 ```sh
-./setup.sh
+docker compose up
 ```
 
-Open http://localhost:8080. The API schema is served at http://localhost:8080/api/docs. The setup script creates distinct database and object-storage passwords in an ignored `.env` file on first run. Keep that file alongside the named database volume for subsequent starts.
+Open [BharatBox](http://localhost:8080) and create an account. For a background start that waits for health checks, run `./setup.sh`. Compose initializes distinct database, object-storage, and authenticator-encryption secrets in named volumes. Keep those volumes with your data and backups.
+
+## How to use it
+
+- Create a folder from Drive and open it to upload into that folder. Use the file picker or drag in a file.
+- After an interruption, select the original file under its pending upload entry. BharatBox checks the previously received parts before sending the remaining ones.
+- Select a filename to download it. Pending uploads can be cancelled to release their reserved quota.
 
 ## Architecture
 
-Next.js and Tailwind serve the web UI and proxy same-origin API requests to NestJS. PostgreSQL stores accounts, session token hashes, folder and upload metadata, and quota usage. MinIO stores private objects. Compose keeps PostgreSQL, MinIO, and the API on the private application network and binds the web app to loopback.
+Next.js and Tailwind serve the web UI and proxy same-origin API requests to NestJS. PostgreSQL stores account, session, upload, and quota records. MinIO stores private objects. Compose keeps the data services and API on a private network. The web app binds to loopback by default.
+
+The [API documentation](http://localhost:8080/api/docs) is available when BharatBox is running. See [project status](STATUS.md), [decisions](DECISIONS.md), [bugs](BUGS.md), and [blockers](BLOCKERS.md).
 
 ## Verification
 
-With Node 24 installed, run `npm ci`, `npm test`, and `npm run build`. Once the app is running, run `node --test tests/api.integration.mjs`. After installing Python Playwright and Chromium, run `python tests/browser.py`.
+With Node 24 installed, run:
+
+```sh
+npm ci
+npm run lint
+npm run build
+npm test
+```
+
+With Compose running, run `node --test tests/api.integration.mjs`. Install Python Playwright and Chromium to run `python tests/browser.py`.
 
 ## Roadmap
 
-1. Finish Drive with rename, move, trash, versions, search, previews, and sharing. Add automatic cleanup of abandoned uploads. Add TOTP, administration, compliant production deployment, and PWA installation.
-2. Add Notes and Reminders.
-3. Add Sheets and test XLSX and CSV round trips.
-4. Add Photos and Flutter, starting with Android.
-5. Add the private vault and opt-in local AI, then publish v0.1.0.
+| Phase | Scope |
+| --- | --- |
+| P1 | Foundation and auth |
+| P2 | Drive |
+| P3 | Notes and Reminders |
+| P4 | Sheets |
+| P5 | Photos and Flutter |
+| P6 | AI, vault, and security |
+| P7 | v0.1.0 release |
 
 ## Donations
 

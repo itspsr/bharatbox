@@ -1,20 +1,31 @@
 import 'reflect-metadata';
-import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, Module, Param, Post, Put, Query, StreamableFile, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Module, NotFoundException, Param, Patch, Post, Put, Query, StreamableFile, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { ApiBody, ApiCookieAuth, ApiOperation, ApiResponse, DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { raw, type Request, type Response } from 'express';
 import type { Readable } from 'node:stream';
 import * as storage from './storage';
-import { rateLimit } from 'express-rate-limit';
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
+import * as auth from './auth';
+import * as admin from './admin';
 import { readFile } from 'node:fs/promises';
-import { digest, fileName, hashPassword, token, verifyPassword } from './security';
+import {
+  digest, enforceAccountLoginLimit, fileName, hashPassword, loginRateLimit, mfaRateLimit, passwordNeedsRehash, signupRateLimit, token, verifyPassword,
+} from './security';
 
 const db = new Pool({ connectionString: process.env.DATABASE_URL });
 const cookie = 'bharatbox_session';
 const publicOrigin = process.env.PUBLIC_ORIGIN ?? 'http://localhost:8080';
 const cookieOptions = { httpOnly: true, sameSite: 'strict' as const, secure: publicOrigin.startsWith('https:'), path: '/' };
 const day = 86400000;
+const passwordField = { type: 'string', minLength: 12, maxLength: 128, writeOnly: true };
+const emailField = { type: 'string', format: 'email', maxLength: 254 };
+const codeField = { type: 'string', maxLength: 32, writeOnly: true };
+const credentialsSchema = {
+  type: 'object',
+  properties: { email: emailField, password: passwordField },
+  required: ['email', 'password'],
+};
 
 function credentials(body: Record<string, unknown> | undefined) {
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
@@ -34,14 +45,20 @@ function sessionToken(req: Request) {
 async function account(req: Request) {
   const key = sessionToken(req);
   if (!key) throw new UnauthorizedException();
-  const result = await db.query('SELECT users.id, email, quota_bytes, used_bytes FROM users JOIN sessions ON users.id = sessions.user_id WHERE token_hash = $1 AND expires_at > now()', [key]);
+  const result = await db.query(`SELECT users.id AS id, email, quota_bytes, used_bytes, is_admin,
+          EXISTS (SELECT 1 FROM account_totp WHERE user_id = users.id AND pending_until IS NULL) AS totp_enabled
+          FROM users JOIN sessions ON users.id = sessions.user_id WHERE token_hash = $1 AND expires_at > now()`, [key]);
   if (!result.rowCount) throw new UnauthorizedException();
   return result.rows[0];
 }
 
-async function session(res: Response, id: string) {
+async function createSession(database: Pool | PoolClient, id: string) {
   const value = token();
-  await db.query('INSERT INTO sessions VALUES ($1, $2, $3)', [digest(value), id, new Date(Date.now() + 7 * day)]);
+  await database.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)', [digest(value), id, new Date(Date.now() + 7 * day)]);
+  return value;
+}
+
+function writeSessionCookie(res: Response, value: string) {
   res.cookie(cookie, value, { ...cookieOptions, maxAge: 7 * day });
 }
 
@@ -72,23 +89,35 @@ class BharatBoxController {
   }
 
   @Post('auth/signup')
+  @ApiBody({ schema: credentialsSchema })
   async signup(@Body() body: Record<string, unknown>, @Res({ passthrough: true }) res: Response) {
     const { email, password } = credentials(body);
     const result = await db.query('INSERT INTO users (email, password_hash) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING id', [email, await hashPassword(password)]);
     if (!result.rowCount) throw new ConflictException('Account already exists');
-    await session(res, result.rows[0].id);
+    writeSessionCookie(res, await createSession(db, result.rows[0].id));
     return { email };
   }
 
   @Post('auth/login')
+  @ApiBody({ schema: { ...credentialsSchema, properties: { ...credentialsSchema.properties, code: codeField } } })
+  @ApiResponse({ status: 401, description: 'Invalid credentials or verification code. A missing factor returns SECOND_FACTOR_REQUIRED.' })
   @HttpCode(200)
   async login(@Body() body: Record<string, unknown>, @Res({ passthrough: true }) res: Response) {
     const { email, password } = credentials(body);
+    enforceAccountLoginLimit(email);
     const result = await db.query('SELECT id, password_hash FROM users WHERE email = $1', [email]);
     const user = result.rows[0];
     const valid = await verifyPassword(password, user?.password_hash ?? dummyHash);
     if (!user || !valid) throw new UnauthorizedException('Invalid credentials');
-    await session(res, user.id);
+    const upgradedHash = passwordNeedsRehash(user.password_hash) ? await hashPassword(password) : null;
+    const value = await auth.accountTransaction(db, user.id, async tx => {
+      await auth.verifyLoginFactor(tx, user.id, body?.code);
+      if (upgradedHash) {
+        await tx.query('UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash = $3', [upgradedHash, user.id, user.password_hash]);
+      }
+      return createSession(tx, user.id);
+    });
+    writeSessionCookie(res, value);
     return { email };
   }
 
@@ -99,9 +128,84 @@ class BharatBoxController {
     res.clearCookie(cookie, cookieOptions);
   }
 
+  @Post('auth/totp/setup')
+  @ApiCookieAuth(cookie)
+  @ApiBody({ schema: { type: 'object', properties: { password: passwordField }, required: ['password'] } })
+  @ApiOperation({ summary: 'Start authenticator enrollment and return the secret and provisioning URI' })
+  @HttpCode(200)
+  async setupTotp(@Req() req: Request, @Body() body: Record<string, unknown>) {
+    const { id, email } = await account(req);
+    return auth.startTotp(db, id, sessionToken(req), email, body?.password);
+  }
+
+  @Post('auth/totp/enable')
+  @ApiCookieAuth(cookie)
+  @ApiBody({ schema: { type: 'object', properties: { code: codeField }, required: ['code'] } })
+  @ApiOperation({ summary: 'Enable TOTP and return the one-time set of recovery codes' })
+  @HttpCode(200)
+  async enableTotp(@Req() req: Request, @Body() body: Record<string, unknown>) {
+    const { id } = await account(req);
+    return auth.enableTotp(db, id, sessionToken(req), body?.code);
+  }
+
+  @Post('auth/totp/disable')
+  @ApiCookieAuth(cookie)
+  @ApiBody({ schema: { type: 'object', properties: { password: passwordField, code: codeField }, required: ['password', 'code'] } })
+  @HttpCode(204)
+  async disableTotp(@Req() req: Request, @Body() body: Record<string, unknown>) {
+    const { id } = await account(req);
+    await auth.disableTotp(db, id, sessionToken(req), body?.password, body?.code);
+  }
+
+  @Get('auth/sessions')
+  @ApiCookieAuth(cookie)
+  async sessions(@Req() req: Request) {
+    const { id } = await account(req);
+    const result = await db.query(
+      `SELECT id, created_at AS "createdAt", expires_at AS "expiresAt", token_hash = $2 AS current
+       FROM sessions WHERE user_id = $1 AND expires_at > now() ORDER BY created_at DESC, id`,
+      [id, sessionToken(req)],
+    );
+    return result.rows;
+  }
+
+  @Delete('auth/sessions/:sessionId')
+  @ApiCookieAuth(cookie)
+  @HttpCode(204)
+  async revokeSession(@Req() req: Request, @Param('sessionId') sessionId: string, @Res({ passthrough: true }) res: Response) {
+    const { id } = await account(req);
+    const key = sessionToken(req);
+    const result = await db.query(
+      'DELETE FROM sessions WHERE user_id = $1 AND id = $2 RETURNING token_hash = $3 AS current',
+      [id, requiredId(sessionId), key],
+    );
+    if (!result.rowCount) throw new NotFoundException('Session unavailable');
+    if (result.rows[0].current) res.clearCookie(cookie, cookieOptions);
+  }
+
   @Get('account')
   async me(@Req() req: Request) {
     return account(req);
+  }
+
+  @Get('admin/users')
+  @ApiCookieAuth(cookie)
+  async listAccounts(@Req() req: Request, @Query('after') cursor?: string) {
+    const user = await account(req);
+    if (!user.is_admin) throw new ForbiddenException();
+    return admin.listAccounts(db, cursor === undefined ? null : requiredId(cursor));
+  }
+
+  @Patch('admin/users/:id/quota')
+  @ApiCookieAuth(cookie)
+  @ApiBody({ schema: {
+    type: 'object', properties: { quotaBytes: { oneOf: [{ type: 'string', pattern: '^[0-9]+$' }, { type: 'integer', minimum: 0 }] } },
+    required: ['quotaBytes'],
+  } })
+  async updateQuota(@Req() req: Request, @Param('id') id: string, @Body() body: Record<string, unknown>) {
+    const user = await account(req);
+    if (!user.is_admin) throw new ForbiddenException();
+    return admin.updateQuota(db, requiredId(id), body?.quotaBytes);
   }
 
   @Get('drive/items')
@@ -185,7 +289,9 @@ async function bootstrap() {
   await storage.prepareStorage();
   const app = await NestFactory.create(BharatBoxModule);
   app.setGlobalPrefix('api');
-  app.use('/api/auth', rateLimit({ windowMs: 60000, limit: 12, standardHeaders: 'draft-8', legacyHeaders: false }));
+  app.use('/api/auth/login', loginRateLimit);
+  app.use('/api/auth/signup', signupRateLimit);
+  app.use('/api/auth/totp', mfaRateLimit);
   app.use((req: Request, res: Response, next: (error?: unknown) => void) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -196,7 +302,7 @@ async function bootstrap() {
     next();
   });
   app.use('/api/drive/uploads', raw({ type: 'application/octet-stream', limit: storage.partBytes, inflate: false }));
-  const config = new DocumentBuilder().setTitle('BharatBox').setVersion('0.0.1').addCookieAuth(cookie).build();
+  const config = new DocumentBuilder().setTitle('BharatBox').setVersion('0.0.1').addCookieAuth(cookie, { type: 'apiKey' }, cookie).build();
   SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, config));
   app.enableShutdownHooks();
   await app.listen(4000, '0.0.0.0');

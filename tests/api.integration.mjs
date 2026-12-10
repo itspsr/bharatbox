@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 
 const base = process.env.TEST_ORIGIN ?? 'http://localhost:8080';
 
@@ -82,4 +82,89 @@ test('multipart resumes, verifies quota and ownership, and downloads identical b
   const abandoned = await (await start('cancel.dat', tail.length)).json();
   assert.equal((await request('drive/uploads/' + abandoned.id, { method: 'DELETE', cookie })).status, 204);
   assert.deepEqual(await (await request('drive/uploads', { cookie })).json(), []);
+});
+
+function totp(secret) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bytes = [];
+  let bits = 0;
+  let value = 0;
+  for (const character of secret) {
+    const index = alphabet.indexOf(character.toUpperCase());
+    assert.notEqual(index, -1, 'TOTP secret is unpadded Base32');
+    value = (value << 5) | index;
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((value >>> bits) & 255);
+    }
+  }
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const hash = createHmac('sha1', Buffer.from(bytes)).update(counter).digest();
+  const offset = hash.at(-1) & 15;
+  return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
+
+function cookieFrom(response) {
+  const header = response.headers.get('set-cookie');
+  assert.ok(header);
+  return header.split(';')[0];
+}
+
+test('TOTP prevents password-only login, revokes other sessions, and consumes recovery codes', async () => {
+  const credentials = { email: randomUUID() + '@example.test', password: randomUUID() };
+  const signup = await request('auth/signup', { method: 'POST', body: credentials });
+  assert.equal(signup.status, 201);
+  const current = cookieFrom(signup);
+  const oldLogin = await request('auth/login', { method: 'POST', body: credentials });
+  assert.equal(oldLogin.status, 200);
+  const oldCookie = cookieFrom(oldLogin);
+
+  const setup = await request('auth/totp/setup', { method: 'POST', cookie: current, body: { password: credentials.password } });
+  assert.ok(setup.ok);
+  const { secret, uri } = await setup.json();
+  assert.equal(new URL(uri).protocol, 'otpauth:');
+  assert.equal(new URL(uri).searchParams.get('secret'), secret);
+  const code = totp(secret);
+  const enable = await request('auth/totp/enable', { method: 'POST', cookie: current, body: { code } });
+  assert.ok(enable.ok);
+  const { recoveryCodes } = await enable.json();
+  assert.ok(recoveryCodes.length > 1);
+  assert.equal(new Set(recoveryCodes).size, recoveryCodes.length);
+  assert.equal((await request('account', { cookie: oldCookie })).status, 401);
+  assert.equal((await (await request('account', { cookie: current })).json()).totp_enabled, true);
+
+  const challenge = await request('auth/login', { method: 'POST', body: credentials });
+  assert.equal(challenge.status, 401);
+  assert.equal((await challenge.json()).code, 'SECOND_FACTOR_REQUIRED');
+  assert.equal(challenge.headers.has('set-cookie'), false);
+  const replayed = await request('auth/login', { method: 'POST', body: { ...credentials, code } });
+  assert.equal(replayed.status, 401);
+  assert.equal(replayed.headers.has('set-cookie'), false);
+
+  function recover() {
+    return request('auth/login', { method: 'POST', body: { ...credentials, code: recoveryCodes[0] } });
+  }
+  const attempts = await Promise.all([recover(), recover()]);
+  assert.deepEqual(attempts.map(response => response.status).sort(), [200, 401]);
+  const recoveredCookie = cookieFrom(attempts.find(response => response.ok));
+
+  const response = await request('auth/sessions', { cookie: current });
+  assert.equal(response.status, 200);
+  const sessions = await response.json();
+  assert.equal(sessions.length, 2);
+  assert.equal(sessions.filter(session => session.current).length, 1);
+  const recoveredSession = sessions.find(session => !session.current);
+  const revoked = await request('auth/sessions/' + recoveredSession.id, { method: 'DELETE', cookie: current });
+  assert.equal(revoked.status, 204);
+  assert.equal((await request('account', { cookie: recoveredCookie })).status, 401);
+  assert.equal((await request('account', { cookie: current })).status, 200);
+
+  const disable = await request('auth/totp/disable', {
+    method: 'POST', cookie: current, body: { password: credentials.password, code: recoveryCodes[1] },
+  });
+  assert.equal(disable.status, 204);
+  assert.equal((await (await request('account', { cookie: current })).json()).totp_enabled, false);
+  assert.equal((await request('auth/login', { method: 'POST', body: credentials })).status, 200);
 });

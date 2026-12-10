@@ -2,25 +2,12 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 
+import { ApiError, request, type Account } from './api';
+import { SecuritySettings } from './security-settings';
 import { transmit, type PendingUpload } from './upload';
 
-type Account = { email: string; used_bytes: string; quota_bytes: string };
 type Folder = { id: string; name: string };
 type Item = Folder & { kind: 'folder' | 'file' };
-
-async function request<T>(path: string, method = 'GET', body?: object): Promise<T> {
-  const response = await fetch('/api/' + path, {
-    method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-    cache: 'no-store',
-  });
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    throw new Error(data.message ?? 'Request failed');
-  }
-  return response.status === 204 ? undefined as T : response.json();
-}
 
 export default function Home() {
   const [account, setAccount] = useState<Account>();
@@ -29,6 +16,8 @@ export default function Home() {
   const [uploads, setUploads] = useState<PendingUpload[]>([]);
   const [progress, setProgress] = useState<number>();
   const [mode, setMode] = useState('login');
+  const [needsCode, setNeedsCode] = useState(false);
+  const [security, setSecurity] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const parent = path.at(-1)?.id;
@@ -39,7 +28,7 @@ export default function Home() {
 
   useEffect(() => {
     request<Account>('account').then(setAccount).catch(error => {
-      if (error.message !== 'Unauthorized') setError(error.message);
+      if (!(error instanceof ApiError && error.status === 401)) setError(error.message);
     });
   }, []);
 
@@ -69,8 +58,18 @@ export default function Home() {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     void action(async () => {
-      await request('auth/' + mode, 'POST', { email: values.get('email'), password: values.get('password') });
+      const code = values.get('code');
+      try {
+        await request('auth/' + mode, 'POST', { email: values.get('email'), password: values.get('password'), ...(code ? { code } : {}) });
+      } catch (failure) {
+        if (mode === 'login' && failure instanceof ApiError && failure.code === 'SECOND_FACTOR_REQUIRED') {
+          setNeedsCode(true);
+          return;
+        }
+        throw failure;
+      }
       setAccount(await request<Account>('account'));
+      setNeedsCode(false);
     });
   }
 
@@ -115,14 +114,24 @@ export default function Home() {
     <main className="mx-auto max-w-4xl px-5 py-10 md:py-20">
       <header className="mb-8 flex items-center justify-between gap-4">
         <h1 className="text-4xl font-bold tracking-tight">BharatBox</h1>
-        {account && <button disabled={busy} onClick={() => void action(async () => {
-          await request('auth/session', 'DELETE');
-          setAccount(undefined);
-          navigate([]);
-        })}>Sign out</button>}
+        {account && <div className="flex flex-wrap justify-end">
+          <button disabled={busy} onClick={() => { setSecurity(!security); setError(''); }}>
+            {security ? 'Back to Drive' : 'Security settings'}
+          </button>
+          <button disabled={busy} onClick={() => void action(async () => {
+            await request('auth/session', 'DELETE');
+            setAccount(undefined);
+            setSecurity(false);
+            navigate([]);
+          })}>Sign out</button>
+        </div>}
       </header>
       {error && <p role="alert" className="mb-4 font-medium">{error}</p>}
-      {account ? (
+      {account && security ? <SecuritySettings account={account} onAccountChange={setAccount} onSignOut={() => {
+        setAccount(undefined);
+        setSecurity(false);
+        navigate([]);
+      }} /> : account ? (
         <section className="panel rounded-2xl p-5 md:p-8">
           <p className="mb-4 break-all text-sm">{account.email}</p>
           <nav aria-label="Current folder" className="mb-4 flex flex-wrap">
@@ -175,9 +184,12 @@ export default function Home() {
           <form onSubmit={authenticate} className="grid gap-4">
             <label className="grid gap-1">Email<input required type="email" name="email" autoComplete="email" /></label>
             <label className="grid gap-1">Password<input required minLength={12} maxLength={128} type="password" name="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
+            {needsCode && mode === 'login' && <label className="grid gap-1">Authenticator or recovery code
+              <input autoFocus required name="code" maxLength={64} autoComplete="one-time-code" />
+            </label>}
             <button disabled={busy} className="primary">{mode === 'login' ? 'Sign in' : 'Create account'}</button>
           </form>
-          <button className="mt-3 underline" disabled={busy} onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); }}>
+          <button className="mt-3 underline" disabled={busy} onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setNeedsCode(false); setError(''); }}>
             {mode === 'login' ? 'Create an account' : 'Use an existing account'}
           </button>
         </section>

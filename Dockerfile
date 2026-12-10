@@ -1,4 +1,20 @@
-FROM node:24-bookworm-slim AS build
+FROM golang:1.26-bookworm AS minio-build
+ARG MINIO_VERSION=RELEASE.2025-10-15T17-29-55Z
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOBIN=/out go install github.com/minio/minio@${MINIO_VERSION}
+
+FROM debian:bookworm-slim AS storage
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /data /home/minio \
+    && chown 1000:1000 /data /home/minio
+COPY --from=minio-build /out/minio /usr/local/bin/minio
+ENV HOME=/home/minio
+USER 1000:1000
+
+FROM node:24-bookworm-slim AS app
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -6,5 +22,6 @@ COPY . .
 ARG API_ORIGIN=http://api:4000
 ENV API_ORIGIN=${API_ORIGIN}
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+RUN npm run build && chown -R node:node /app/apps/web/.next
 ENV NODE_ENV=production
+USER node

@@ -1,7 +1,92 @@
+import base64
+import hmac
 import os
+import time
 import uuid
 
 from playwright.sync_api import expect, sync_playwright
+
+
+def authenticator_code(secret):
+    key = base64.b32decode(secret)
+    counter = (int(time.time()) // 30).to_bytes(8, "big")
+    digest = hmac.digest(key, counter, "sha1")
+    offset = digest[-1] & 15
+    number = int.from_bytes(digest[offset : offset + 4], "big") & 0x7FFFFFFF
+    return f"{number % 1_000_000:06d}"
+
+
+def sign_in_with_recovery(page, base, email, password, code):
+    page.goto(base)
+    page.get_by_label("Email").fill(email)
+    page.get_by_label("Password").fill(password)
+    page.get_by_role("button", name="Sign in", exact=True).click()
+    challenge = page.get_by_label("Authenticator or recovery code")
+    expect(challenge).to_be_visible()
+    expect(page.get_by_role("button", name="Security settings")).to_have_count(0)
+    challenge.fill(code)
+    page.get_by_role("button", name="Sign in", exact=True).click()
+    expect(page.get_by_role("button", name="Security settings")).to_be_visible()
+
+
+def verify_two_factor(browser, base):
+    context = browser.new_context(viewport={"width": 390, "height": 820})
+    page = context.new_page()
+    email = f"{uuid.uuid4()}@example.test"
+    password = str(uuid.uuid4())
+    page.goto(base)
+    page.get_by_role("button", name="Create an account").click()
+    page.get_by_label("Email").fill(email)
+    page.get_by_label("Password").fill(password)
+    page.get_by_role("button", name="Create account", exact=True).click()
+    page.get_by_role("button", name="Security settings").click()
+    page.get_by_label("Password").fill(password)
+    page.get_by_role("button", name="Set up two-factor authentication").click()
+    key = page.get_by_label("Setup key").input_value()
+    page.get_by_label("Authenticator code", exact=True).fill(authenticator_code(key))
+    page.get_by_role("button", name="Enable two-factor authentication").click()
+
+    expect(page.get_by_role("heading", name="Recovery codes")).to_be_visible()
+    codes = page.locator("li > code").all_text_contents()
+    assert len(codes) >= 2
+    page.get_by_role("button", name="Done saving codes").click()
+    page.get_by_role("button", name="Sign out").click()
+    expect(page.get_by_role("heading", name="Sign in")).to_be_visible()
+    sign_in_with_recovery(page, base, email, password, codes[0])
+
+    other = browser.new_context()
+    other_page = other.new_page()
+    sign_in_with_recovery(other_page, base, email, password, codes[1])
+    page.get_by_role("button", name="Security settings").click()
+    page.get_by_role("button", name="Revoke session").click()
+    expect(page.get_by_role("button", name="Revoke session")).to_have_count(0)
+    other_page.reload()
+    expect(other_page.get_by_role("heading", name="Sign in")).to_be_visible()
+    expect(other_page.get_by_role("button", name="Security settings")).to_have_count(0)
+    other.close()
+    context.close()
+    print("PASS Chromium mobile TOTP enrollment, recovery challenge, and remote session revocation")
+
+
+def verify_offline_page(browser, base):
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto(base)
+    page.wait_for_function("Boolean(navigator.serviceWorker.controller)")
+    manifest = page.request.get(base + "/manifest.webmanifest")
+    assert manifest.ok
+    assert manifest.json()["display"] == "standalone"
+    assert {icon["sizes"] for icon in manifest.json()["icons"]} >= {"192x192", "512x512"}
+    cache_paths = page.evaluate(
+        "async () => (await Promise.all((await caches.keys()).map(async name => "
+        "(await (await caches.open(name)).keys()).map(request => new URL(request.url).pathname)))).flat()"
+    )
+    assert cache_paths == ["/offline.html"]
+    context.set_offline(True)
+    page.reload()
+    expect(page.get_by_role("heading", name="BharatBox is offline")).to_be_visible()
+    context.close()
+    print("PASS Chromium PWA manifest, service worker, and offline fallback without cached API data")
 
 
 with sync_playwright() as playwright:
@@ -33,4 +118,6 @@ with sync_playwright() as playwright:
         expect(page.get_by_role("heading", name="Sign in")).to_be_visible()
         context.close()
         print(f"PASS Chromium signup, folders, file transfer, reload, sign-out at {width}px")
+    verify_two_factor(browser, base)
+    verify_offline_page(browser, base)
     browser.close()

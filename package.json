@@ -6,7 +6,8 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "build": "tsc && next build apps/web",
     "api": "node dist/server.js",
-    "web": "next start apps/web"
+    "web": "next start apps/web",
+    "lint": "eslint . --max-warnings 0"
   },
   "keywords": [],
   "author": "",
@@ -33,6 +34,8 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"

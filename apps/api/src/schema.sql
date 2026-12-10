@@ -44,3 +44,24 @@ CREATE TABLE IF NOT EXISTS upload_parts (
   sha256 text NOT NULL,
   PRIMARY KEY (upload_id, number)
 );
+
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS id uuid NOT NULL DEFAULT gen_random_uuid();
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+CREATE UNIQUE INDEX IF NOT EXISTS sessions_public_id ON sessions(id);
+CREATE INDEX IF NOT EXISTS sessions_by_user ON sessions(user_id);
+
+CREATE TABLE IF NOT EXISTS account_totp (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  encrypted_secret text NOT NULL,
+  pending_until timestamptz,
+  last_used_step bigint,
+  CHECK ((pending_until IS NULL) = (last_used_step IS NOT NULL))
+);
+
+CREATE TABLE IF NOT EXISTS totp_recovery_codes (
+  user_id uuid NOT NULL REFERENCES account_totp(user_id) ON DELETE CASCADE,
+  code_hash text NOT NULL,
+  PRIMARY KEY (user_id, code_hash)
+);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin boolean NOT NULL DEFAULT false;

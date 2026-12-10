@@ -1,0 +1,24 @@
+# Bug log
+
+## Open
+
+| Area | Issue | State |
+| --- | --- | --- |
+| Upload cleanup | Interrupted uploads reserve quota until explicitly cancelled. Automatic expiry and reconciliation are part of P2. | Open |
+| Storage verification | The first S3 emulator rejected multipart abort. A second emulator passed the flow. Verify against MinIO before clearing the production gate. | Pending production verification |
+
+| Upload request parsing | Chunk buffering can begin before the API checks the session and upload owner. Authenticate before buffering and bound concurrent chunk reads in P2. | Open |
+| Multipart reconciliation | A storage operation may succeed before its database transaction commits. P2 needs reliable reconciliation of abandoned multipart uploads and unattached objects. | Open |
+| Auth rate limits | Counters are per API process and forwarded client addresses are intentionally untrusted. A shared proxy uses one peer budget, and restarts reset counters. Use a shared store and a verified ingress policy in P6. | Open |
+| Object storage credentials | The API currently uses the same MinIO identity as the storage bootstrap. Provision a bucket-scoped runtime identity for P6. | Open |
+
+## Fixed and verified
+
+| Area | Issue | Verification |
+| --- | --- | --- |
+| Unit runner | The TSX CLI tried to open a local socket unavailable in the workspace. | Node's test runner with the TSX import hook ran all three unit tests. |
+| Next.js build | The root package declared CommonJS, which conflicted with Next.js source modules. | The production build passed after removing the declaration. |
+
+## CI history
+
+- [Initial GitHub Actions run](https://github.com/itspsr/bharatbox/actions/runs/48621339812) passed the unit tests, then failed during Compose startup because Quay returned HTTP 401 for the legacy MinIO image. This prevented API and browser suites from running on that job.
