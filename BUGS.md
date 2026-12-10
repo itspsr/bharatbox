@@ -5,7 +5,7 @@
 | Area | Issue | State |
 | --- | --- | --- |
 | Upload cleanup | Interrupted uploads reserve quota until explicitly cancelled. Automatic expiry and reconciliation are part of P2. | Open |
-| Storage verification | The first S3 emulator rejected multipart abort. A second emulator passed the flow. Verify against MinIO before clearing the production gate. | Pending production verification |
+| Storage verification | The first S3 emulator rejected multipart abort. A second emulator passed the flow. The real MinIO API integration passed in run 48625067974. | Fixed |
 
 | Upload request parsing | Chunk buffering can begin before the API checks the session and upload owner. Authenticate before buffering and bound concurrent chunk reads in P2. | Open |
 | Multipart reconciliation | A storage operation may succeed before its database transaction commits. P2 needs reliable reconciliation of abandoned multipart uploads and unattached objects. | Open |
@@ -27,4 +27,4 @@
 
 - [P1 verification run 48623179764](https://github.com/itspsr/bharatbox/actions/runs/48623179764) started Compose successfully and passed all four API scenarios. Playwright's system dependency installation failed on the runner because its Ubuntu repositories lacked the requested font packages. This prevented that job from reaching browser and persistence verification.
 
-- [P1 verification run 48624105549](https://github.com/itspsr/bharatbox/actions/runs/48624105549) passed the build, lint, unit tests, fresh Compose startup, and 4 API scenarios. All recreated containers became healthy. The persistence test then lost its pre-restart HTTP socket before it could verify the data.
+- [P1 verification run 48624105549](https://github.com/itspsr/bharatbox/actions/runs/48624105549) passed the build, lint, unit tests, fresh Compose startup, and 4 API scenarios. All recreated containers became healthy. The persistence test then lost its pre-restart HTTP socket. Sending requests on fresh connections fixed the issue in run 48625067974.

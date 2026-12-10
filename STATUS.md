@@ -12,22 +12,22 @@
 - Unit tests: 7 passed.
 - PostgreSQL 17 and S3 emulator API tests: 4 passed.
 - Chromium: 4 scenarios passed, including Drive at 390px and 1280px, TOTP and session management, and the PWA offline fallback.
-- Real Compose: fresh startup and all four API scenarios passed against PostgreSQL and MinIO in run 48623179764. The job stopped at Playwright system dependency installation, before browser and persistence verification.
+- GitHub Actions [run 48625067974](https://github.com/itspsr/bharatbox/actions/runs/48625067974) passed lint, production build, 7 unit tests, fresh Compose startup, 4 real PostgreSQL and MinIO API scenarios, container recreation with persisted TOTP and bytes, and all 4 Chromium scenarios.
 
 ## In progress
 
-P1 Foundation and auth is implemented. The outstanding gate is a real Compose deployment and persistence test on GitHub Actions.
+P2 Drive. The baseline already supports folders and resumable upload and download. The next changes extend that baseline with item management, version history, sharing, previews, and cleanup.
 
 ## Exact next step
 
-Check the [P1 verification run](https://github.com/itspsr/bharatbox/actions/runs/48623179764) for fresh Compose startup and the container recreation test. If it passes, record the results, publish the verified tree on `main`, and start P2 with the item hierarchy and version migration. If it fails, read the failed step log and rerun after a targeted fix.
+Implement and test the item hierarchy and immutable version migration. Then verify trash, restore, search, sharing, safe previews, and abandoned-upload cleanup before publishing P2.
 
 ## Remaining phases
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| P1 | Foundation and auth | In progress |
-| P2 | Drive | Partial from the initial checkpoint |
+| P1 | Foundation and auth | Working |
+| P2 | Drive | Partial, implementation started |
 | P3 | Notes and Reminders | Not done |
 | P4 | Sheets | Not done |
 | P5 | Photos and mobile | Not done |
