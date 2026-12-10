@@ -18,15 +18,26 @@ Open [BharatBox](http://localhost:8080) and create an account. For a background 
 
 ## How to use it
 
+- Open Security settings to enroll an authenticator app, save your single-use recovery codes, or revoke a session.
 - Create a folder from Drive and open it to upload into that folder. Use the file picker or drag in a file.
 - After an interruption, select the original file under its pending upload entry. BharatBox checks the previously received parts before sending the remaining ones.
 - Select a filename to download it. Pending uploads can be cancelled to release their reserved quota.
+
+## Administration
+
+After the operator creates an account in the web app, grant that account admin access from the Docker host:
+
+```sh
+docker compose exec api bharatbox-api node dist/admin-cli.js grant admin@example.com
+```
+
+Use the account's actual email in the command. Admin access lets the operator review per-user usage and change storage limits from the web app.
 
 ## Architecture
 
 Next.js and Tailwind serve the web UI and proxy same-origin API requests to NestJS. PostgreSQL stores account, session, upload, and quota records. MinIO stores private objects. Compose keeps the data services and API on a private network. The web app binds to loopback by default.
 
-The [API documentation](http://localhost:8080/api/docs) is available when BharatBox is running. See [project status](STATUS.md), [decisions](DECISIONS.md), [bugs](BUGS.md), and [blockers](BLOCKERS.md).
+See the [deployment architecture](docs/architecture.md) for volume and upgrade details. The [API documentation](http://localhost:8080/api/docs) is available when BharatBox is running. See [project status](STATUS.md), [decisions](DECISIONS.md), [bugs](BUGS.md), and [blockers](BLOCKERS.md).
 
 ## Verification
 

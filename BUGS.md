@@ -22,3 +22,5 @@
 ## CI history
 
 - [Initial GitHub Actions run](https://github.com/itspsr/bharatbox/actions/runs/48621339812) passed the unit tests, then failed during Compose startup because Quay returned HTTP 401 for the legacy MinIO image. This prevented API and browser suites from running on that job.
+
+- QA found that sign-out after signup left the screen in signup mode. The UI now returns to Sign in and clears the second-factor challenge. The integrated Chromium suite passed after the fix.

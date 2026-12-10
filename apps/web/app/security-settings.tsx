@@ -70,6 +70,7 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
       <form className="grid max-w-md gap-3" onSubmit={event => submit(event, async values => {
         await request('auth/totp/disable', 'POST', { password: values.get('password'), code: values.get('code') });
         onAccountChange({ ...account, totp_enabled: false });
+        setSessions(await loadSessions());
       })}>
         <p>Two-factor authentication is enabled.</p>
         <label className="grid gap-1">Password<input name="password" type="password" autoComplete="current-password" required /></label>
@@ -84,6 +85,7 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
         setRecoveryCodes(result.recoveryCodes);
         setEnrollment(undefined);
         onAccountChange({ ...account, totp_enabled: true });
+        setSessions(await loadSessions());
       })}>
         <p>Add the setup key to your authenticator app, then enter the six-digit code it generates.</p>
         <label className="grid gap-1">Setup key<input readOnly value={enrollment.secret} className="font-mono" /></label>
@@ -91,7 +93,7 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
         <label className="grid gap-1">Authenticator code<input name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" required /></label>
         <div className="flex flex-wrap gap-2">
           <button disabled={busy} className="primary">Enable two-factor authentication</button>
-          <button disabled={busy} type="button" onClick={() => { setEnrollment(undefined); setError(''); }}>Cancel setup</button>
+          <button disabled={busy} type="button" onClick={() => { setEnrollment(undefined); setError(''); }}>Close setup</button>
         </div>
       </form>
     );

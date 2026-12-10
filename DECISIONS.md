@@ -11,3 +11,18 @@
 | Keep local AI opt-in and disabled by default | Installation and standard workspace use remain independent of model downloads and inference. |
 
 Univer licensing references: [Open-source and commercial editions](https://univer.ai/about/) and [import/export integration](https://docs.univer.ai/guides/sheets/features/import-export).
+
+## Foundation security
+
+- Authenticate users with versioned scrypt hashes. Upgrade a legacy hash on successful sign-in.
+- Encrypt TOTP seeds with an instance-owned AES-256-GCM key. Consume recovery codes and OTP counters transactionally to prevent replay.
+- Grant admin status through a command available to the host operator. Public signup always creates an ordinary account.
+- Cache a public offline screen in the PWA service worker. Account responses and files stay out of its cache.
+- Build the MinIO Community Edition image from a pinned upstream source revision. The legacy public image returned HTTP 401 on GitHub Actions.
+
+## Drive phase design
+
+- Treat a file or folder as a stable item, with immutable file versions. Usage includes retained versions and trashed files until permanent cleanup succeeds.
+- Validate moves and restores under a per-owner transaction. Reject destination cycles and conflicting live names. Hide descendants of a trashed folder from normal browsing and share access.
+- Store public share tokens as hashes and issue short-lived access after password verification. Recheck revocation and expiry when serving shared content.
+- Record upload expiry and storage cleanup in PostgreSQL. Redis and BullMQ run retryable jobs without deciding the authoritative quota state.

@@ -81,14 +81,8 @@ services:
     build:
       context: .
       target: app
-    entrypoint: ["/bin/sh", "-ec"]
-    command:
-      - |
-        db_password="$$(node -p 'encodeURIComponent(require("node:fs").readFileSync("/run/bharatbox/db/password", "utf8"))')"
-        export DATABASE_URL="postgresql://bharatbox:$$db_password@db:5432/bharatbox"
-        export AWS_SECRET_ACCESS_KEY="$$(cat /run/bharatbox/storage/password)"
-        export AUTH_ENCRYPTION_KEY="$$(cat /run/bharatbox/auth/key)"
-        exec node dist/server.js
+    entrypoint: ["bharatbox-api"]
+    command: [node, dist/server.js]
     environment:
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
       S3_ENDPOINT: http://storage:9000

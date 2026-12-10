@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHmac, randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { totp } from './totp.mjs';
 
 const base = process.env.TEST_ORIGIN ?? 'http://localhost:8080';
 
@@ -84,28 +86,6 @@ test('multipart resumes, verifies quota and ownership, and downloads identical b
   assert.deepEqual(await (await request('drive/uploads', { cookie })).json(), []);
 });
 
-function totp(secret) {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  const bytes = [];
-  let bits = 0;
-  let value = 0;
-  for (const character of secret) {
-    const index = alphabet.indexOf(character.toUpperCase());
-    assert.notEqual(index, -1, 'TOTP secret is unpadded Base32');
-    value = (value << 5) | index;
-    bits += 5;
-    if (bits >= 8) {
-      bits -= 8;
-      bytes.push((value >>> bits) & 255);
-    }
-  }
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
-  const hash = createHmac('sha1', Buffer.from(bytes)).update(counter).digest();
-  const offset = hash.at(-1) & 15;
-  return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
-}
-
 function cookieFrom(response) {
   const header = response.headers.get('set-cookie');
   assert.ok(header);
@@ -167,4 +147,50 @@ test('TOTP prevents password-only login, revokes other sessions, and consumes re
   assert.equal(disable.status, 204);
   assert.equal((await (await request('account', { cookie: current })).json()).totp_enabled, false);
   assert.equal((await request('auth/login', { method: 'POST', body: credentials })).status, 200);
+});
+
+function operator(action, email) {
+  if (process.env.DATABASE_URL) {
+    execFileSync(process.execPath, ['dist/admin-cli.js', action, email]);
+    return;
+  }
+  execFileSync('docker', ['compose', 'exec', '-T', 'api', 'bharatbox-api', 'node', 'dist/admin-cli.js', action, email]);
+}
+
+test('quota administration requires explicit operator access and honours reserved storage', async () => {
+  async function signup() {
+    const email = randomUUID() + '@example.test';
+    const response = await request('auth/signup', { method: 'POST', body: { email, password: randomUUID() } });
+    assert.equal(response.status, 201);
+    return { email, cookie: cookieFrom(response) };
+  }
+  const admin = await signup();
+  const user = await signup();
+  const userAccount = await (await request('account', { cookie: user.cookie })).json();
+  const endpoint = 'admin/users/' + userAccount.id + '/quota';
+  const update = (quotaBytes, cookie = admin.cookie) => request(endpoint, { method: 'PATCH', cookie, body: { quotaBytes } });
+  assert.equal((await request('admin/users', { cookie: admin.cookie })).status, 403);
+  assert.equal((await update(100)).status, 403);
+  operator('grant', admin.email);
+
+  const result = await request('admin/users', { cookie: admin.cookie });
+  assert.equal(result.status, 200);
+  const { users } = await result.json();
+  assert.ok(users.some(account => account.id === userAccount.id && account.email === user.email));
+  assert.ok(users.every(account => !('password_hash' in account)));
+  assert.equal((await update(-1)).status, 400);
+  assert.equal((await update('1000')).status, 200);
+  const accountAfter = await (await request('account', { cookie: user.cookie })).json();
+  assert.equal(accountAfter.quota_bytes, '1000');
+
+  const initiate = (name, bytes) => request('drive/uploads', { method: 'POST', cookie: user.cookie, body: { name, bytes } });
+  assert.equal((await initiate('oversize.dat', 1001)).status, 409);
+  const reservation = await initiate('reservation.dat', 900);
+  assert.equal(reservation.status, 201);
+  assert.equal((await update(899)).status, 409);
+  const { id } = await reservation.json();
+  assert.equal((await request('drive/uploads/' + id, { method: 'DELETE', cookie: user.cookie })).status, 204);
+  assert.equal((await update(899)).status, 200);
+  operator('revoke', admin.email);
+  assert.equal((await update(1000)).status, 403);
 });

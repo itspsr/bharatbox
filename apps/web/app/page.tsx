@@ -110,6 +110,14 @@ export default function Home() {
     setPath(next);
   }
 
+  function returnToSignIn() {
+    setAccount(undefined);
+    setSecurity(false);
+    setMode('login');
+    setNeedsCode(false);
+    navigate([]);
+  }
+
   return (
     <main className="mx-auto max-w-4xl px-5 py-10 md:py-20">
       <header className="mb-8 flex items-center justify-between gap-4">
@@ -120,18 +128,12 @@ export default function Home() {
           </button>
           <button disabled={busy} onClick={() => void action(async () => {
             await request('auth/session', 'DELETE');
-            setAccount(undefined);
-            setSecurity(false);
-            navigate([]);
+            returnToSignIn();
           })}>Sign out</button>
         </div>}
       </header>
       {error && <p role="alert" className="mb-4 font-medium">{error}</p>}
-      {account && security ? <SecuritySettings account={account} onAccountChange={setAccount} onSignOut={() => {
-        setAccount(undefined);
-        setSecurity(false);
-        navigate([]);
-      }} /> : account ? (
+      {account && security ? <SecuritySettings account={account} onAccountChange={updated => setAccount(current => current?.email === updated.email ? updated : current)} onSignOut={returnToSignIn} /> : account ? (
         <section className="panel rounded-2xl p-5 md:p-8">
           <p className="mb-4 break-all text-sm">{account.email}</p>
           <nav aria-label="Current folder" className="mb-4 flex flex-wrap">

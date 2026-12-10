@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto';
+
 const currentPasswordVersion = 'scrypt-v1';
 const currentPasswordOptions = { N: 2 ** 15, r: 8, p: 3, maxmem: 64 * 1024 ** 2 };
 const legacyPasswordOptions = { N: 2 ** 14, r: 8, p: 1 };
