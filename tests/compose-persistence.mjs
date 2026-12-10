@@ -7,15 +7,19 @@ import { totp } from './totp.mjs';
 const base = process.env.TEST_ORIGIN ?? 'http://localhost:8080';
 
 async function api(path, { method = 'GET', body, cookie, status = 200 } = {}) {
-  const headers = { Origin: base };
+  // Containers are replaced between requests. Never reuse their sockets.
+  const headers = { Origin: base, Connection: 'close' };
   if (cookie) headers.Cookie = cookie;
   if (body) headers['Content-Type'] = Buffer.isBuffer(body) ? 'application/octet-stream' : 'application/json';
-  const response = await fetch(base + '/api/' + path, {
+  const endpoint = '/api/' + path;
+  const response = await fetch(base + endpoint, {
     method,
     headers,
     body: body && (Buffer.isBuffer(body) ? body : JSON.stringify(body)),
+  }).catch(error => {
+    throw new Error(`${method} ${endpoint} failed: ${error.cause?.code ?? error.message}`, { cause: error });
   });
-  assert.equal(response.status, status, method + ' ' + path);
+  assert.equal(response.status, status, `${method} ${endpoint} returned HTTP ${response.status}, expected ${status}`);
   return response;
 }
 

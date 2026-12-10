@@ -20,9 +20,11 @@ jobs:
       - run: npm test
       - run: docker compose up --build --wait
       - run: curl --retry 30 --retry-all-errors --retry-delay 1 -fsS http://localhost:8080/api/health
-      - run: node --test tests/api.integration.mjs
+      - id: api
+        run: node --test tests/api.integration.mjs
       - run: node --test tests/compose-persistence.mjs
       - name: Run Chromium end-to-end tests
+        if: ${{ !cancelled() && steps.api.outcome == 'success' }}
         run: |
           docker run --rm --init --ipc=host --network=host \
             --env PLAYWRIGHT_VERSION \

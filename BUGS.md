@@ -26,3 +26,5 @@
 - QA found that sign-out after signup left the screen in signup mode. The UI now returns to Sign in and clears the second-factor challenge. The integrated Chromium suite passed after the fix.
 
 - [P1 verification run 48623179764](https://github.com/itspsr/bharatbox/actions/runs/48623179764) started Compose successfully and passed all four API scenarios. Playwright's system dependency installation failed on the runner because its Ubuntu repositories lacked the requested font packages. This prevented that job from reaching browser and persistence verification.
+
+- [P1 verification run 48624105549](https://github.com/itspsr/bharatbox/actions/runs/48624105549) passed the build, lint, unit tests, fresh Compose startup, and 4 API scenarios. All recreated containers became healthy. The persistence test then lost its pre-restart HTTP socket before it could verify the data.
