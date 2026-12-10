@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+:root { color-scheme: light dark; }
+body { background: #edf3ee; color: #172d24; }
+input { background: white; color: #172d24; border: 1px solid #9baea2; border-radius: .5rem; padding: .65rem .8rem; min-width: 0; }
+button { cursor: pointer; border-radius: .5rem; padding: .65rem .8rem; }
+button:disabled { cursor: wait; opacity: .6; }
+.primary { color: white; background: #205841; }
+.panel { background: #fff; border: 1px solid #b8c8bc; }
+@media (prefers-color-scheme: dark) {
+  body { background: #102019; color: #eef6ed; }
+  input, .panel { background: #192e24; color: #eef6ed; border-color: #526f5d; }
+}
