@@ -79,6 +79,7 @@ def verify_drive_tree_and_versions(browser, base):
     page.get_by_role("button", name="Drive", exact=True).click()
     trash = action(page, "Archive", "Move to trash")
     trash.get_by_role("button", name="Move to trash", exact=True).click()
+    expect(trash).to_be_hidden()
     find(page, "notes")
     expect(page.get_by_text("No matching items.")).to_be_visible()
     page.get_by_role("button", name="Trash", exact=True).click()
