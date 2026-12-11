@@ -14,20 +14,20 @@
 - Chromium: 4 scenarios passed, including Drive at 390px and 1280px, TOTP and session management, and the PWA offline fallback.
 - GitHub Actions [run 48625067974](https://github.com/itspsr/bharatbox/actions/runs/48625067974) passed lint, production build, 7 unit tests, fresh Compose startup, 4 real PostgreSQL and MinIO API scenarios, container recreation with persisted TOTP and bytes, and all 4 Chromium scenarios.
 
-## In progress
+## Latest P2 verification
 
-P2 Drive. The baseline already supports folders and resumable upload and download. The next changes extend that baseline with item management, version history, sharing, previews, and cleanup.
+Drive passed [GitHub Actions run 48784012210](https://github.com/itspsr/bharatbox/actions/runs/48784012210), including lint, production build, unit and API tests, fresh Compose startup, persistence, and Chromium end-to-end tests. The verified implementation includes item management, versions, share links, bounded previews, and upload cleanup.
 
 ## Exact next step
 
-Check GitHub Actions on verify/p2-drive. The Drive implementation, database migration, and local API checks are present. Promote to main after the full Compose and browser gate passes; then begin Notes and Reminders.
+Start P3 with the Notes schema and API. Verify owner isolation and revision conflicts before wiring offline editing. Reminders and push delivery follow.
 
 ## Remaining phases
 
 | Phase | Scope | Status |
 | --- | --- | --- |
 | P1 | Foundation and auth | Working |
-| P2 | Drive | Partial, implementation started |
+| P2 | Drive | Working |
 | P3 | Notes and Reminders | Not done |
 | P4 | Sheets | Not done |
 | P5 | Photos and mobile | Not done |
