@@ -103,6 +103,48 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  redis:
+    image: redis:8-alpine
+    command: [redis-server, --appendonly, "yes", --maxmemory-policy, noeviction]
+    volumes:
+      - redisdata:/data
+    networks:
+      - jobs
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  worker:
+    build:
+      context: .
+      target: app
+    entrypoint: ["bharatbox-api"]
+    command: [node, dist/worker.js]
+    environment:
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://storage:9000
+      S3_PATH_STYLE: "true"
+      AWS_ACCESS_KEY_ID: bharatbox
+      UPLOAD_CLEANUP_INTERVAL_MS: ${UPLOAD_CLEANUP_INTERVAL_MS:-60000}
+    volumes:
+      - db-credentials:/run/bharatbox/db:ro
+      - storage-credentials:/run/bharatbox/storage:ro
+    networks:
+      - default
+      - jobs
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    stop_grace_period: 2m
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8081/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
   web:
     build:
       context: .
@@ -124,3 +166,7 @@ volumes:
   db-credentials:
   storage-credentials:
   auth-credentials:
+  redisdata:
+networks:
+  jobs:
+    internal: true

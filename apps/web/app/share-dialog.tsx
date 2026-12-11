@@ -1,0 +1,100 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import { request } from './api';
+import { DriveDialog } from './drive-dialog';
+import { driveItemPath, type Item } from './drive-model';
+
+type Share = { id: string; expiresAt: string | null; createdAt: string; passwordProtected: boolean };
+
+export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void }) {
+  const endpoint = driveItemPath(item) + '/shares';
+  const [shares, setShares] = useState<Share[]>();
+  const [created, setCreated] = useState<{ id: string; link: string }>();
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    request<Share[]>(endpoint).then(result => { if (active) setShares(result); })
+      .catch(failure => { if (active) setError(failure.message); });
+    return () => { active = false; };
+  }, [endpoint]);
+
+  async function action(work: () => Promise<void>) {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await work();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Request failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function create(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const password = values.get('password');
+    const expiration = values.get('expiresAt');
+    void action(async () => {
+      const result = await request<Share & { token: string }>(endpoint, 'POST', {
+        ...(password ? { password } : {}),
+        ...(typeof expiration === 'string' && expiration ? { expiresAt: new Date(expiration).toISOString() } : {}),
+      });
+      setCreated({ id: result.id, link: window.location.origin + '/share#' + result.token });
+      setShares(current => [result, ...(current ?? [])]);
+      form.reset();
+    });
+  }
+
+  return (
+    <DriveDialog title={'Share ' + item.name} onClose={onClose} busy={busy}>
+      {error && <p role="alert" className="mb-3">{error}</p>}
+      <form className="mb-4 grid gap-3" onSubmit={create}>
+        <label className="grid gap-1">Optional share password
+          <input type="password" name="password" minLength={12} maxLength={128} autoComplete="new-password" />
+        </label>
+        <label className="grid gap-1">Optional expiration
+          <input type="datetime-local" name="expiresAt" />
+        </label>
+        <button className="primary justify-self-start" disabled={busy || !shares}>Create share link</button>
+      </form>
+      {created && <div className="mb-4 grid gap-2">
+        <label className="grid gap-1">Share link
+          <input readOnly value={created.link} onFocus={event => event.currentTarget.select()} />
+        </label>
+        <p className="text-sm">Save the link now. BharatBox displays it once.</p>
+        {typeof navigator !== 'undefined' && navigator.clipboard && (
+          <button type="button" className="justify-self-start underline" onClick={() => void navigator.clipboard.writeText(created.link)
+            .then(() => setMessage('Link copied.'))
+            .catch(() => setMessage('Select and copy the link above.'))}>Copy link</button>
+        )}
+      </div>}
+      {message && <p role="status" className="mb-3">{message}</p>}
+      <h4 className="mb-2 font-semibold">Share links</h4>
+      {shares ? shares.length ? (
+        <ul className="grid gap-2">
+          {shares.map(share => (
+            <li className="panel flex flex-wrap items-center justify-between gap-2 rounded-lg p-3" key={share.id}>
+              <div className="text-sm">
+                <p>{share.passwordProtected ? 'Password protected' : 'Anyone with the link'}</p>
+                <p>{share.expiresAt ? 'Expires ' + new Date(share.expiresAt).toLocaleString() : 'No expiration'}</p>
+              </div>
+              <button disabled={busy} onClick={() => void action(async () => {
+                await request('drive/shares/' + encodeURIComponent(share.id), 'DELETE');
+                setShares(current => current?.filter(candidate => candidate.id !== share.id));
+                setCreated(current => current?.id === share.id ? undefined : current);
+                setMessage('Link revoked.');
+              })}>Revoke link</button>
+            </li>
+          ))}
+        </ul>
+      ) : <p>No share links yet.</p> : !error && <p role="status">Loading share links…</p>}
+    </DriveDialog>
+  );
+}

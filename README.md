@@ -2,7 +2,7 @@
 
 An AGPL-3.0 self-hosted workspace project for files, photos, notes, reminders, and spreadsheets.
 
-This early development checkpoint includes account signup, sign-in, revocable sessions, private folders, resumable uploads, quota checks, authenticated downloads, and a responsive web interface. To resume an interrupted upload, select the same file under its pending upload entry. Phase 1 is still in progress. Keep this deployment local.
+This early development checkpoint includes account signup, sign-in, revocable sessions, private folders, resumable uploads, quota checks, authenticated downloads, and a responsive web interface. To resume an interrupted upload, select the same file under its pending upload entry. Foundation and auth passed the [Phase 1 verification suite](https://github.com/itspsr/bharatbox/actions/runs/48625067974), including fresh Compose startup and persistence across container recreation. Keep this deployment local.
 
 ![BharatBox Drive in Chromium](docs/drive-preview.png)
 
@@ -21,7 +21,11 @@ Open [BharatBox](http://localhost:8080) and create an account. For a background 
 - Open Security settings to enroll an authenticator app, save your single-use recovery codes, or revoke a session.
 - Create a folder from Drive and open it to upload into that folder. Use the file picker or drag in a file.
 - After an interruption, select the original file under its pending upload entry. BharatBox checks the previously received parts before sending the remaining ones.
-- Select a filename to download it. Pending uploads can be cancelled to release their reserved quota.
+- Select a filename to download it. Cancel a pending upload to release its reserved quota. The cleanup worker expires idle uploads after 24 hours.
+- Use a file or folder’s actions to rename, move, or send it to Trash. Restore a trashed item to its original folder or choose another destination.
+- Open **Version history** to upload a replacement, download an earlier version, or make it current again. Retained versions count toward the account quota.
+- For public sharing, choose **Share**, set an optional password and expiry, then copy the generated link. Revoke the link from the same dialog.
+- Use **Preview** for supported text and raster images. Other files can be downloaded.
 
 ## Administration
 

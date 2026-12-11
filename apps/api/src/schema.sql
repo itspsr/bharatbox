@@ -24,8 +24,6 @@ CREATE TABLE IF NOT EXISTS drive_items (
   FOREIGN KEY (owner_id, parent_id) REFERENCES drive_items(owner_id, id),
   CHECK ((kind = 'file') = (object_key IS NOT NULL))
 );
-CREATE UNIQUE INDEX IF NOT EXISTS unique_siblings
-  ON drive_items (owner_id, parent_id, lower(name)) NULLS NOT DISTINCT;
 CREATE TABLE IF NOT EXISTS upload_sessions (
   id uuid PRIMARY KEY,
   owner_id uuid NOT NULL REFERENCES users(id),
@@ -65,3 +63,35 @@ CREATE TABLE IF NOT EXISTS totp_recovery_codes (
 );
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin boolean NOT NULL DEFAULT false;
+
+
+ALTER TABLE drive_items ADD COLUMN IF NOT EXISTS trashed_at timestamptz;
+CREATE UNIQUE INDEX IF NOT EXISTS drive_unique_live_siblings
+  ON drive_items (owner_id, parent_id, lower(name)) NULLS NOT DISTINCT WHERE trashed_at IS NULL;
+DROP INDEX IF EXISTS unique_siblings;
+CREATE INDEX IF NOT EXISTS drive_by_parent ON drive_items(owner_id, parent_id);
+
+CREATE TABLE IF NOT EXISTS drive_file_versions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id uuid NOT NULL,
+  item_id uuid NOT NULL,
+  object_key text NOT NULL UNIQUE,
+  bytes bigint NOT NULL CHECK (bytes >= 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (owner_id, item_id) REFERENCES drive_items(owner_id, id)
+);
+CREATE INDEX IF NOT EXISTS drive_versions_by_item ON drive_file_versions(owner_id, item_id, created_at DESC, id DESC);
+INSERT INTO drive_file_versions (owner_id, item_id, object_key, bytes)
+  SELECT owner_id, id, object_key, bytes FROM drive_items WHERE kind = 'file'
+  ON CONFLICT (object_key) DO NOTHING;
+
+ALTER TABLE upload_sessions ADD COLUMN IF NOT EXISTS target_item_id uuid;
+ALTER TABLE upload_sessions ADD COLUMN IF NOT EXISTS expires_at timestamptz NOT NULL DEFAULT (now() + interval '24 hours');
+CREATE INDEX IF NOT EXISTS incomplete_upload_expiry ON upload_sessions(expires_at) WHERE completed_item IS NULL;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'upload_owned_target' AND conrelid = 'upload_sessions'::regclass) THEN
+    ALTER TABLE upload_sessions ADD CONSTRAINT upload_owned_target
+      FOREIGN KEY (owner_id, target_item_id) REFERENCES drive_items(owner_id, id);
+  END IF;
+END $$;

@@ -20,7 +20,7 @@ P2 Drive. The baseline already supports folders and resumable upload and downloa
 
 ## Exact next step
 
-Implement and test the item hierarchy and immutable version migration. Then verify trash, restore, search, sharing, safe previews, and abandoned-upload cleanup before publishing P2.
+Check GitHub Actions on verify/p2-drive. The Drive implementation, database migration, and local API checks are present. Promote to main after the full Compose and browser gate passes; then begin Notes and Reminders.
 
 ## Remaining phases
 

@@ -1,10 +1,12 @@
 import {
   AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateBucketCommand, CreateMultipartUploadCommand, HeadBucketCommand,
-  DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client,
+  DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListMultipartUploadsCommand, PutObjectCommand, S3Client,
   UploadPartCommand,
 } from '@aws-sdk/client-s3';
 import { BadRequestException, ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
+import { checkAvailableName, ensureFolder, liveItem } from './drive';
+import { accountTransaction } from './auth';
 import type { Pool, PoolClient } from 'pg';
 
 export const partBytes = 8 * 1024 * 1024;
@@ -38,7 +40,7 @@ export async function prepareStorage() {
 
 type Upload = {
   id: string; owner_id: string; parent_id: string | null; name: string; bytes: string;
-  multipart_id: string | null; completed_item: string | null;
+  multipart_id: string | null; completed_item: string | null; target_item_id: string | null; expires_at: Date;
 };
 
 async function transaction<T>(db: Pool, operation: (tx: PoolClient) => Promise<T>) {
@@ -66,37 +68,43 @@ function storageStatus(error: unknown) {
   return (error as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode;
 }
 
-export function startUpload(db: Pool, owner: string, parent: string | null, name: string, bytes: unknown) {
+export function startUpload(db: Pool, owner: string, parent: string | null, name: string, bytes: unknown, fileId: string | null = null) {
   if (typeof bytes !== 'number' || !Number.isSafeInteger(bytes) || bytes < 0 || bytes > maxBytes) {
     throw new BadRequestException('Invalid file size');
   }
-  return transaction(db, async tx => {
-    const account = await tx.query('SELECT quota_bytes, used_bytes FROM users WHERE id = $1 FOR UPDATE', [owner]);
+  return accountTransaction(db, owner, async tx => {
+    const account = await tx.query('SELECT quota_bytes, used_bytes FROM users WHERE id = $1', [owner]);
     const pending = await tx.query('SELECT COALESCE(sum(bytes), 0) AS bytes FROM upload_sessions WHERE owner_id = $1 AND completed_item IS NULL', [owner]);
     if (BigInt(account.rows[0].used_bytes) + BigInt(pending.rows[0].bytes) + BigInt(bytes) > BigInt(account.rows[0].quota_bytes)) {
       throw new ConflictException('Storage quota exceeded');
     }
-    const duplicate = await tx.query(
-      `SELECT name FROM drive_items WHERE owner_id = $1 AND parent_id IS NOT DISTINCT FROM $2::uuid AND lower(name) = lower($3)
-       UNION ALL
-       SELECT name FROM upload_sessions WHERE owner_id = $1 AND parent_id IS NOT DISTINCT FROM $2::uuid AND lower(name) = lower($3) AND completed_item IS NULL`,
-      [owner, parent, name],
-    );
-    if (duplicate.rowCount) throw new ConflictException('That name is already in use');
+
+    if (fileId) {
+      const existing = await liveItem(tx, owner, fileId);
+      if (existing?.kind !== 'file') throw new NotFoundException('File unavailable');
+      parent = existing.parent_id;
+    } else {
+      await ensureFolder(tx, owner, parent);
+      await checkAvailableName(tx, owner, parent, name);
+    }
+
     const id = randomUUID();
-    const multipart = bytes ? await s3.send(new CreateMultipartUploadCommand({ Bucket: bucket, Key: id, ContentType: 'application/octet-stream' })) : null;
-    if (bytes && !multipart?.UploadId) throw new ServiceUnavailableException('Storage could not start the upload');
-    await tx.query('INSERT INTO upload_sessions (id, owner_id, parent_id, name, bytes, multipart_id) VALUES ($1,$2,$3,$4,$5,$6)', [id, owner, parent, name, bytes, multipart?.UploadId]);
+    await tx.query(
+      'INSERT INTO upload_sessions (id, owner_id, parent_id, name, bytes, target_item_id) VALUES ($1,$2,$3,$4,$5,$6)',
+      [id, owner, parent, name, bytes, fileId],
+    );
     return { id, partBytes };
   });
 }
 
 export async function uploadStatus(db: Pool, owner: string, id?: string) {
   const result = await db.query(
-    `SELECT u.id, u.parent_id, u.name, u.bytes, u.completed_item, ${partBytes} AS "partBytes",
+    `SELECT u.id, CASE WHEN u.target_item_id IS NOT NULL THEN target.parent_id ELSE u.parent_id END AS parent_id,
+       u.name, u.bytes, u.completed_item, u.target_item_id AS "fileId", u.expires_at, ${partBytes} AS "partBytes",
        COALESCE((SELECT json_agg(json_build_object('number', number, 'sha256', sha256) ORDER BY number)
                  FROM upload_parts WHERE upload_id = u.id), '[]'::json) AS parts
-       FROM upload_sessions u WHERE u.owner_id = $1 AND
+       FROM upload_sessions u LEFT JOIN drive_items target ON target.id = u.target_item_id AND target.owner_id = u.owner_id
+       WHERE u.owner_id = $1 AND
        (($2::uuid IS NULL AND u.completed_item IS NULL) OR u.id = $2) ORDER BY u.name`,
     [owner, id ?? null],
   );
@@ -104,37 +112,103 @@ export async function uploadStatus(db: Pool, owner: string, id?: string) {
   return result.rows;
 }
 
-export function putPart(db: Pool, owner: string, id: string, part: number, content: unknown) {
+export async function authorizeChunk(db: Pool, owner: string, id: string) {
+  const result = await db.query<Upload>('SELECT completed_item, expires_at FROM upload_sessions WHERE owner_id = $1 AND id = $2', [owner, id]);
+  if (!result.rowCount) throw new NotFoundException('Upload unavailable');
+  const upload = result.rows[0];
+  if (upload.completed_item) throw new ConflictException('Upload already completed');
+  ensureUploadActive(upload);
+}
+
+function ensureUploadActive(upload: Upload) {
+  if (upload.expires_at.getTime() <= Date.now()) throw new ConflictException('Upload expired');
+}
+
+function validatePart(upload: Upload, part: number, content: unknown): asserts content is Buffer {
+  const remaining = Number(upload.bytes) - (part - 1) * partBytes;
+  ensureUploadActive(upload);
+  if (upload.completed_item || !Number.isInteger(part) || part < 1 || remaining <= 0 ||
+      !Buffer.isBuffer(content) || content.length !== Math.min(remaining, partBytes)) {
+    throw new BadRequestException('Invalid upload part');
+  }
+}
+
+async function exactMultipartIds(id: string) {
+  const matching: string[] = [];
+  let KeyMarker: string | undefined;
+  let UploadIdMarker: string | undefined;
+  for (;;) {
+    const response = await s3.send(new ListMultipartUploadsCommand({ Bucket: bucket, Prefix: id, KeyMarker, UploadIdMarker }));
+    for (const upload of response.Uploads ?? []) {
+      if (upload.Key === id && upload.UploadId) matching.push(upload.UploadId);
+    }
+    if (!response.IsTruncated) return matching;
+    if (!response.NextKeyMarker || (KeyMarker === response.NextKeyMarker && UploadIdMarker === response.NextUploadIdMarker)) {
+      throw new ServiceUnavailableException('Storage did not advance the multipart page marker');
+    }
+    KeyMarker = response.NextKeyMarker;
+    UploadIdMarker = response.NextUploadIdMarker;
+  }
+}
+
+async function initializeMultipart(db: Pool, owner: string, id: string, part: number, content: unknown) {
+  await transaction(db, async tx => {
+    const upload = await lockedUpload(tx, owner, id);
+    validatePart(upload, part, content);
+    if (upload.multipart_id) return;
+    const recovered = (await exactMultipartIds(id))[0];
+    const multipart = recovered ? null : await s3.send(new CreateMultipartUploadCommand({
+      Bucket: bucket, Key: id, ContentType: 'application/octet-stream',
+    }));
+    const multipartId = recovered ?? multipart?.UploadId;
+    if (!multipartId) throw new ServiceUnavailableException('Storage could not start the upload');
+    await tx.query('UPDATE upload_sessions SET multipart_id = $2 WHERE id = $1', [id, multipartId]);
+  });
+}
+
+export async function putPart(db: Pool, owner: string, id: string, part: number, content: unknown) {
+  await initializeMultipart(db, owner, id, part, content);
   return transaction(db, async tx => {
     const upload = await lockedUpload(tx, owner, id);
-    const bytes = Number(upload.bytes);
-    const remaining = bytes - (part - 1) * partBytes;
-    if (!upload.multipart_id || upload.completed_item || !Number.isInteger(part) || part < 1 || remaining <= 0 ||
-        !Buffer.isBuffer(content) || content.length !== Math.min(remaining, partBytes)) {
-      throw new BadRequestException('Invalid upload part');
-    }
-    const result = await s3.send(new UploadPartCommand({
-      Bucket: bucket, Key: id, UploadId: upload.multipart_id, PartNumber: part, Body: content,
-    }));
-    if (!result.ETag) throw new ServiceUnavailableException('Storage did not acknowledge the part');
+    validatePart(upload, part, content);
+    if (!upload.multipart_id) throw new ServiceUnavailableException('Storage could not start the upload');
     const checksum = createHash('sha256').update(content).digest('hex');
-    await tx.query('INSERT INTO upload_parts VALUES ($1,$2,$3,$4) ON CONFLICT (upload_id,number) DO UPDATE SET etag = excluded.etag, sha256 = excluded.sha256', [id, part, result.ETag, checksum]);
+    const previous = await tx.query<{ sha256: string }>(
+      'SELECT sha256 FROM upload_parts WHERE upload_id = $1 AND number = $2', [id, part],
+    );
+    if (previous.rowCount) {
+      if (previous.rows[0].sha256 !== checksum) throw new ConflictException('Upload part differs from the saved part');
+    } else {
+      const result = await s3.send(new UploadPartCommand({
+        Bucket: bucket, Key: id, UploadId: upload.multipart_id, PartNumber: part, Body: content,
+      }));
+      if (!result.ETag) throw new ServiceUnavailableException('Storage did not acknowledge the part');
+      await tx.query('INSERT INTO upload_parts VALUES ($1,$2,$3,$4)', [id, part, result.ETag, checksum]);
+    }
+    await tx.query("UPDATE upload_sessions SET expires_at = now() + interval '24 hours' WHERE id = $1", [id]);
   });
 }
 
 export function finishUpload(db: Pool, owner: string, id: string) {
-  return transaction(db, async tx => {
-    await tx.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [owner]);
+  return accountTransaction(db, owner, async tx => {
     const upload = await lockedUpload(tx, owner, id);
     if (upload.completed_item) return { id: upload.completed_item };
+    ensureUploadActive(upload);
     const { rows } = await tx.query('SELECT number, etag FROM upload_parts WHERE upload_id = $1 ORDER BY number', [id]);
     const bytes = Number(upload.bytes);
     if (rows.length !== Math.ceil(bytes / partBytes)) throw new ConflictException('Upload has missing parts');
-    const item = await tx.query(
-      "INSERT INTO drive_items (owner_id,parent_id,name,kind,object_key,bytes) VALUES ($1,$2,$3,'file',$4,$5) ON CONFLICT DO NOTHING RETURNING id",
-      [owner, upload.parent_id, upload.name, id, bytes],
-    );
-    if (!item.rowCount) throw new ConflictException('That name is already in use');
+    let itemId = upload.target_item_id;
+    if (itemId) {
+      if ((await liveItem(tx, owner, itemId))?.kind !== 'file') throw new NotFoundException('File unavailable');
+    } else {
+      await ensureFolder(tx, owner, upload.parent_id);
+      const item = await tx.query(
+        "INSERT INTO drive_items (owner_id,parent_id,name,kind,object_key,bytes) VALUES ($1,$2,$3,'file',$4,$5) ON CONFLICT DO NOTHING RETURNING id",
+        [owner, upload.parent_id, upload.name, id, bytes],
+      );
+      if (!item.rowCount) throw new ConflictException('That name is already in use');
+      itemId = item.rows[0].id as string;
+    }
     const key = { Bucket: bucket, Key: id };
     const head = await s3.send(new HeadObjectCommand(key)).catch(error => {
       if (storageStatus(error) === 404) return null;
@@ -152,32 +226,65 @@ export function finishUpload(db: Pool, owner: string, id: string) {
     }
     const verified = head ?? await s3.send(new HeadObjectCommand(key));
     if (verified.ContentLength !== bytes) throw new ConflictException('Stored file size does not match');
+    await tx.query(
+      'INSERT INTO drive_file_versions (owner_id, item_id, object_key, bytes) VALUES ($1,$2,$3,$4)',
+      [owner, itemId, id, bytes],
+    );
+    if (upload.target_item_id) {
+      await tx.query('UPDATE drive_items SET object_key = $3, bytes = $4 WHERE owner_id = $1 AND id = $2', [owner, itemId, id, bytes]);
+    }
     await tx.query('UPDATE users SET used_bytes = used_bytes + $1 WHERE id = $2', [bytes, owner]);
-    await tx.query('UPDATE upload_sessions SET completed_item = $1 WHERE id = $2', [item.rows[0].id, id]);
-    return { id: item.rows[0].id };
+    await tx.query('UPDATE upload_sessions SET completed_item = $1 WHERE id = $2', [itemId, id]);
+    return { id: itemId };
   });
+}
+
+async function discardUpload(tx: PoolClient, upload: Upload) {
+  const key = { Bucket: bucket, Key: upload.id };
+  const multipartIds = upload.multipart_id ? [upload.multipart_id] :
+    Number(upload.bytes) > 0 ? await exactMultipartIds(upload.id) : [];
+  for (const uploadId of multipartIds) {
+    await s3.send(new AbortMultipartUploadCommand({ ...key, UploadId: uploadId })).catch(error => {
+      if (storageStatus(error) !== 404) throw error;
+    });
+  }
+  await s3.send(new DeleteObjectCommand(key));
+  await tx.query('DELETE FROM upload_sessions WHERE id = $1', [upload.id]);
 }
 
 export function cancelUpload(db: Pool, owner: string, id: string) {
   return transaction(db, async tx => {
     const upload = await lockedUpload(tx, owner, id);
     if (upload.completed_item) throw new ConflictException('Upload already completed');
-    const key = { Bucket: bucket, Key: id };
-    if (upload.multipart_id) {
-      await s3.send(new AbortMultipartUploadCommand({ ...key, UploadId: upload.multipart_id })).catch(error => {
-        if (storageStatus(error) !== 404) throw error;
-      });
-    }
-    await s3.send(new DeleteObjectCommand(key));
-    await tx.query('DELETE FROM upload_sessions WHERE id = $1', [id]);
+    await discardUpload(tx, upload);
   });
 }
 
-export async function download(db: Pool, owner: string, id: string) {
-  const item = await db.query("SELECT name, object_key FROM drive_items WHERE owner_id = $1 AND id = $2 AND kind = 'file'", [owner, id]);
-  if (!item.rowCount) throw new NotFoundException('File unavailable');
-  const { name, object_key } = item.rows[0];
-  const result = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: object_key }));
+export function expireUpload(db: Pool, owner: string, id: string) {
+  return transaction(db, async tx => {
+    const result = await tx.query<Upload>(
+      'SELECT * FROM upload_sessions WHERE owner_id = $1 AND id = $2 AND completed_item IS NULL AND expires_at <= now() FOR UPDATE',
+      [owner, id],
+    );
+    if (!result.rowCount) return false;
+    await discardUpload(tx, result.rows[0]);
+    return true;
+  });
+}
+
+export function headObject(key: string) {
+  return s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+}
+
+export async function readObject(key: string, range?: string) {
+  const result = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key, Range: range }));
   if (!result.Body) throw new ServiceUnavailableException('File data unavailable');
-  return { name, body: result.Body, length: result.ContentLength };
+  return result;
+}
+
+export async function download(db: Pool, owner: string, id: string) {
+  const item = await liveItem(db, owner, id);
+  if (item?.kind !== 'file' || !item.object_key) throw new NotFoundException('File unavailable');
+  const result = await readObject(item.object_key);
+  return { name: item.name, body: result.Body, length: result.ContentLength };
 }

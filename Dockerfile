@@ -31,7 +31,9 @@ set -eu
 db_password="$(node -p 'encodeURIComponent(require("node:fs").readFileSync("/run/bharatbox/db/password", "utf8"))')"
 export DATABASE_URL="postgresql://bharatbox:$db_password@db:5432/bharatbox"
 export AWS_SECRET_ACCESS_KEY="$(cat /run/bharatbox/storage/password)"
-export AUTH_ENCRYPTION_KEY="$(cat /run/bharatbox/auth/key)"
+if [ -r /run/bharatbox/auth/key ]; then
+    export AUTH_ENCRYPTION_KEY="$(cat /run/bharatbox/auth/key)"
+fi
 exec "$@"
 ENTRYPOINT
 ENV NODE_ENV=production

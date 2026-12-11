@@ -5,6 +5,7 @@ import time
 import uuid
 
 from playwright.sync_api import expect, sync_playwright
+from browser_drive import verify_drive_sharing, verify_drive_tree_and_versions
 
 
 def authenticator_code(secret):
@@ -120,4 +121,6 @@ with sync_playwright() as playwright:
         print(f"PASS Chromium signup, folders, file transfer, reload, sign-out at {width}px")
     verify_two_factor(browser, base)
     verify_offline_page(browser, base)
+    verify_drive_tree_and_versions(browser, base)
+    verify_drive_sharing(browser, base)
     browser.close()

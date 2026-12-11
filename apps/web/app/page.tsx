@@ -6,8 +6,19 @@ import { ApiError, request, type Account } from './api';
 import { SecuritySettings } from './security-settings';
 import { transmit, type PendingUpload } from './upload';
 
-type Folder = { id: string; name: string };
-type Item = Folder & { kind: 'folder' | 'file' };
+import { ChangeItemDialog, VersionsDialog, type Operation } from './drive-item-actions';
+import { driveFilePath, loadItems, searchItems, type Folder, type Item } from './drive-model';
+import { PreviewDialog } from './file-preview';
+import { ShareDialog } from './share-dialog';
+
+const itemActions: { id: Operation; label: string; filesOnly?: boolean }[] = [
+  { id: 'rename', label: 'Rename' },
+  { id: 'move', label: 'Move' },
+  { id: 'trash', label: 'Move to trash' },
+  { id: 'preview', label: 'Preview', filesOnly: true },
+  { id: 'versions', label: 'Version history', filesOnly: true },
+  { id: 'share', label: 'Share', filesOnly: true },
+];
 
 export default function Home() {
   const [account, setAccount] = useState<Account>();
@@ -20,10 +31,16 @@ export default function Home() {
   const [security, setSecurity] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState('');
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [trash, setTrash] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [selection, setSelection] = useState<{ item: Item; operation: Operation }>();
+  const [loadedRevision, setLoadedRevision] = useState(-1);
   const parent = path.at(-1)?.id;
 
-  function load(id?: string) {
-    return request<Item[]>('drive/items' + (id ? '?parent=' + encodeURIComponent(id) : ''));
+  function refresh() {
+    setRevision(current => current + 1);
   }
 
   useEffect(() => {
@@ -41,10 +58,19 @@ export default function Home() {
     let active = true;
     loadUploads().then(result => { if (active) setUploads(result); })
       .catch(error => { if (active) setError(error.message); });
-    load(parent).then(result => { if (active) setItems(result); })
-      .catch(error => { if (active) setError(error.message); });
+    const results = trash ? request<Item[]>('drive/trash') : query ? searchItems(query) : loadItems(parent);
+    results.then(result => {
+      if (!active) return;
+      setItems(Array.isArray(result) ? result : result.items);
+      setCursor(Array.isArray(result) ? null : result.nextCursor);
+      setLoadedRevision(revision);
+    }).catch(error => {
+      if (!active) return;
+      setError(error.message);
+      setLoadedRevision(revision);
+    });
     return () => { active = false; };
-  }, [account, parent]);
+  }, [account, parent, query, trash, revision]);
 
   async function action(work: () => Promise<void>) {
     setBusy(true);
@@ -80,22 +106,22 @@ export default function Home() {
     void action(async () => {
       await request('drive/folders', 'POST', { name, parent });
       form.reset();
-      setItems(await load(parent));
+      refresh();
     });
   }
 
-  function uploadFile(file: File, existing?: PendingUpload) {
+  function uploadFile(file: File, existing?: PendingUpload, versionTarget?: Item) {
     void action(async () => {
       let upload = existing;
       setProgress(0);
       try {
         if (!upload) {
-          const created = await request<{ id: string; partBytes: number }>('drive/uploads', 'POST', { name: file.name, bytes: file.size, parent });
-          upload = { ...created, name: file.name.normalize('NFC').trim(), bytes: String(file.size), parent_id: parent ?? null, parts: [] };
+          const created = await request<{ id: string; partBytes: number }>('drive/uploads', 'POST', { name: file.name, bytes: file.size, ...(versionTarget ? { fileId: versionTarget.id } : { parent }) });
+          upload = { ...created, name: file.name.normalize('NFC').trim(), bytes: String(file.size), parent_id: versionTarget?.parent_id ?? parent ?? null, parts: [] };
         }
         await transmit(file, upload, setProgress);
         await request('drive/uploads/' + upload.id + '/complete', 'POST');
-        setItems(await load(parent));
+        refresh();
       } finally {
         setProgress(undefined);
         const refreshed = await loadUploads().catch(() => null);
@@ -107,7 +133,38 @@ export default function Home() {
   function navigate(next: Folder[]) {
     setError('');
     setItems([]);
+    setCursor(null);
     setPath(next);
+    setTrash(false);
+    setQuery('');
+    refresh();
+  }
+
+  function findItems(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = new FormData(event.currentTarget).get('query');
+    if (typeof value !== 'string' || !value.trim()) return;
+    setError('');
+    setItems([]);
+    setCursor(null);
+    setTrash(false);
+    setQuery(value.trim());
+    refresh();
+  }
+
+  function showTrash() {
+    setError('');
+    setItems([]);
+    setCursor(null);
+    setTrash(true);
+    setQuery('');
+    refresh();
+  }
+
+  function finishItemChange() {
+    setSelection(undefined);
+    setError('');
+    refresh();
   }
 
   function returnToSignIn() {
@@ -115,6 +172,7 @@ export default function Home() {
     setSecurity(false);
     setMode('login');
     setNeedsCode(false);
+    setSelection(undefined);
     navigate([]);
   }
 
@@ -135,11 +193,21 @@ export default function Home() {
       {error && <p role="alert" className="mb-4 font-medium">{error}</p>}
       {account && security ? <SecuritySettings account={account} onAccountChange={updated => setAccount(current => current?.email === updated.email ? updated : current)} onSignOut={returnToSignIn} /> : account ? (
         <section className="panel rounded-2xl p-5 md:p-8">
-          <p className="mb-4 break-all text-sm">{account.email}</p>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="break-all text-sm">{account.email}</p>
+            <button disabled={busy} onClick={showTrash}>Trash</button>
+          </div>
+          <form className="mb-3 flex flex-wrap gap-3" onSubmit={findItems}>
+            <input name="query" aria-label="Search Drive" placeholder="Search Drive" maxLength={200} required />
+            <button className="primary" disabled={busy}>Search</button>
+          </form>
           <nav aria-label="Current folder" className="mb-4 flex flex-wrap">
             <button disabled={busy} onClick={() => navigate([])}>Drive</button>
-            {path.map((folder, index) => <button disabled={busy} key={folder.id} onClick={() => navigate(path.slice(0, index + 1))}>/ {folder.name}</button>)}
+            {!trash && !query && path.map((folder, index) => <button disabled={busy} key={folder.id} onClick={() => navigate(path.slice(0, index + 1))}>/ {folder.name}</button>)}
           </nav>
+          {trash && <h2 className="mb-4 text-xl font-semibold">Trash</h2>}
+          {query && <h2 className="mb-4 break-all text-xl font-semibold">Results for “{query}”</h2>}
+          {!trash && !query && <>
           <form className="mb-6 flex flex-wrap gap-3" onSubmit={createFolder}>
             <input name="name" aria-label="Folder name" placeholder="Folder name" required maxLength={255} />
             <button disabled={busy} className="primary">Create folder</button>
@@ -173,12 +241,56 @@ export default function Home() {
               })}>Cancel upload</button>
             </div>
           ))}
-          {items.length ? <ul className="grid gap-2 sm:grid-cols-2">{items.map(item => (
-            <li className="panel rounded-lg" key={item.id}>{item.kind === 'folder' ?
-              <button disabled={busy} className="w-full break-all text-left" onClick={() => navigate([...path, item])}>{item.name}</button> :
-              <a className="block break-all p-3 underline" href={'/api/drive/files/' + item.id} download>{item.name}</a>
-            }</li>
-          ))}</ul> : <p>This folder is empty.</p>}
+          </>}
+          {loadedRevision !== revision ? <p role="status">Loading items…</p> : items.length ? (
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {items.map(item => (
+                <li aria-label={item.name} className="panel grid content-start gap-1 rounded-lg p-2" key={item.id}>
+                  {trash ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 p-1">
+                      <span className="break-all">{item.name}</span>
+                      <button disabled={busy} onClick={() => setSelection({ item, operation: 'restore' })}>Restore</button>
+                    </div>
+                  ) : (
+                    <>
+                      {item.kind === 'folder' ? (
+                        <button disabled={busy} className="w-full break-all text-left" onClick={() => navigate(query ? [item] : [...path, item])}>{item.name}</button>
+                      ) : (
+                        <a className="block break-all p-3 underline" href={'/api/' + driveFilePath(item)} download>{item.name}</a>
+                      )}
+                      <details className="p-1">
+                        <summary aria-label={'Actions for ' + item.name} className="cursor-pointer px-2">Actions</summary>
+                        <div className="flex flex-wrap gap-1 pt-1">
+                          {itemActions.filter(action => !action.filesOnly || item.kind === 'file').map(action => (
+                            <button key={action.id} disabled={busy} onClick={event => {
+                              const menu = event.currentTarget.closest('details');
+                              if (menu) menu.open = false;
+                              setSelection({ item, operation: action.id });
+                            }}>{action.label}</button>
+                          ))}
+                        </div>
+                      </details>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : <p>{trash ? 'Trash is empty.' : query ? 'No matching items.' : 'This folder is empty.'}</p>}
+          {query && cursor && <button className="mt-3 underline" disabled={busy} onClick={() => void action(async () => {
+            const next = await searchItems(query, cursor);
+            setItems(current => [...current, ...next.items]);
+            setCursor(next.nextCursor);
+          })}>Load more results</button>}
+          {selection && (
+            selection.operation === 'preview'
+              ? <PreviewDialog item={selection.item} onClose={() => setSelection(undefined)} />
+              : selection.operation === 'share'
+                ? <ShareDialog item={selection.item} onClose={() => setSelection(undefined)} />
+                : selection.operation === 'versions'
+                  ? <VersionsDialog item={selection.item} onClose={() => setSelection(undefined)} onChange={refresh}
+                      onUpload={(file, item) => uploadFile(file, undefined, item)} uploading={busy} progress={progress} revision={revision} uploadError={error} />
+                  : <ChangeItemDialog item={selection.item} operation={selection.operation} onClose={() => setSelection(undefined)} onChange={finishItemChange} />
+          )}
         </section>
       ) : (
         <section className="panel max-w-md rounded-2xl p-6">

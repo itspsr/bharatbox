@@ -38,4 +38,4 @@ Use `revoke` in place of `grant` to remove administrator access. The wrapper loa
 
 ## Phase boundaries
 
-Redis and BullMQ enter the deployment with the first background job. A later phase introduces Flutter and a generated OpenAPI client. This file describes the services present in the current Compose stack.
+The Drive cleanup worker uses BullMQ to run a bounded scan for overdue uploads. Redis 8 persists its queue on a private network, and PostgreSQL remains authoritative for expiry and quota. The worker rechecks each upload under its row lock, cleans up object storage, and releases the reservation. Redis 8 offers an [AGPLv3 license option](https://redis.io/legal/licenses/). Set `UPLOAD_CLEANUP_INTERVAL_MS` to adjust the default one-minute scan interval. A later phase introduces Flutter and a generated OpenAPI client. This file describes the services present in the current Compose stack.

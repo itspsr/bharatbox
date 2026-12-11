@@ -1,0 +1,127 @@
+import uuid
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect
+
+
+def workspace(browser, base):
+    context = browser.new_context(viewport={"width": 390, "height": 820})
+    page = context.new_page()
+    page.goto(base)
+    page.get_by_role("button", name="Create an account").click()
+    page.get_by_label("Email").fill(f"{uuid.uuid4()}@example.test")
+    page.get_by_label("Password").fill(str(uuid.uuid4()))
+    page.get_by_role("button", name="Create account", exact=True).click()
+    expect(page.get_by_label("Upload a file", exact=True)).to_be_visible()
+    return context, page
+
+
+def upload(page, name, content):
+    page.get_by_label("Upload a file", exact=True).set_input_files(
+        {"name": name, "mimeType": "text/plain", "buffer": content}
+    )
+    expect(page.get_by_role("link", name=name, exact=True)).to_be_visible()
+
+
+def action(page, name, operation):
+    row = page.get_by_role("listitem", name=name, exact=True)
+    row.get_by_label(f"Actions for {name}", exact=True).click()
+    row.get_by_role("button", name=operation, exact=True).click()
+    return page.get_by_role("dialog")
+
+
+def download_bytes(page, link):
+    with page.expect_download() as result:
+        link.click()
+    return result.value.path().read_bytes()
+
+
+def find(page, query):
+    page.get_by_label("Search Drive").fill(query)
+    page.get_by_role("button", name="Search", exact=True).click()
+    expect(page.get_by_role("heading", name=f"Results for “{query}”")).to_be_visible()
+
+
+def verify_drive_tree_and_versions(browser, base):
+    context, page = workspace(browser, base)
+    first = b"Browser original version"
+    second = b"Browser replacement version"
+    page.get_by_label("Folder name").fill("Archive")
+    page.get_by_role("button", name="Create folder").click()
+    expect(page.get_by_role("button", name="Archive", exact=True)).to_be_visible()
+    upload(page, "Draft.txt", first)
+    rename = action(page, "Draft.txt", "Rename")
+    rename.get_by_label("New name").fill("Meeting notes.txt")
+    rename.get_by_role("button", name="Save name").click()
+    expect(page.get_by_role("link", name="Meeting notes.txt")).to_be_visible()
+
+    move = action(page, "Meeting notes.txt", "Move")
+    move.get_by_role("button", name="Archive", exact=True).click()
+    move.get_by_role("button", name="Move here", exact=True).click()
+    expect(page.get_by_role("link", name="Meeting notes.txt")).to_have_count(0)
+    find(page, "meeting")
+    expect(page.get_by_role("link", name="Meeting notes.txt")).to_be_visible()
+
+    versions = action(page, "Meeting notes.txt", "Version history")
+    versions.get_by_label("Upload new version").set_input_files(
+        {"name": "Replacement.txt", "mimeType": "text/plain", "buffer": second}
+    )
+    previous = versions.get_by_role("listitem").filter(has_text="Previous version")
+    expect(previous).to_be_visible()
+    assert download_bytes(page, previous.get_by_role("link", name="Download version")) == first
+    current = versions.get_by_role("listitem").filter(has_text="Current version")
+    assert download_bytes(page, current.get_by_role("link", name="Download version")) == second
+    previous.get_by_role("button", name="Restore version").click()
+    expect(current).to_contain_text(f"{len(first)} bytes")
+    versions.get_by_role("button", name="Close").click()
+    assert download_bytes(page, page.get_by_role("link", name="Meeting notes.txt")) == first
+
+    page.get_by_role("button", name="Drive", exact=True).click()
+    trash = action(page, "Archive", "Move to trash")
+    trash.get_by_role("button", name="Move to trash", exact=True).click()
+    find(page, "notes")
+    expect(page.get_by_text("No matching items.")).to_be_visible()
+    page.get_by_role("button", name="Trash", exact=True).click()
+    expect(page.get_by_role("heading", name="Trash", exact=True)).to_be_visible()
+    page.get_by_role("listitem", name="Archive").get_by_role("button", name="Restore").click()
+    page.get_by_role("dialog").get_by_role("button", name="Restore to original folder").click()
+    expect(page.get_by_text("Trash is empty.")).to_be_visible()
+    find(page, "notes")
+    expect(page.get_by_role("link", name="Meeting notes.txt")).to_be_visible()
+    context.close()
+    print("PASS Chromium mobile Drive rename, move, recursive trash, restore, search, and version restore")
+
+
+def verify_drive_sharing(browser, base):
+    owner, page = workspace(browser, base)
+    content = b"BharatBox shared document"
+    name = "Shareable.txt"
+    upload(page, name, content)
+    preview = action(page, name, "Preview")
+    expect(preview.locator("pre")).to_have_text(content.decode())
+    preview.get_by_role("button", name="Close").click()
+
+    share = action(page, name, "Share")
+    password = str(uuid.uuid4())
+    share.get_by_label("Optional share password").fill(password)
+    share.get_by_role("button", name="Create share link").click()
+    link = share.get_by_label("Share link", exact=True).input_value()
+    assert urlsplit(link).path == "/share"
+    assert len(urlsplit(link).fragment) == 43
+
+    guest = browser.new_context()
+    shared = guest.new_page()
+    shared.goto(link)
+    expect(shared.get_by_role("heading", name="Open shared file")).to_be_visible()
+    shared.get_by_label("Share password").fill(password)
+    shared.get_by_role("button", name="Open file").click()
+    expect(shared.get_by_role("heading", name=name)).to_be_visible()
+    assert download_bytes(shared, shared.get_by_role("link", name="Download", exact=True)) == content
+
+    share.get_by_role("button", name="Revoke link").click()
+    expect(share.get_by_text("Link revoked.")).to_be_visible()
+    shared.reload()
+    expect(shared.get_by_text("Share link unavailable.", exact=True)).to_be_visible()
+    guest.close()
+    owner.close()
+    print("PASS Chromium private text preview, password-protected share, guest download, and revocation")
