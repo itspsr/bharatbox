@@ -1,8 +1,14 @@
+![BharatBox logo](apps/web/public/icons/bharatbox-192.png)
+
 # BharatBox
 
-An AGPL-3.0 self-hosted workspace project for files, photos, notes, reminders, and spreadsheets.
+[CI](https://github.com/itspsr/bharatbox/actions/workflows/ci.yml) · [License](LICENSE) · [Setup](#local-setup) · [Recovery](docs/backup.md) · [Security](SECURITY.md)
 
-This early development checkpoint includes account signup, sign-in, revocable sessions, private folders, resumable uploads, quota checks, authenticated downloads, and a responsive web interface. To resume an interrupted upload, select the same file under its pending upload entry. Foundation and auth passed the [Phase 1 verification suite](https://github.com/itspsr/bharatbox/actions/runs/48625067974), including fresh Compose startup and persistence across container recreation. Keep this deployment local.
+## About
+
+BharatBox is an open-source personal cloud for files, photo albums, offline notes, reminders and spreadsheets. Run it on your own server with Docker Compose. The project is licensed under AGPL-3.0-only.
+
+**Development preview.** Keep the default deployment on localhost. Check [verification status](STATUS.md) before trusting it with important data. Use [encrypted backups](docs/backup.md) and test recovery on a separate project.
 
 ![BharatBox Drive in Chromium](docs/drive-preview.png)
 
@@ -79,7 +85,7 @@ npm run build
 npm test
 ```
 
-With Compose running, run `node --test tests/api.integration.mjs`. Install Python Playwright and Chromium to run `python tests/browser.py`.
+With Compose running, run `node --test tests/*.integration.mjs`. Install Python Playwright and Chromium to run `python tests/browser.py`.
 
 ## Roadmap
 

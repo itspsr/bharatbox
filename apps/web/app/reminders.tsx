@@ -8,6 +8,7 @@ type Reminder = {
   id: string; title: string; dueAt: string; repeat: Repeat; completedAt: string | null;
 };
 type Occurrence = {
+  reminderId: string;
   id: string; title: string; dueAt: string; readAt: string | null;
 };
 
@@ -140,12 +141,26 @@ export function Reminders() {
     setError(''); setItems(reminders); setInbox(occurrences); setLoaded(true);
   }, []);
   useEffect(() => {
-    const reload = () => { if (!document.hidden) void refresh().catch(e => setError(e.message)); };
+    const reload = () => { void refresh().catch(e => setError(e.message)); };
+    const visible = () => { if (!document.hidden) reload(); };
     reload();
-    const timer = window.setInterval(reload, 30000);
+    const timer = window.setInterval(visible, 30000);
     window.addEventListener('focus', reload);
-    return () => { window.clearInterval(timer); window.removeEventListener('focus', reload); };
+    document.addEventListener('visibilitychange', visible);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', reload); document.removeEventListener('visibilitychange', visible); };
   }, [refresh]);
+  useEffect(() => {
+    // Briefly poll across the worker dispatch window, including after a past-due edit.
+    const next = items.find(item => !item.completedAt);
+    if (!next) return;
+    const delta = Date.parse(next.dueAt) - Date.now();
+    if (delta > 30000 || (next.repeat === 'none' && inbox.some(row =>
+      row.reminderId === next.id && row.dueAt === next.dueAt))) return;
+    const timer = window.setTimeout(() => {
+      void refresh().catch(e => setError(e.message));
+    }, Math.max(0, delta) + 1500);
+    return () => window.clearTimeout(timer);
+  }, [items, inbox, refresh]);
   async function mutate(path: string, method: string, body?: object) {
     setBusy(true); setError('');
     try { await request(path, method, body); await refresh(); }

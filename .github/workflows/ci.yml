@@ -37,5 +37,6 @@ jobs:
             "mcr.microsoft.com/playwright/python:v${PLAYWRIGHT_VERSION}-noble" \
             sh -ec 'python -m pip install --disable-pip-version-check "playwright==$PLAYWRIGHT_VERSION"
             exec python /tests/browser.py'
+      - run: node --test tests/restore.mjs
       - if: failure()
         run: docker compose logs

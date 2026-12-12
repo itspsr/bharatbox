@@ -30,3 +30,7 @@
 - [P1 verification run 48624105549](https://github.com/itspsr/bharatbox/actions/runs/48624105549) passed the build, lint, unit tests, fresh Compose startup, and 4 API scenarios. All recreated containers became healthy. The persistence test then lost its pre-restart HTTP socket. Sending requests on fresh connections fixed the issue in run 48625067974.
 
 - Notes reload and reminder repeat controls used implicit labels that included field contents in Chromium. Added stable accessible names. The notes reconnect test passed on run 48991458853. Repeat is awaiting retest.
+
+- Flutter analysis in run 48992150793 reported two deprecated Material imports. Migrated the app and test to material_ui using the pinned SDK template. Android verification is pending.
+
+- The reminder occurrence API delivered a due item while Chromium still showed an empty inbox on run 48991961542. Refresh now listens for visibility changes and polls briefly around due times. Browser retest pending.

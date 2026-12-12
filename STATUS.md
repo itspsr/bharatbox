@@ -20,7 +20,7 @@ Drive passed [GitHub Actions run 48784012210](https://github.com/itspsr/bharatbo
 
 ## Exact next step
 
-Verify the Phase 3 Notes and Reminders suite on GitHub Actions, including account isolation, offline reconnect and repeat delivery. A physical device test of browser notification delivery remains outstanding. Next up is Phase 4 Sheets.
+Recheck Chromium reminder inbox refresh, sheet import and Android CI. Run encrypted recovery on a disposable Compose stack. Real device notifications and biometric backup remain unverified.
 
 ## Remaining phases
 
@@ -32,4 +32,4 @@ Verify the Phase 3 Notes and Reminders suite on GitHub Actions, including accoun
 | P4 | Sheets | Partial, awaiting browser and API verification |
 | P5 | Photos and mobile | Partial, awaiting CI and device checks |
 | P6 | AI and security | Partial, vault unit tested, local model inference pending |
-| P7 | Release, public project media, and discoverability | Not done |
+| P7 | Release, public project media, and discoverability | Partial, release withheld pending verification |
