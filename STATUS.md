@@ -31,5 +31,5 @@ Verify the Phase 3 Notes and Reminders suite on GitHub Actions, including accoun
 | P3 | Notes and Reminders | Partial, verification underway |
 | P4 | Sheets | Partial, awaiting browser and API verification |
 | P5 | Photos and mobile | Partial, awaiting CI and device checks |
-| P6 | AI and security | Not done |
+| P6 | AI and security | Partial, vault unit tested, local model inference pending |
 | P7 | Release, public project media, and discoverability | Not done |

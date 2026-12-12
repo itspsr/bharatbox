@@ -1,4 +1,5 @@
 'use client';
+import { Vault } from './vault';
 import { Photos } from './photos';
 
 import { useEffect, useState, type FormEvent } from 'react';
@@ -15,7 +16,7 @@ import { driveFilePath, loadItems, searchItems, type Folder, type Item } from '.
 import { PreviewDialog } from './file-preview';
 import { ShareDialog } from './share-dialog';
 
-type WorkspaceView = 'drive' | 'notes' | 'reminders' | 'photos' | 'sheets';
+type WorkspaceView = 'drive' | 'notes' | 'reminders' | 'photos' | 'vault' | 'sheets';
 
 function landingView(): WorkspaceView {
   return new URLSearchParams(window.location.search).get('view') === 'reminders' ? 'reminders' : 'drive';
@@ -220,10 +221,12 @@ export default function Home() {
         <button type="button" aria-current={!security && view === 'notes' ? 'page' : undefined} disabled={busy} onClick={() => activateView('notes')}>Notes</button>
         <button type="button" aria-current={!security && view === 'reminders' ? 'page' : undefined} disabled={busy} onClick={() => activateView('reminders')}>Reminders</button>
         <button type="button" aria-current={!security && view === 'sheets' ? 'page' : undefined} disabled={busy} onClick={() => activateView('sheets')}>Sheets</button>
+        <button type="button" aria-current={!security && view === 'vault' ? 'page' : undefined} disabled={busy} onClick={() => activateView('vault')}>Vault</button>
         <button type="button" aria-current={!security && view === 'photos' ? 'page' : undefined} disabled={busy} onClick={() => activateView('photos')}>Photos</button>
       </nav>}
       {error && <p role="alert" className="mb-4 font-medium">{error}</p>}
       {account && !security && view === 'sheets' && <Sheets />}
+      {account && !security && view === 'vault' && <Vault key={account.id} onChange={refresh} />}
       {account && !security && view === 'photos' && <Photos />}
       {account && notesOpened && <div hidden={security || view !== 'notes'}><Notes key={account.id} accountId={account.id} /></div>}
       {account && security ? <SecuritySettings account={account} onAccountChange={updated => setAccount(current => current?.email === updated.email ? updated : current)} onSignOut={returnToSignIn} /> : account && view === 'reminders' ? <Reminders key={account.id} /> : account && view === 'drive' ? (

@@ -1,0 +1,98 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import { request } from './api';
+import { transmit, type PendingUpload } from './upload';
+import { newRecoveryKey, seal, unseal, vaultLimit } from './vault-crypto';
+
+function download(file: File) {
+  const url = URL.createObjectURL(file);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = file.name;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+export function Vault({ onChange }: { onChange: () => void }) {
+  const [mode, setMode] = useState('protect');
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
+  const protect = mode === 'protect';
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const file = data.get('file') as File;
+    const password = String(data.get('password') ?? '');
+    const key = data.get('key') as File | null;
+    setBusy(true);
+    setStatus('Processing locally…');
+    try {
+      if (key && key.size > 128) throw new Error('Invalid recovery key');
+      const recovery = key ? (await key.text()).trim() : '';
+      if (!protect) {
+        download(await unseal(file, key ? { recovery } : { password }));
+        setStatus('Decrypted copy sent to Downloads. Store it securely.');
+      } else {
+        if (file.size > vaultLimit) return setStatus('Choose a file up to 32 MiB.');
+        if (password !== data.get('confirm')) return setStatus('Passphrases do not match.');
+        const encrypted = await seal(file, password, recovery);
+        const created = await request<Pick<PendingUpload, 'id' | 'partBytes'>>('drive/uploads', 'POST',
+          { name: encrypted.name, bytes: encrypted.size });
+        try {
+          await transmit(encrypted, { ...created, name: encrypted.name, parent_id: null,
+            bytes: String(encrypted.size), parts: [] }, value => setStatus('Uploading encrypted copy ' + value + '%'));
+          await request('drive/uploads/' + created.id + '/complete', 'POST');
+        } catch {
+          await request('drive/uploads/' + created.id, 'DELETE').catch(() => undefined);
+          throw new Error('Upload failed');
+        } finally {
+          onChange();
+        }
+        setStatus('Encrypted copy saved in Drive root as ' + encrypted.name + '. Your original is unchanged.');
+      }
+      form.reset();
+    } catch {
+      setStatus(protect ? 'Unable to save. Check your recovery key, quota and connection.'
+        : 'Unable to decrypt. Check your file and credential.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="panel grid gap-4 rounded-xl p-5">
+    <h2 className="text-xl font-semibold">Private vault</h2>
+    <p>Encrypt up to 32 MiB in this browser before uploading to Drive. File size and upload time remain visible.</p>
+    <p>Either your passphrase or your recovery key can unlock a copy. Keep the key offline and separate from Drive. Losing both permanently locks your files.</p>
+    <label className="grid gap-1">Action
+      <select disabled={busy} value={mode} onChange={event => { setMode(event.target.value); setStatus(''); }}>
+        <option value="protect">Encrypt and upload</option>
+        <option value="password">Decrypt with passphrase</option>
+        <option value="recover">Decrypt with recovery key</option>
+      </select>
+    </label>
+    {protect ? <div>
+      <p>First time? Download a new key, then select it below. Reuse a saved key for future files.</p>
+      <button disabled={busy} onClick={() => download(new File([newRecoveryKey()], 'bharatbox-' + crypto.randomUUID() + '.bbkey'))}>Download new recovery key</button>
+    </div> : <p>Download the .bbvault file from Drive, then choose it here. Decryption stays on this device.</p>}
+    <form key={mode} onSubmit={submit} autoComplete="off">
+      <fieldset disabled={busy} className="grid gap-4">
+        <label className="grid gap-1">{protect ? 'Original file' : 'Encrypted file'}
+          <input required name="file" type="file" accept={protect ? undefined : '.bbvault'} />
+        </label>
+        {mode !== 'password' && <label className="grid gap-1">Saved recovery key
+          <input required name="key" type="file" accept=".bbkey" />
+        </label>}
+        {mode !== 'recover' && <label className="grid gap-1">Vault passphrase (12+ characters)
+          <input required name="password" type="password" autoComplete="new-password" minLength={12} />
+        </label>}
+        {protect && <label className="grid gap-1">Confirm vault passphrase
+          <input required name="confirm" type="password" autoComplete="new-password" minLength={12} />
+        </label>}
+        <button className="primary">{protect ? 'Encrypt and upload' : 'Decrypt and download'}</button>
+      </fieldset>
+    </form>
+    <p className="break-all" role="status">{status}</p>
+  </section>;
+}

@@ -1,0 +1,13 @@
+# Optional offline photo analysis
+
+This experimental Python 3.11+ command is disabled by default. Run it on your own computer against a trusted BharatBox origin. It requests your account's previews and runs local inference in memory. Terminal output includes filenames and IDs. Use only with consent. Similarity groups can be inaccurate and should never establish identity.
+
+Install the packages below in a virtual environment. Supply trusted, licensed local weights. No model weights ship here. A CLIP directory must contain a compatible Hugging Face model, tokenizer and image processor. Face matching requires OpenCV YuNet detection and SFace recognition ONNX files.
+
+```sh
+python -m pip install requests numpy opencv-python-headless torch 'transformers>=4.48,<5' pillow
+python ai/photos.py --email "$EMAIL" --query 'mountain lake' --clip "$CLIP_DIR"
+python ai/photos.py --email "$EMAIL" --faces "$YUNET" "$SFACE"
+```
+
+The default origin is http://localhost:8080. Pass --origin with your trusted HTTPS origin for remote use. The command prompts for login details, ranks the top 20 previews or reports repeated face groups, then exits. It reprocesses photos each run. Model inference has not been verified with real weights.

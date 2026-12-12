@@ -45,6 +45,12 @@ Upload JPEG, PNG, GIF or WebP images to Files, then open **Photos**. Index image
 
 The [Flutter companion](mobile/README.md) supports foreground photo selection. Keep it open during transfer. Physical device validation is pending.
 
+## Vault and local analysis
+
+Open **Vault**, download a recovery key and store it separately. Select that key, choose a file up to 32 MiB and enter a unique passphrase twice. The browser encrypts the file before uploading it to Files. To recover it, download the .bbvault file, then open Vault and choose either decryption method. Losing both credentials makes recovery impossible. Ordinary Drive files are outside Vault.
+
+[Optional local photo analysis](ai/README.md) runs separately and requires your own models.
+
 ## Administration
 
 After the operator creates an account in the web app, grant that account admin access from the Docker host:
