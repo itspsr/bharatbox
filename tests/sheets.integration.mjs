@@ -41,6 +41,13 @@ test('Sheets preserve multiple worksheets and formulas, isolate owners and rejec
   await save({ snapshot: { ...snapshot, sheetOrder: ['net', 'net'] } }, 400);
   await save({ snapshot: { ...snapshot, custom: { constructor: {} } } }, 400);
   const created = await (await save({})).json();
+  await api('auth/activity', { status: 401 });
+  const history = await (await api('auth/activity', { cookie })).json();
+  assert.equal(history[0].category, 'workbooks');
+  assert.equal(history[0].operation, 'INSERT');
+  assert.deepEqual(Object.keys(history[0]).sort(), ['category', 'operation', 'recordedAt', 'sequence']);
+  const isolated = await (await api('auth/activity', { cookie: other })).json();
+  assert.equal(isolated.some(row => row.category === 'workbooks'), false);
   assert.equal(created.id, id);
   assert.equal(created.revision, 1);
   assert.deepEqual(created.snapshot, snapshot);

@@ -93,6 +93,17 @@ class BharatBoxController {
     return { email };
   }
 
+  @Get('auth/activity')
+  @ApiCookieAuth(cookie)
+  @ApiOperation({ summary: 'Show the last 100 account changes without content or credentials' })
+  async activity(@Req() req: Request) {
+    const { id } = await account(req);
+    return (await db.query(
+      'SELECT sequence, category, operation, recorded_at AS "recordedAt" FROM account_activity WHERE owner_id=$1 ORDER BY sequence DESC LIMIT 100',
+      [id],
+    )).rows;
+  }
+
   @Post('auth/login')
   @ApiBody({ schema: { ...credentialsSchema, properties: { ...credentialsSchema.properties, code: codeField } } })
   @ApiResponse({ status: 401, description: 'Invalid credentials or verification code. A missing factor returns SECOND_FACTOR_REQUIRED.' })
@@ -320,7 +331,7 @@ class BharatBoxModule {}
 async function bootstrap() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   dummyHash = await hashPassword(token());
-  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push', 'sheets', 'photos'].map(name =>
+  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push', 'sheets', 'photos', 'activity'].map(name =>
     readFile('apps/api/src/' + name + '.sql', 'utf8'),
   ));
   await db.query(schemas.join('\n'));

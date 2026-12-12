@@ -32,6 +32,20 @@ const itemActions: { id: Operation; label: string; filesOnly?: boolean }[] = [
 ];
 
 export default function Home() {
+  const [hindi, setHindi] = useState(false);
+  function translate(english: string, translation: string) {
+    return hindi ? translation : english;
+  }
+  useEffect(() => {
+    const apply = () => {
+      const lang = localStorage.getItem('bharatbox-language') === 'hi' ? 'hi' : 'en';
+      document.documentElement.lang = lang;
+      setHindi(lang === 'hi');
+    };
+    apply();
+    window.addEventListener('storage', apply);
+    return () => window.removeEventListener('storage', apply);
+  }, []);
   const [account, setAccount] = useState<Account>();
   const [path, setPath] = useState<Folder[]>([]);
   const [items, setItems] = useState<Item[]>([]);
@@ -204,25 +218,31 @@ export default function Home() {
 
   return (
     <main className="mx-auto max-w-4xl px-5 py-10 md:py-20">
-      <header className="mb-8 flex items-center justify-between gap-4">
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-4xl font-bold tracking-tight">BharatBox</h1>
+        <button className="underline" lang={hindi ? 'en' : 'hi'} onClick={() => {
+          const lang = hindi ? 'en' : 'hi';
+          localStorage.setItem('bharatbox-language', lang);
+          document.documentElement.lang = lang;
+          setHindi(!hindi);
+        }}>{hindi ? 'English' : 'हिन्दी'}</button>
         {account && <div className="flex flex-wrap justify-end">
           <button disabled={busy} onClick={() => { setSecurity(!security); setError(''); }}>
-            {security ? 'Back to workspace' : 'Security settings'}
+            {security ? translate('Back to workspace', 'वापस जाएँ') : translate('Security settings', 'सुरक्षा सेटिंग्स')}
           </button>
           <button disabled={busy} onClick={() => void action(async () => {
             await request('auth/session', 'DELETE');
             returnToSignIn();
-          })}>Sign out</button>
+          })}>{translate('Sign out', 'साइन आउट')}</button>
         </div>}
       </header>
-      {account && <nav aria-label="Workspace" className="mb-5 flex flex-wrap gap-2">
-        <button type="button" aria-current={!security && view === 'drive' ? 'page' : undefined} disabled={busy} onClick={() => activateView('drive')}>Files</button>
-        <button type="button" aria-current={!security && view === 'notes' ? 'page' : undefined} disabled={busy} onClick={() => activateView('notes')}>Notes</button>
-        <button type="button" aria-current={!security && view === 'reminders' ? 'page' : undefined} disabled={busy} onClick={() => activateView('reminders')}>Reminders</button>
-        <button type="button" aria-current={!security && view === 'sheets' ? 'page' : undefined} disabled={busy} onClick={() => activateView('sheets')}>Sheets</button>
-        <button type="button" aria-current={!security && view === 'vault' ? 'page' : undefined} disabled={busy} onClick={() => activateView('vault')}>Vault</button>
-        <button type="button" aria-current={!security && view === 'photos' ? 'page' : undefined} disabled={busy} onClick={() => activateView('photos')}>Photos</button>
+      {account && <nav aria-label={translate('Workspace', 'कार्यस्थान')} className="mb-5 flex flex-wrap gap-2">
+        <button type="button" aria-current={!security && view === 'drive' ? 'page' : undefined} disabled={busy} onClick={() => activateView('drive')}>{translate('Files', 'फ़ाइलें')}</button>
+        <button type="button" aria-current={!security && view === 'notes' ? 'page' : undefined} disabled={busy} onClick={() => activateView('notes')}>{translate('Notes', 'नोट्स')}</button>
+        <button type="button" aria-current={!security && view === 'reminders' ? 'page' : undefined} disabled={busy} onClick={() => activateView('reminders')}>{translate('Reminders', 'रिमाइंडर')}</button>
+        <button type="button" aria-current={!security && view === 'sheets' ? 'page' : undefined} disabled={busy} onClick={() => activateView('sheets')}>{translate('Sheets', 'शीट्स')}</button>
+        <button type="button" aria-current={!security && view === 'vault' ? 'page' : undefined} disabled={busy} onClick={() => activateView('vault')}>{translate('Vault', 'तिजोरी')}</button>
+        <button type="button" aria-current={!security && view === 'photos' ? 'page' : undefined} disabled={busy} onClick={() => activateView('photos')}>{translate('Photos', 'फ़ोटो')}</button>
       </nav>}
       {error && <p role="alert" className="mb-4 font-medium">{error}</p>}
       {account && !security && view === 'sheets' && <Sheets />}
@@ -233,30 +253,30 @@ export default function Home() {
         <section className="panel rounded-2xl p-5 md:p-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="break-all text-sm">{account.email}</p>
-            <button disabled={busy} onClick={showTrash}>Trash</button>
+            <button disabled={busy} onClick={showTrash}>{translate('Trash', 'कूड़ेदान')}</button>
           </div>
           <form className="mb-3 flex flex-wrap gap-3" onSubmit={findItems}>
-            <input name="query" aria-label="Search Drive" placeholder="Search Drive" maxLength={200} required />
-            <button className="primary" disabled={busy}>Search</button>
+            <input name="query" aria-label={translate('Search Drive', 'ड्राइव में खोजें')} placeholder={translate('Search Drive', 'ड्राइव में खोजें')} maxLength={200} required />
+            <button className="primary" disabled={busy}>{translate('Search', 'खोजें')}</button>
           </form>
           <nav aria-label="Current folder" className="mb-4 flex flex-wrap">
-            <button disabled={busy} onClick={() => navigate([])}>Drive</button>
+            <button disabled={busy} onClick={() => navigate([])}>{translate('Drive', 'ड्राइव')}</button>
             {!trash && !query && path.map((folder, index) => <button disabled={busy} key={folder.id} onClick={() => navigate(path.slice(0, index + 1))}>/ {folder.name}</button>)}
           </nav>
-          {trash && <h2 className="mb-4 text-xl font-semibold">Trash</h2>}
+          {trash && <h2 className="mb-4 text-xl font-semibold">{translate('Trash', 'कूड़ेदान')}</h2>}
           {query && <h2 className="mb-4 break-all text-xl font-semibold">Results for “{query}”</h2>}
           {!trash && !query && <>
           <form className="mb-6 flex flex-wrap gap-3" onSubmit={createFolder}>
-            <input name="name" aria-label="Folder name" placeholder="Folder name" required maxLength={255} />
-            <button disabled={busy} className="primary">Create folder</button>
+            <input name="name" aria-label={translate('Folder name', 'फ़ोल्डर का नाम')} placeholder={translate('Folder name', 'फ़ोल्डर का नाम')} required maxLength={255} />
+            <button disabled={busy} className="primary">{translate('Create folder', 'फ़ोल्डर बनाएँ')}</button>
           </form>
           <div className="mb-5 rounded-lg border border-dashed p-4" onDragOver={event => event.preventDefault()} onDrop={event => {
             event.preventDefault();
             const file = event.dataTransfer.files[0];
             if (file && !busy) uploadFile(file);
           }}>
-            <label className="grid gap-2">Upload a file or drop it here
-              <input aria-label="Upload a file" type="file" disabled={busy} onChange={event => {
+            <label className="grid gap-2">{translate('Upload a file or drop it here', 'फ़ाइल अपलोड करें या यहाँ छोड़ें')}
+              <input aria-label={translate('Upload a file', 'फ़ाइल अपलोड करें')} type="file" disabled={busy} onChange={event => {
                 const file = event.target.files?.[0];
                 event.target.value = '';
                 if (file) uploadFile(file);
@@ -276,7 +296,7 @@ export default function Home() {
               <button disabled={busy} onClick={() => void action(async () => {
                 await request('drive/uploads/' + upload.id, 'DELETE');
                 setUploads(await loadUploads());
-              })}>Cancel upload</button>
+              })}>{translate('Cancel upload', 'अपलोड रद्द करें')}</button>
             </div>
           ))}
           </>}
@@ -332,17 +352,17 @@ export default function Home() {
         </section>
       ) : !account && (
         <section className="panel max-w-md rounded-2xl p-6">
-          <h2 className="mb-5 text-2xl font-semibold">{mode === 'login' ? 'Sign in' : 'Create account'}</h2>
+          <h2 className="mb-5 text-2xl font-semibold">{mode === 'login' ? translate('Sign in', 'साइन इन') : translate('Create account', 'खाता बनाएँ')}</h2>
           <form onSubmit={authenticate} className="grid gap-4">
-            <label className="grid gap-1">Email<input required type="email" name="email" autoComplete="email" /></label>
-            <label className="grid gap-1">Password<input required minLength={12} maxLength={128} type="password" name="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
+            <label className="grid gap-1">{translate('Email', 'ईमेल')}<input required type="email" name="email" autoComplete="email" /></label>
+            <label className="grid gap-1">{translate('Password', 'पासवर्ड')}<input required minLength={12} maxLength={128} type="password" name="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
             {needsCode && mode === 'login' && <label className="grid gap-1">Authenticator or recovery code
               <input autoFocus required name="code" maxLength={64} autoComplete="one-time-code" />
             </label>}
-            <button disabled={busy} className="primary">{mode === 'login' ? 'Sign in' : 'Create account'}</button>
+            <button disabled={busy} className="primary">{mode === 'login' ? translate('Sign in', 'साइन इन') : translate('Create account', 'खाता बनाएँ')}</button>
           </form>
           <button className="mt-3 underline" disabled={busy} onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setNeedsCode(false); setError(''); }}>
-            {mode === 'login' ? 'Create an account' : 'Use an existing account'}
+            {mode === 'login' ? translate('Create an account', 'नया खाता बनाएँ') : translate('Use an existing account', 'मौजूदा खाते से साइन इन करें')}
           </button>
         </section>
       )}

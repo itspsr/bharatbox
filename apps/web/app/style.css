@@ -11,3 +11,5 @@ button:disabled { cursor: wait; opacity: .6; }
   body { background: #102019; color: #eef6ed; }
   input, .panel { background: #192e24; color: #eef6ed; border-color: #526f5d; }
 }
+nav button[aria-current="page"] { background: #205841; color: #fff; }
+:focus-visible { outline: 3px solid #408ddb; outline-offset: 3px; }

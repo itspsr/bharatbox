@@ -59,6 +59,8 @@ Open **Vault**, download a recovery key and store it separately. Select that key
 
 ## Administration
 
+Choose **हिन्दी** for Hindi sign-in, navigation and common Drive actions. Detailed editors still use English. Under **Security settings**, choose **Load latest activity** to inspect your last 100 account changes. The database records change categories and times, including background operations. Activity records are retained until account removal. They contain no document text or session tokens.
+
 After the operator creates an account in the web app, grant that account admin access from the Docker host:
 
 ```sh

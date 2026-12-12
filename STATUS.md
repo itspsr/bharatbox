@@ -33,3 +33,7 @@ Recheck Chromium reminder inbox refresh, sheet import and Android CI. Run encryp
 | P5 | Photos and mobile | Partial, awaiting CI and device checks |
 | P6 | AI and security | Partial, vault unit tested, local model inference pending |
 | P7 | Release, public project media, and discoverability | Partial, release withheld pending verification |
+
+## Current verification checkpoint
+
+Local production build, lint and 16 Node tests passed. One Python similarity grouping test passed. Phase 4 passed 14 API tests and the persistence test on run 48992048198. Phase 5 reached Chromium on run 48992150672. The inbox assertion previously blocked subsequent browser tests. Flutter analysis and tests passed on run 48992564114. Android packaging and browser recovery checks need confirmation. Hindi coverage includes sign-in, primary navigation and common Drive controls. Account activity records database mutations. Ordinary file storage needs operator-managed encryption at rest.
