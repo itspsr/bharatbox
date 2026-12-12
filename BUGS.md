@@ -28,3 +28,5 @@
 - [P1 verification run 48623179764](https://github.com/itspsr/bharatbox/actions/runs/48623179764) started Compose successfully and passed all four API scenarios. Playwright's system dependency installation failed on the runner because its Ubuntu repositories lacked the requested font packages. This prevented that job from reaching browser and persistence verification.
 
 - [P1 verification run 48624105549](https://github.com/itspsr/bharatbox/actions/runs/48624105549) passed the build, lint, unit tests, fresh Compose startup, and 4 API scenarios. All recreated containers became healthy. The persistence test then lost its pre-restart HTTP socket. Sending requests on fresh connections fixed the issue in run 48625067974.
+
+- Notes reload and reminder repeat controls used implicit labels that included field contents in Chromium. Added stable accessible names. The notes reconnect test passed on run 48991458853. Repeat is awaiting retest.

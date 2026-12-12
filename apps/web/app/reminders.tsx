@@ -48,7 +48,7 @@ function ReminderForm({ item, onSaved, onCancel }: {
     <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
       <label className="grid gap-1 sm:col-span-2">Title<input name="title" required maxLength={160} defaultValue={item?.title} /></label>
       <label className="grid gap-1">Due date and time<input name="dueAt" required type="datetime-local" defaultValue={item ? localDateTime(item.dueAt) : undefined} /></label>
-      <label className="grid gap-1">Repeat<select name="repeat" className="rounded-lg border p-2" defaultValue={item?.repeat ?? 'none'}><option value="none">Once</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label>
+      <label className="grid gap-1">Repeat<select aria-label="Repeat" name="repeat" className="rounded-lg border p-2" defaultValue={item?.repeat ?? 'none'}><option value="none">Once</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label>
       <div className="flex gap-2"><button className="primary">{item ? 'Save changes' : 'Add reminder'}</button>{onCancel && <button type="button" onClick={onCancel}>Cancel</button>}</div>
     </fieldset>
   </form>;
