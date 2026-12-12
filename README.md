@@ -39,6 +39,12 @@ Open **Sheets**, name your workbook and use the plus button to add tabs. Try `=S
 
 CSV exports the active sheet with formula escaping. XLSX transfers basic values and formulas across tabs. Styling, macros, embedded charts and complex types can be lost. Keep originals and import only trusted workbooks. Imports are limited to 2 MB and 50,000 populated cells. API requests are capped at 2 MiB.
 
+## Photos and mobile
+
+Upload JPEG, PNG, GIF or WebP images to Files, then open **Photos**. Index images to read available EXIF metadata and find byte-identical duplicates. The limit is 32 MiB and 50 megapixels per image. Opening a map link sends those coordinates to OpenStreetMap. Shared albums expose preview images to anyone with the link.
+
+The [Flutter companion](mobile/README.md) supports foreground photo selection. Keep it open during transfer. Physical device validation is pending.
+
 ## Administration
 
 After the operator creates an account in the web app, grant that account admin access from the Docker host:

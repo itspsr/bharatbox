@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import { randomUUID } from 'node:crypto';
+import { test } from 'node:test';
+const base = process.env.TEST_ORIGIN ?? 'http://localhost:8080';
+
+async function request(path, { method = 'GET', body, cookie, status = 200 } = {}) {
+  const headers = { Origin: base };
+  if (cookie) headers.Cookie = cookie;
+  if (body) headers['Content-Type'] = Buffer.isBuffer(body) ? 'application/octet-stream' : 'application/json';
+  const response = await fetch(base + '/api/' + path, {
+    method,
+    headers,
+    body: body && (Buffer.isBuffer(body) ? body : JSON.stringify(body)),
+  });
+  assert.equal(response.status, status, `${method} /api/${path} returned HTTP ${response.status}, expected ${status}`);
+  return response;
+}
+
+function cookieFrom(response) {
+  const header = response.headers.get('set-cookie');
+  assert.ok(header, 'Expected a cookie');
+  return header.split(';')[0];
+}
+
+async function signUp() {
+  const response = await request('auth/signup', {
+    method: 'POST', body: { email: randomUUID() + '@example.test', password: randomUUID() }, status: 201,
+  });
+  return cookieFrom(response);
+}
+
+async function folder(cookie, name, parent) {
+  return (await request('drive/folders', { method: 'POST', body: { name, parent }, cookie, status: 201 })).json();
+}
+
+async function upload(cookie, { name, content, parent, fileId }) {
+  const start = await request('drive/uploads', {
+    method: 'POST', body: { name, bytes: content.length, parent, fileId }, cookie, status: 201,
+  });
+  const { id } = await start.json();
+  await request(`drive/uploads/${id}/parts/1`, { method: 'PUT', body: content, cookie, status: 204 });
+  const complete = await request(`drive/uploads/${id}/complete`, { method: 'POST', cookie });
+  return complete.json();
+}
+
+test('Private indexing, duplicate detection, scoped album previews and revocation', async () => {
+  const cookie = await signUp();
+  const other = await signUp();
+  const parent = (await folder(cookie, 'Photos')).id;
+  const content = await sharp({create:{width:32, height:64, channels:3, background:'#2255ff'}})
+    .withExif({ IFD0: { Make:'Camera' } }).jpeg().toBuffer();
+  const file = await upload(cookie, { name:'A.jpg', content, parent });
+  const copy = await upload(cookie, { name:'B.jpg', content });
+  for (const {id} of [file,copy]) await request('photos/' + id + '/index', { cookie, method:'POST' });
+  const photos = await (await request('photos', { cookie })).json();
+  assert.equal(photos.length, 2);
+  assert.equal(photos[0].camera, 'Camera');
+  assert.match(photos[0].digest, /^[a-f0-9]{64}$/);
+  assert.equal(photos[1].digest, photos[0].digest);
+  assert.deepEqual(await (await request('photos',{ cookie:other })).json(), []);
+  await request('photos/' + file.id + '/image', { cookie:other, status:404 });
+  const album = await (await request('albums', { cookie, method:'POST', body:{name:'Trip'}, status:201 })).json();
+  const path = 'albums/' + album.id;
+  await request(path + '/photos/' + file.id, { method:'PUT', cookie:other, status:404 });
+  await request(path + '/photos/' + file.id, { method:'PUT', cookie, status:204 });
+  const body = await (await request(path + '/share',{ method:'POST', cookie, status:201 })).json();
+  const open = (image, status = 200) => request('public/albums' + (image ? '?image=' + image : ''), { method:'POST', body, status });
+  assert.deepEqual(await (await open()).json(), { name:'Trip', ids:[file.id] });
+  const jpg = await open(file.id);
+  assert.equal(jpg.headers.get('content-type'), 'image/jpeg');
+  const meta = await sharp(Buffer.from(await jpg.arrayBuffer())).metadata();
+  assert.equal(meta.exif, undefined);
+  assert.equal(meta.width, 32);
+  await open(copy.id,404);
+  await request('drive/items/' + parent + '/trash', { cookie, method:'POST', status:204 });
+  await open(file.id,404);
+  assert.deepEqual(await (await open()).json(), { name:'Trip', ids:[] });
+  await request(path + '/share', { method:'DELETE', cookie, status:204 });
+  await open(null,404);
+  await request(path, { method:'DELETE', cookie, status:204 });
+  assert.deepEqual(await (await request('albums', { cookie })).json(), []);
+});

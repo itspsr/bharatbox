@@ -13,6 +13,7 @@ import { parentId, requiredId } from './drive';
 import { account, cookie, cookieOptions, db, publicOrigin, sessionToken } from './request-auth';
 import { ShareController, publicShareRateLimit } from './shares';
 import { NotesController } from './notes';
+import { PhotosController } from './photos';
 import { SheetsController } from './sheets';
 import { RemindersController } from './reminders';
 import { PushController } from './push';
@@ -313,13 +314,13 @@ class BharatBoxController {
 }
 
 let dummyHash: string;
-@Module({ controllers: [BharatBoxController, ShareController, NotesController, SheetsController, RemindersController, PushController] })
+@Module({ controllers: [BharatBoxController, ShareController, NotesController, PhotosController, SheetsController, RemindersController, PushController] })
 class BharatBoxModule {}
 
 async function bootstrap() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   dummyHash = await hashPassword(token());
-  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push', 'sheets'].map(name =>
+  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push', 'sheets', 'photos'].map(name =>
     readFile('apps/api/src/' + name + '.sql', 'utf8'),
   ));
   await db.query(schemas.join('\n'));
@@ -339,6 +340,7 @@ async function bootstrap() {
     next();
   });
   app.use('/api/public/shares', publicShareRateLimit);
+  app.use('/api/public/albums', publicShareRateLimit);
   // A named jsonParser layer would disable Nest's default parser on unrelated routes.
   const workbookParser = json({ limit: '2mb', inflate: false });
   app.use('/api/sheets', (req: Request, res: Response, next: (error?: unknown) => void) => workbookParser(req, res, next));

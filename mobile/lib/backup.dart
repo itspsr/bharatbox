@@ -1,0 +1,82 @@
+import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
+import 'package:http/http.dart' as http;
+
+Uri serverUri(String address) {
+  final uri = Uri.parse(address.trim());
+  if (uri.scheme != 'https' || uri.host.isEmpty || uri.userInfo.isNotEmpty ||
+      uri.hasQuery || uri.hasFragment || (uri.path.isNotEmpty && uri.path != '/')) {
+    throw const FormatException('Enter your HTTPS server origin');
+  }
+  return uri.resolve('/api/');
+}
+
+class BackupApi {
+  final Uri base;
+  final http.Client client;
+  String? _cookie;
+
+  BackupApi(String address, this.client) : base = serverUri(address);
+
+  Future<Map> _send(String method, String path, [Object? body]) async {
+    final req = http.Request(method, base.resolve(path))..followRedirects = false;
+    req.headers['Origin'] = base.origin;
+    if (_cookie != null) req.headers['Cookie'] = _cookie!;
+    if (body is Uint8List) {
+      req.headers['Content-Type'] = 'application/octet-stream';
+      req.bodyBytes = body;
+    } else if (body != null) {
+      req.headers['Content-Type'] = 'application/json';
+      req.bodyBytes = utf8.encode(jsonEncode(body));
+    }
+    final response = await client.send(req).timeout(const Duration(minutes: 3));
+    final text = await response.stream.bytesToString().timeout(const Duration(seconds: 30));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw http.ClientException('Request failed (${response.statusCode})');
+    }
+    if (path == 'auth/login') {
+      final match = RegExp(r'^bharatbox_session=[a-zA-Z0-9_-]{43};').firstMatch(
+        response.headers['set-cookie'] ?? '',
+      );
+      if (match == null) throw http.ClientException('Missing session');
+      _cookie = match[0]!.split(';').first;
+    }
+    return text.isEmpty ? {} : jsonDecode(text) as Map;
+  }
+
+  Future<void> login(String email, String password, String code) async {
+    await _send('POST', 'auth/login', {
+      'email': email.trim(), 'password': password, if (code.isNotEmpty) 'code': code,
+    });
+  }
+
+  Future<void> logout() async {
+    try {
+      await _send('DELETE', 'auth/session');
+    } finally {
+      _cookie = null;
+      client.close();
+    }
+  }
+
+  Future<void> upload(String name, int size,
+      Stream<Uint8List> Function(int, int) read, void Function(double) progress) async {
+    if (size <= 0) throw const FormatException('Empty file');
+    final created = await _send('POST', 'drive/uploads', {'name': name, 'bytes': size});
+    final part = created['partBytes'] as int;
+    if (part <= 0 || part > 8 * 1024 * 1024) throw const FormatException('Invalid part size');
+    final path = 'drive/uploads/${created["id"]}';
+    for (var start = 0; start < size; start += part) {
+      final end = min(size, start + part);
+      final chunk = BytesBuilder(copy: false);
+      await for (final bytes in read(start, end)) {
+        chunk.add(bytes);
+      }
+      if (chunk.length != end - start) throw const FormatException('File changed');
+      await _send('PUT', '$path/parts/${start ~/ part + 1}', chunk.takeBytes());
+      progress(end / size);
+    }
+    await _send('POST', '$path/complete');
+  }
+}

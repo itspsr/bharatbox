@@ -1,0 +1,34 @@
+"""Generate disposable platform runners with the native biometric configuration."""
+import plistlib
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+root = Path(__file__).resolve().parent
+with tempfile.TemporaryDirectory() as tmp:
+    project = Path(tmp) / "bharatbox"
+    subprocess.run(["flutter", "create", "--platforms=android,ios", "--no-pub",
+                    "--org", "com.itspsr", str(project)], check=True)
+    android = project / "android/app/src/main"
+    activity = next(android.rglob("MainActivity.kt"))
+    activity.write_text(activity.read_text().replace("FlutterActivity", "FlutterFragmentActivity"))
+    manifest = android / "AndroidManifest.xml"
+    manifest.write_text(manifest.read_text().replace("<application", """
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <application android:allowBackup="false" """, 1))
+    for styles in android.glob("res/values*/styles.xml"):
+        theme = "Theme.AppCompat.DayNight.NoActionBar"
+        styles.write_text(styles.read_text()
+                          .replace("@android:style/Theme.Light.NoTitleBar", theme)
+                          .replace("@android:style/Theme.Black.NoTitleBar", theme))
+    plist = project / "ios/Runner/Info.plist"
+    data = plistlib.loads(plist.read_bytes())
+    data.update(NSFaceIDUsageDescription="Unlock your BharatBox session.",
+                NSPhotoLibraryUsageDescription="Choose photos to back up to your own server.",
+                CFBundleDisplayName="BharatBox")
+    plist.write_bytes(plistlib.dumps(data))
+    for platform in ("android", "ios"):
+        if not (root / platform).exists():
+            shutil.copytree(project / platform, root / platform)
