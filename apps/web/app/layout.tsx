@@ -4,7 +4,9 @@ import './style.css';
 
 export const metadata: Metadata = {
   title: 'BharatBox | Self-hosted workspace',
-  description: 'BharatBox is an open-source, self-hosted workspace for personal files and productivity.',
+  description: 'Self-host file storage, photo albums, offline notes, reminders and spreadsheets with BharatBox, an open-source personal cloud.',
+  keywords: ['BharatBox', 'self-hosted cloud', 'photo backup', 'private file sharing', 'open source spreadsheets'],
+  openGraph: { title: 'BharatBox | Self-hosted personal cloud', description: 'Keep files, notes, photos and spreadsheets on your own server.', type: 'website' },
   icons: { icon: '/icons/bharatbox.svg', apple: '/icons/bharatbox-192.png' },
 };
 

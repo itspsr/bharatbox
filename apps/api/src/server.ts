@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, HttpException, Module, NotFoundException, Param, Patch, Post, Put, Query, StreamableFile, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ApiBody, ApiCookieAuth, ApiOperation, ApiResponse, DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { raw, type Request, type Response } from 'express';
+import { json, raw, type Request, type Response } from 'express';
 import type { Readable } from 'node:stream';
 import * as storage from './storage';
 import type { Pool, PoolClient } from 'pg';
@@ -12,6 +12,11 @@ import * as drive from './drive';
 import { parentId, requiredId } from './drive';
 import { account, cookie, cookieOptions, db, publicOrigin, sessionToken } from './request-auth';
 import { ShareController, publicShareRateLimit } from './shares';
+import { NotesController } from './notes';
+import { PhotosController } from './photos';
+import { SheetsController } from './sheets';
+import { RemindersController } from './reminders';
+import { PushController } from './push';
 import { attachmentDisposition } from './preview';
 import { readFile } from 'node:fs/promises';
 import {
@@ -86,6 +91,17 @@ class BharatBoxController {
     if (!result.rowCount) throw new ConflictException('Account already exists');
     writeSessionCookie(res, await createSession(db, result.rows[0].id));
     return { email };
+  }
+
+  @Get('auth/activity')
+  @ApiCookieAuth(cookie)
+  @ApiOperation({ summary: 'Show the last 100 account changes without content or credentials' })
+  async activity(@Req() req: Request) {
+    const { id } = await account(req);
+    return (await db.query(
+      'SELECT sequence, category, operation, recorded_at AS "recordedAt" FROM account_activity WHERE owner_id=$1 ORDER BY sequence DESC LIMIT 100',
+      [id],
+    )).rows;
   }
 
   @Post('auth/login')
@@ -309,17 +325,16 @@ class BharatBoxController {
 }
 
 let dummyHash: string;
-@Module({ controllers: [BharatBoxController, ShareController] })
+@Module({ controllers: [BharatBoxController, ShareController, NotesController, PhotosController, SheetsController, RemindersController, PushController] })
 class BharatBoxModule {}
 
 async function bootstrap() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   dummyHash = await hashPassword(token());
-  const [schema, sharesSchema] = await Promise.all([
-    readFile('apps/api/src/schema.sql', 'utf8'),
-    readFile('apps/api/src/shares.sql', 'utf8'),
-  ]);
-  await db.query(schema + '\n' + sharesSchema);
+  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push', 'sheets', 'photos', 'activity'].map(name =>
+    readFile('apps/api/src/' + name + '.sql', 'utf8'),
+  ));
+  await db.query(schemas.join('\n'));
   await storage.prepareStorage();
   const app = await NestFactory.create(BharatBoxModule);
   app.setGlobalPrefix('api');
@@ -336,6 +351,10 @@ async function bootstrap() {
     next();
   });
   app.use('/api/public/shares', publicShareRateLimit);
+  app.use('/api/public/albums', publicShareRateLimit);
+  // A named jsonParser layer would disable Nest's default parser on unrelated routes.
+  const workbookParser = json({ limit: '2mb', inflate: false });
+  app.use('/api/sheets', (req: Request, res: Response, next: (error?: unknown) => void) => workbookParser(req, res, next));
   const chunkParser = raw({ type: 'application/octet-stream', limit: storage.partBytes, inflate: false });
   app.use('/api/drive/uploads', async (req: Request, res: Response, next: (error?: unknown) => void) => {
     const match = req.method === 'PUT' && /^\/([a-f0-9-]{36})\/parts\/([1-9][0-9]{0,4})\/?$/i.exec(req.path);

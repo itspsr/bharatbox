@@ -6,6 +6,7 @@ import uuid
 
 from playwright.sync_api import expect, sync_playwright
 from browser_drive import verify_drive_sharing, verify_drive_tree_and_versions
+from browser_productivity import verify_notes_reconnect, verify_reminder_inbox
 
 
 def authenticator_code(secret):
@@ -123,4 +124,8 @@ with sync_playwright() as playwright:
     verify_offline_page(browser, base)
     verify_drive_tree_and_versions(browser, base)
     verify_drive_sharing(browser, base)
+    verify_notes_reconnect(browser, base)
+    verify_reminder_inbox(browser, base)
+    from browser_sheets import verify_sheets
+    verify_sheets(browser, base)
     browser.close()

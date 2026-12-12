@@ -1,0 +1,27 @@
+CREATE TABLE IF NOT EXISTS photo_metadata (
+  owner_id uuid NOT NULL REFERENCES users(id),
+  object_key text PRIMARY KEY REFERENCES drive_file_versions(object_key),
+  digest text NOT NULL,
+  captured_at timestamptz,
+  latitude double precision,
+  longitude double precision,
+  camera text,
+  width integer NOT NULL,
+  height integer NOT NULL
+);
+CREATE INDEX IF NOT EXISTS photos_digest ON photo_metadata(owner_id, digest);
+CREATE TABLE IF NOT EXISTS albums (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id uuid NOT NULL REFERENCES users(id),
+  name text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 120),
+  share_hash text UNIQUE,
+  UNIQUE(owner_id, id)
+);
+CREATE TABLE IF NOT EXISTS album_photos (
+  owner_id uuid NOT NULL,
+  album_id uuid NOT NULL,
+  item_id uuid NOT NULL,
+  PRIMARY KEY(album_id,item_id),
+  FOREIGN KEY(owner_id,album_id) REFERENCES albums(owner_id,id) ON DELETE CASCADE,
+  FOREIGN KEY(owner_id,item_id) REFERENCES drive_items(owner_id,id)
+);

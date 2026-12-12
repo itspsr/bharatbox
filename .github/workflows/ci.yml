@@ -9,6 +9,8 @@ jobs:
       # The Python package must match the Chromium binaries baked into the image.
       PLAYWRIGHT_VERSION: '1.62.0'
       UPLOAD_CLEANUP_INTERVAL_MS: "1000"
+      REMINDER_INTERVAL_MS: "1000"
+      VAPID_SUBJECT: mailto:qa@example.test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,13 +18,15 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm ci --prefix sheets
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      - run: python -m unittest discover -s ai
       - run: docker compose up --build --wait
       - run: curl --retry 30 --retry-all-errors --retry-delay 1 -fsS http://localhost:8080/api/health
       - id: api
-        run: node --test tests/api.integration.mjs tests/drive.integration.mjs
+        run: node --test tests/*.integration.mjs
       - run: node --test tests/compose-persistence.mjs
       - name: Run Chromium end-to-end tests
         if: ${{ !cancelled() && steps.api.outcome == 'success' }}
@@ -33,5 +37,6 @@ jobs:
             "mcr.microsoft.com/playwright/python:v${PLAYWRIGHT_VERSION}-noble" \
             sh -ec 'python -m pip install --disable-pip-version-check "playwright==$PLAYWRIGHT_VERSION"
             exec python /tests/browser.py'
+      - run: node --test tests/restore.mjs
       - if: failure()
         run: docker compose logs

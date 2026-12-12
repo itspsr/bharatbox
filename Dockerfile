@@ -20,6 +20,8 @@ FROM node:24-bookworm-slim AS app
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
+COPY sheets/package*.json sheets/
+RUN npm ci --prefix sheets
 COPY . .
 ARG API_ORIGIN=http://api:4000
 ENV API_ORIGIN=${API_ORIGIN}

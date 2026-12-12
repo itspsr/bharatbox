@@ -20,16 +20,20 @@ Drive passed [GitHub Actions run 48784012210](https://github.com/itspsr/bharatbo
 
 ## Exact next step
 
-Start P3 with the Notes schema and API. Verify owner isolation and revision conflicts before wiring offline editing. Reminders and push delivery follow.
-
-## Remaining phases
+Test push delivery and Flutter biometric unlock on a physical Android device against an HTTPS host. Exercise recovery after interruption. Run iOS on a Mac. Before a stable release, validate offline AI with licensed model weights, complete Hindi coverage and verify deployment storage encryption.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
 | P1 | Foundation and auth | Working |
 | P2 | Drive | Working |
-| P3 | Notes and Reminders | Not done |
-| P4 | Sheets | Not done |
-| P5 | Photos and mobile | Not done |
-| P6 | AI and security | Not done |
-| P7 | Release, public project media, and discoverability | Not done |
+| P3 | Notes and Reminders | Working for offline edits, reconnect, recurring inbox and completion. External push delivery unverified |
+| P4 | Sheets | Working for tested workbook storage, CSV, chart and XLSX round trip. Complex Excel fidelity unverified |
+| P5 | Photos and mobile | Partial. Photo API tested, Android debug build passed. Foreground backup only. No device or iOS verification |
+| P6 | AI and security | Partial. Vault unit tests and account activity API tested. Local analysis CLI requires separate models. Storage encryption outside Vault is operator managed |
+| P7 | Release | Partial. Compose recovery tested. No stable release or hosted deployment |
+
+## Verification
+
+- [Compose and web CI](https://github.com/itspsr/bharatbox/actions/runs/48992564088) passed lint, production build, 16 Node tests, one Python grouping test, 15 API scenarios, restart persistence, Chromium and cold restore with TOTP and file byte verification.
+- [Flutter CI](https://github.com/itspsr/bharatbox/actions/runs/48992564114) passed analysis, three tests and Android debug APK compilation.
+- [Activity and language CI](https://github.com/itspsr/bharatbox/actions/runs/48992814471) covered owner isolation and switching between Hindi and English across reload. Hindi covers sign-in, navigation and common Drive actions.

@@ -20,6 +20,7 @@ function dateLabel(date: string) {
 export function SecuritySettings({ account, onAccountChange, onSignOut }: Props) {
   const [enrollment, setEnrollment] = useState<Enrollment>();
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>();
+  const [activity, setActivity] = useState<{sequence: string; category: string; operation: string; recordedAt: string}[]>([]);
   const [sessions, setSessions] = useState<Session[]>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -135,6 +136,16 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
           </ul>
         ) : <p role="status">{error ? 'Could not load sessions.' : 'Loading sessions…'}</p>}
         {sessions?.length === 0 && <button className="underline" onClick={onSignOut}>Return to sign in</button>}
+      </section>
+      <section>
+        <h3 className="font-semibold">Account activity</h3>
+        <p>Last 100 changes, including automated updates.</p>
+        <button className="underline" disabled={busy} onClick={() => void action(async () => {
+          setActivity(await request<typeof activity>('auth/activity'));
+        })}>Load latest activity</button>
+        <ol>{activity.map(row => <li key={row.sequence}>
+          {dateLabel(row.recordedAt)} · {row.category.replaceAll('_', ' ')} · {row.operation.toLowerCase()}
+        </li>)}</ol>
       </section>
       {account.is_admin && <QuotaSettings />}
     </section>

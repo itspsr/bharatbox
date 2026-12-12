@@ -5,6 +5,7 @@ services:
       - db-credentials:/run/bharatbox/db
       - storage-credentials:/run/bharatbox/storage
       - auth-credentials:/run/bharatbox/auth
+      - push-credentials:/run/bharatbox/push
     environment:
       DB_PASSWORD: ${DB_PASSWORD:-}
       S3_PASSWORD: ${S3_PASSWORD:-}
@@ -13,7 +14,7 @@ services:
       - node
       - -e
       - |
-        const { randomBytes } = require('node:crypto');
+        const { createECDH, randomBytes } = require('node:crypto');
         const { chownSync, existsSync, readFileSync, renameSync, writeFileSync } = require('node:fs');
         const paths = {
           DB_PASSWORD: '/run/bharatbox/db/password',
@@ -37,6 +38,17 @@ services:
             chownSync(temporary, 1000, 1000);
             renameSync(temporary, path);
           }
+        }
+        const pushPath = '/run/bharatbox/push/keys.json';
+        if (!existsSync(pushPath)) {
+          const pair = createECDH('prime256v1');
+          const publicKey = pair.generateKeys().toString('base64url');
+          const scalar = pair.getPrivateKey();
+          const privateKey = Buffer.concat([Buffer.alloc(32 - scalar.length), scalar]).toString('base64url');
+          const temporary = pushPath + '.new';
+          writeFileSync(temporary, JSON.stringify({ publicKey, privateKey }), { mode: 0o400 });
+          chownSync(temporary, 1000, 1000);
+          renameSync(temporary, pushPath);
         }
   db:
     image: postgres:17
@@ -85,6 +97,8 @@ services:
     command: [node, dist/server.js]
     environment:
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      VAPID_KEYS_FILE: /run/bharatbox/push/keys.json
       S3_ENDPOINT: http://storage:9000
       S3_PATH_STYLE: "true"
       S3_INIT_BUCKET: "true"
@@ -93,6 +107,7 @@ services:
       - db-credentials:/run/bharatbox/db:ro
       - storage-credentials:/run/bharatbox/storage:ro
       - auth-credentials:/run/bharatbox/auth:ro
+      - push-credentials:/run/bharatbox/push:ro
     depends_on:
       storage:
         condition: service_healthy
@@ -123,6 +138,9 @@ services:
     command: [node, dist/worker.js]
     environment:
       REDIS_URL: redis://redis:6379
+      REMINDER_INTERVAL_MS: ${REMINDER_INTERVAL_MS:-15000}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      VAPID_KEYS_FILE: /run/bharatbox/push/keys.json
       S3_ENDPOINT: http://storage:9000
       S3_PATH_STYLE: "true"
       AWS_ACCESS_KEY_ID: bharatbox
@@ -130,6 +148,7 @@ services:
     volumes:
       - db-credentials:/run/bharatbox/db:ro
       - storage-credentials:/run/bharatbox/storage:ro
+      - push-credentials:/run/bharatbox/push:ro
     networks:
       - default
       - jobs
@@ -166,6 +185,7 @@ volumes:
   db-credentials:
   storage-credentials:
   auth-credentials:
+  push-credentials:
   redisdata:
 networks:
   jobs:

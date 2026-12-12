@@ -6,5 +6,5 @@ export default defineConfig([
   ...nextVitals,
   ...nextTypescript,
   { settings: { next: { rootDir: 'apps/web' } } },
-  globalIgnores(['**/.next/**', '**/dist/**', '**/next-env.d.ts']),
+  globalIgnores(['**/.next/**', '**/dist/**', '**/next-env.d.ts', 'apps/web/public/workbook.*']),
 ]);

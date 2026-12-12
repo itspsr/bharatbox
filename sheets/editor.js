@@ -1,0 +1,137 @@
+import {createUniver, LocaleType} from '@univerjs/presets'
+import {UniverSheetsCorePreset} from '@univerjs/preset-sheets-core'
+import en from '@univerjs/preset-sheets-core/locales/en-US'
+import '@univerjs/preset-sheets-core/lib/index.css'
+import Excel from 'exceljs'
+import Papa from 'papaparse'
+import Chart from 'chart.js/auto'
+
+const el=id=>document.getElementById(id)
+const title=el('title'), files=el('files')
+const message=text=>{el('status').textContent=text}
+let id, revision, chart, book, busy=false
+const {univerAPI:api}=createUniver({
+ locale:LocaleType.EN_US, locales:{[LocaleType.EN_US]:en},
+ presets:[UniverSheetsCorePreset({container:'grid'})]
+})
+async function call(path='',method='GET',body){
+ const r=await fetch('/api/sheets'+path,{method,cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body:JSON.stringify(body)})
+ if(!r.ok) throw Error((await r.json().catch(()=>({}))).message||'Workbook request failed ('+r.status+')')
+ if(r.status!==204)return r.json()
+}
+async function list(){
+ const rows=await call()
+ files.replaceChildren(new Option('New workbook',''),...rows.map(row=>new Option(row.title,row.id)))
+ files.value=revision?id:''
+}
+function clearChart(){
+ chart?.destroy()
+ chart=null
+ el('chart').hidden=true
+}
+function open(row={}){
+ clearChart()
+ if(book)api.disposeUnit(book.getId())
+ id=row.id||crypto.randomUUID()
+ revision=row.revision||0
+ title.value=row.title||'Untitled'
+ files.value=revision?id:''
+ book=api.createWorkbook(row.snapshot||{id,name:title.value})
+ el('remove').disabled=!revision
+ message('Save before switching tabs. CSV exports the active sheet.')
+}
+function action(key,fn,event='onclick'){
+ el(key)[event]=async()=>{
+ if(busy)return
+ busy=true
+ try{await fn()}catch(e){message(e.message)}
+ finally{busy=false;files.value=revision?id:''}
+ }
+}
+const discard=()=>confirm('Replace the open workbook? Unsaved edits will be lost.')
+action('new',()=>{if(discard())open()})
+action('files',async()=>{if(discard())open(files.value?await call('/'+files.value):{})},'onchange')
+action('save',async()=>{
+ const row=await call('/'+id,'PUT',{title:title.value.trim(),revision,snapshot:book.save()})
+ revision=row.revision
+ el('remove').disabled=false
+ await list()
+ message('Saved revision '+revision)
+})
+action('remove',async()=>{
+ if(!revision||!confirm('Delete '+title.value+' permanently?'))return
+ await call('/'+id+'?revision='+revision,'DELETE')
+ open()
+ await list()
+})
+function download(data,ext){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([data]))
+ a.download=title.value+'.'+ext
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function rows(sheet){
+ const cells=sheet.cellData||{}
+ const data=[]
+ for(const [r,columns] of Object.entries(cells)){
+ for(const [c,cell] of Object.entries(columns||{})){
+ if(!cell)continue
+ if(+r>50000||+c>500||(+r+1)*(+c+1)>500000)throw Error('Export range too large')
+ data[r]??=[]
+ data[r][c]=cell.f?{formula:cell.f.slice(1),result:cell.v}:cell.v??cell.p?.body?.dataStream?.trimEnd()??''
+ }}
+ return Array.from(data,row=>row||[])
+}
+function active(){
+ return rows(book.save().sheets[book.getActiveSheet().getSheetId()]).map(row=>row.map(x=>x?.formula?x.result:x))
+}
+action('csv',()=>download(Papa.unparse(active(),{escapeFormulae:true}),'csv'))
+action('xlsx',async()=>{
+ const out=new Excel.Workbook(),snap=book.save()
+ for(const key of snap.sheetOrder){
+ const sheet=snap.sheets[key]
+ out.addWorksheet(sheet.name).addRows(rows(sheet))
+ }
+ out.calcProperties.fullCalcOnLoad=true
+ download(await out.xlsx.writeBuffer(),'xlsx')
+})
+action('plot',()=>{
+ if(chart)return clearChart()
+ const data=active().filter(row=>row[0]!=null&&row[1]!=null&&Number.isFinite(Number(row[1]))).slice(0,100)
+ if(!data.length)throw Error('Enter labels in A and numbers in B.')
+ el('chart').hidden=false
+ chart=new Chart(el('chart'),{type:'bar',data:{labels:data.map(r=>r[0]),datasets:[{label:'Column B',data:data.map(r=>Number(r[1])),backgroundColor:'#147c85'}]}})
+})
+action('upload',async()=>{
+ const file=el('upload').files[0]
+ el('upload').value=''
+ if(!file||!discard())return
+ if(file.size>2000000)throw Error('File exceeds 2 MB')
+ const snapshot={id:crypto.randomUUID(),name:file.name,sheets:{},sheetOrder:[]}
+ let count=0
+ function add(name,values){
+ const key=crypto.randomUUID(),cellData={}
+ values.forEach((row,r)=>row.forEach((value,c)=>{
+ if(value==null||value==='')return
+ if(++count>50000||r>50000||c>500)throw Error('Import exceeds supported range')
+ cellData[r]??={}
+ cellData[r][c]=value.formula?{f:'='+value.formula}: {v:value instanceof Date?value.toISOString():typeof value==='object'?String(value.text??value.richText?.map(v=>v.text).join('')??''):value}
+ }))
+ snapshot.sheetOrder.push(key)
+ snapshot.sheets[key]={id:key,name,cellData,rowCount:Math.max(1000,values.length),columnCount:Math.max(26,...values.map(r=>r?.length||0))}
+ }
+ if(/\.csv$/i.test(file.name)){
+ const parsed=Papa.parse(await file.text(),{skipEmptyLines:true})
+ if(parsed.errors.some(e=>e.type==='Quotes'))throw Error('Invalid CSV quoting')
+ add('Sheet1',parsed.data)
+ }else{
+ const input=new Excel.Workbook()
+ await input.xlsx.load(await file.arrayBuffer())
+ input.eachSheet(sheet=>add(sheet.name,sheet.getSheetValues().slice(1).map(row=>row.slice(1))))
+ }
+ if(!snapshot.sheetOrder.length||JSON.stringify(snapshot).length>1900000)throw Error('Invalid or oversized workbook')
+ open({title:file.name,snapshot})
+},'onchange')
+open()
+list().catch(e=>message(e.message))

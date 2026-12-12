@@ -1,0 +1,14 @@
+services:
+  archive:
+    image: node:24-bookworm-slim
+    network_mode: none
+    volumes:
+      - pgdata:/snapshot/postgres
+      - objects:/snapshot/objects
+      - db-credentials:/snapshot/db
+      - storage-credentials:/snapshot/storage
+      - auth-credentials:/snapshot/auth
+      - push-credentials:/snapshot/push
+      - redisdata:/snapshot/redis
+    working_dir: /snapshot
+    entrypoint: ["/bin/sh", "-ec"]

@@ -1,0 +1,22 @@
+{
+  "name": "bharatbox-sheets",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "keywords": [],
+  "author": "",
+  "license": "AGPL-3.0-only",
+  "type": "commonjs",
+  "dependencies": {
+    "@univerjs/core": "1.6.3",
+    "@univerjs/preset-sheets-core": "1.6.3",
+    "@univerjs/presets": "1.6.3",
+    "chart.js": "4.6.3",
+    "exceljs": "4.4.0",
+    "papaparse": "5.7.1"
+  },
+  "devDependencies": {
+    "@types/papaparse": "^5.5.2"
+  },
+  "private": true
+}
