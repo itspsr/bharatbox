@@ -107,7 +107,7 @@ function NoteEditor({ target, onClose, onSave, onDelete }: {
             <fieldset key={block.key} aria-label={'Block ' + (index + 1)} className="panel grid gap-2 rounded-lg p-3">
               <label className="grid gap-1">
                 {'Block ' + (index + 1) + ' text'}
-                <textarea className="rounded-lg border p-2" value={block.text} rows={2} maxLength={4000}
+                <textarea aria-label={'Block ' + (index + 1) + ' text'} className="rounded-lg border p-2" value={block.text} rows={2} maxLength={4000}
                   onChange={event => changeBlock(block.key, { text: event.target.value })} />
               </label>
               <div className="flex flex-wrap items-center gap-2">
