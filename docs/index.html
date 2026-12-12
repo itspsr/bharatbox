@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BharatBox — Self-hosted cloud storage, photos and notes</title>
+<meta name="description" content="Run your own personal cloud with Docker Compose. Share files, organize photo albums, edit notes offline and manage reminders and spreadsheets with BharatBox.">
+<meta name="keywords" content="BharatBox, self-hosted personal cloud, Google Drive alternative, photo backup, offline notes, file sharing, spreadsheets, Docker Compose, encrypted vault">
+<link rel="canonical" href="https://itspsr.github.io/bharatbox/">
+<link rel="icon" href="icon.svg"><meta name="theme-color" content="#0b392f">
+<meta property="og:type" content="website"><meta property="og:url" content="https://itspsr.github.io/bharatbox/">
+<meta property="og:title" content="BharatBox — Your personal cloud, on your server">
+<meta property="og:description" content="A self-hosted workspace for files, photos, notes, reminders and spreadsheets. Explore the tools and Docker setup.">
+<meta property="og:image" content="https://itspsr.github.io/bharatbox/social.png">
+<meta property="og:image:alt" content="BharatBox personal cloud with a mint green open box">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"BharatBox","url":"https://itspsr.github.io/bharatbox/","codeRepository":"https://github.com/itspsr/bharatbox","license":"https://www.gnu.org/licenses/agpl-3.0.html","programmingLanguage":["TypeScript","Dart","Python"],"description":"Open-source personal cloud storage and productivity tools for self-hosting."}
+</script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f8f1;color:#0b392f;font:17px/1.55 system-ui,sans-serif}a{color:inherit;text-underline-offset:4px}a:hover{opacity:.8}section,nav,footer{width:min(1120px,90%);margin:auto}header,aside{background:#0b392f;color:#fffdf5}nav,.row,footer{display:flex;align-items:center;gap:24px;flex-wrap:wrap}nav{padding:22px 0;border-bottom:1px solid #ffffff30;font-size:15px}nav a,.btn{text-decoration:none;font-weight:600}.brand{margin-right:auto;font-weight:800;letter-spacing:-1px;font-size:24px;display:flex;align-items:center;gap:6px}.brand img{border-radius:10px}section{padding:80px 0}.split{display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:5%}h1,h2,h3{line-height:1.04;letter-spacing:-.055em;margin:18px 0}h1{font-size:clamp(46px,6.1vw,84px)}h2{font-size:clamp(34px,4.3vw,58px)}h3{font-size:26px}strong{color:#aef2bf}p{max-width:52ch;margin:18px 0 28px}.hero p,aside p{color:#c7ded1}.tag{font-size:12px;font-weight:750;letter-spacing:.16em;text-transform:uppercase;color:#247354}header .tag,aside .tag{color:#ffbf80}.btn,button{background:#b4f5c4;color:#10392f;border:0;border-radius:10px;padding:14px 22px;font:bold 16px system-ui;cursor:pointer}button:hover,.btn:hover{background:#ffce9a;opacity:1}img{max-width:100%;height:auto;display:block}picture{justify-self:center}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:36px 0}article{padding:26px;border-radius:18px;background:#e4f0e6}article:nth-child(2),article:nth-child(6){background:#f9e9d8}article:nth-child(3),article:nth-child(4){background:#e6ecf6}article p{margin:0}article b{font:600 14px monospace}figure{margin:40px 0 0;padding:5%;border-radius:24px;background:#d6ebdc}figure img{margin:auto;border-radius:14px;box-shadow:0 15px 40px #143f3022}figcaption{text-align:center;margin-top:24px;font-size:14px}.terminal{background:#06261f;padding:26px;border-radius:20px;min-width:0}pre,code{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.9 monospace}pre{color:#ccf7d6;margin:0 0 20px}small{display:block;margin:18px 0;color:#c7ded1}footer{border-top:1px solid #0b392f30;padding:28px 0;font-size:14px}footer b{margin-right:auto}#support img{border-radius:14px;justify-self:center;border:1px solid #ccd9d2}#support code{display:block;margin:10px 0 20px}button:focus-visible,a:focus-visible{outline:3px solid #ec9847;outline-offset:5px}
+@media(max-width:800px){.split,.grid{grid-template-columns:1fr;gap:16px}section{padding:46px 0}picture img{width:250px}nav,.row,footer{gap:14px}nav{font-size:14px}.brand{font-size:20px}nav a:nth-child(2){display:none}#support img{justify-self:start;width:170px}.terminal{padding:18px}article{padding:20px}}
+</style></head>
+<body>
+<header><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">BharatBox</a><a href="#features">Features</a><a href="#setup">Setup</a><a href="#support">Donate</a><a href="https://github.com/itspsr/bharatbox">GitHub ↗</a></nav>
+<section class="hero split"><div><span class="tag">Open source &nbsp; / &nbsp; AGPL-3.0</span><h1>Your cloud.<br><strong>Your server.</strong></h1>
+<p>Keep your family photos, working files and everyday notes together. Run BharatBox on your own hardware and choose what to share.</p>
+<div class="row"><a class="btn" href="#setup">Start self-hosting ↓</a><a href="#preview">See Drive</a></div></div>
+<picture><source media="(prefers-reduced-motion:reduce)" srcset="box.png"><img src="box.gif" width="440" height="440" alt="Animated layers of the BharatBox logo"></picture></section></header>
+<main><section id="features"><span class="tag">About BharatBox</span><h2>One workspace, six tools.</h2>
+<p>BharatBox is a self-hosted personal cloud. Open the web app to manage storage, organize projects and share selected files without giving anyone an account.</p>
+<div class="grid">
+<article><b>01 / STORAGE</b><h3>Drive</h3><p>Resume interrupted uploads, restore old versions and share links with passwords or expiry dates.</p></article>
+<article><b>02 / LIBRARY</b><h3>Photos</h3><p>Browse by date, spot identical files and share an album. Check camera details from embedded EXIF data.</p></article>
+<article><b>03 / WRITING</b><h3>Notes</h3><p>Pin a checklist and tag your ideas. Keep editing an open workspace offline and sync when you reconnect.</p></article>
+<article><b>04 / PLANNING</b><h3>Reminders</h3><p>Set a due date or repeat a task daily or weekly. Catch up on missed reminders in your inbox.</p></article>
+<article><b>05 / DATA</b><h3>Sheets</h3><p>Build a budget with formulas and bar charts. Import CSV files and exchange basic XLSX workbooks.</p></article>
+<article><b>06 / PRIVACY</b><h3>Vault</h3><p>Encrypt selected files up to 32 MiB in your browser. Keep your recovery key separate from your server.</p></article>
+</div>
+<figure id="preview"><a href="drive-preview.png"><img loading="lazy" width="1280" height="820" src="drive-preview.png" alt="BharatBox Drive in Chromium"></a><figcaption>Drive in Chromium · Select the screenshot to view it full size.</figcaption></figure>
+</section>
+<aside><section class="split" id="setup"><div><span class="tag">Local setup / Development preview</span><h2>Try it on your computer.</h2><p>Install Git and Docker with Compose v2. Run these commands, then open <code>http://localhost:8080</code> and create your account.</p>
+<a href="https://github.com/itspsr/bharatbox#local-setup">Read the installation guide ↗</a></div>
+<div class="terminal"><pre id="commands">git clone https://github.com/itspsr/bharatbox.git
+cd bharatbox
+docker compose up</pre><button data-copy="commands">Copy commands</button><small>Start with sample files. Test <a href="https://github.com/itspsr/bharatbox/blob/main/docs/backup.md">backup and recovery</a> before importing important data.</small></div></section></aside>
+<section class="split" id="support"><div><span class="tag">Optional donations</span><h2>Support BharatBox.</h2><p>Found BharatBox useful? Star the repository, contribute a fix or donate Bitcoin. All features are free to use.</p><b>Bitcoin · BTC mainnet</b>
+<code id="btc">bc1qgragphxhay3882rktetftvtkwejewskmaxtj64</code><div class="row"><button data-copy="btc">Copy address</button><a href="https://github.com/itspsr/bharatbox/blob/main/CONTRIBUTING.md">Contribute ↗</a></div></div>
+<img src="bitcoin.png" alt="Bitcoin donation QR code for the address shown" width="222" height="222"></section></main>
+<footer><b>BharatBox · Pratik Kumar</b><a href="https://github.com/itspsr/bharatbox/blob/main/STATUS.md">Status</a><a href="https://github.com/itspsr/bharatbox/security">Security</a><a href="https://github.com/itspsr/bharatbox/blob/main/LICENSE">License</a></footer>
+<script>
+for(const button of document.querySelectorAll('[data-copy]')){
+ const label=button.textContent
+ button.onclick=async()=>{
+ const el=document.getElementById(button.dataset.copy)
+ try{await navigator.clipboard.writeText(el.textContent);button.textContent='Copied ✓'}
+ catch{const range=document.createRange();range.selectNodeContents(el);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);button.textContent='Selected for manual copy'}
+ setTimeout(()=>button.textContent=label,2500)
+ }
+}
+</script></body></html>

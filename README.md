@@ -9,9 +9,13 @@
 [![AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0-145749)](LICENSE)
 [![Docker Compose](https://img.shields.io/badge/setup-Docker%20Compose-1769ac)](#local-setup)
 
-**[Quick start](#local-setup) · [Features](#features) · [Architecture](#architecture) · [Mobile](mobile/README.md) · [Backups](docs/backup.md) · [Project status](STATUS.md)**
+**[Website](https://itspsr.github.io/bharatbox/) · [Quick start](#local-setup) · [Features](#features) · [Architecture](#architecture) · [Mobile](mobile/README.md) · [Backups](docs/backup.md) · [Project status](STATUS.md)**
 
 </div>
+
+## About
+
+<img src="docs/box.gif" width="132" align="right" alt="Animated BharatBox logo">
 
 BharatBox is an **open-source, self-hosted personal cloud**. Store files, organize photo albums, edit notes offline, schedule reminders and work on spreadsheets from one browser workspace. You decide where the files live and who can open a shared link.
 
@@ -165,3 +169,7 @@ With Compose running, run `node --test tests/*.integration.mjs`. Install Python 
 If BharatBox helps you, you can support development with an optional Bitcoin donation.
 
 `bc1qgragphxhay3882rktetftvtkwejewskmaxtj64`
+
+<img src="docs/bitcoin.png" alt="Bitcoin donation QR code" width="158">
+
+[Copy the Bitcoin address on the website](https://itspsr.github.io/bharatbox/#support)
