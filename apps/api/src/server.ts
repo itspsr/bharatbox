@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, HttpException, Module, NotFoundException, Param, Patch, Post, Put, Query, StreamableFile, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ApiBody, ApiCookieAuth, ApiOperation, ApiResponse, DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { raw, type Request, type Response } from 'express';
+import { json, raw, type Request, type Response } from 'express';
 import type { Readable } from 'node:stream';
 import * as storage from './storage';
 import type { Pool, PoolClient } from 'pg';
@@ -13,6 +13,7 @@ import { parentId, requiredId } from './drive';
 import { account, cookie, cookieOptions, db, publicOrigin, sessionToken } from './request-auth';
 import { ShareController, publicShareRateLimit } from './shares';
 import { NotesController } from './notes';
+import { SheetsController } from './sheets';
 import { RemindersController } from './reminders';
 import { PushController } from './push';
 import { attachmentDisposition } from './preview';
@@ -312,13 +313,13 @@ class BharatBoxController {
 }
 
 let dummyHash: string;
-@Module({ controllers: [BharatBoxController, ShareController, NotesController, RemindersController, PushController] })
+@Module({ controllers: [BharatBoxController, ShareController, NotesController, SheetsController, RemindersController, PushController] })
 class BharatBoxModule {}
 
 async function bootstrap() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   dummyHash = await hashPassword(token());
-  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push'].map(name =>
+  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push', 'sheets'].map(name =>
     readFile('apps/api/src/' + name + '.sql', 'utf8'),
   ));
   await db.query(schemas.join('\n'));
@@ -338,6 +339,9 @@ async function bootstrap() {
     next();
   });
   app.use('/api/public/shares', publicShareRateLimit);
+  // A named jsonParser layer would disable Nest's default parser on unrelated routes.
+  const workbookParser = json({ limit: '2mb', inflate: false });
+  app.use('/api/sheets', (req: Request, res: Response, next: (error?: unknown) => void) => workbookParser(req, res, next));
   const chunkParser = raw({ type: 'application/octet-stream', limit: storage.partBytes, inflate: false });
   app.use('/api/drive/uploads', async (req: Request, res: Response, next: (error?: unknown) => void) => {
     const match = req.method === 'PUT' && /^\/([a-f0-9-]{36})\/parts\/([1-9][0-9]{0,4})\/?$/i.exec(req.path);

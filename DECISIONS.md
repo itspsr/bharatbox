@@ -35,3 +35,5 @@ Univer licensing references: [Open-source and commercial editions](https://unive
 Notes use structured paragraph and checklist blocks. IndexedDB stores account-scoped offline changes. A revision check prevents a stale edit from silently replacing a newer one. Choosing a local edit after a server deletion creates a new ID. Offline editing starts from an already opened workspace.
 
 The reminder worker stores inbox occurrences before attempting optional browser delivery. Daily and weekly reminders advance at fixed 24-hour and 168-hour intervals. The worker records the earliest missed occurrence after downtime and advances to the next future slot.
+
+Sheets uses the Apache-2.0 Univer core preset with a separate browser bundle. ExcelJS handles basic XLSX interchange, Papa Parse handles CSV, and Chart.js renders temporary bar charts. No commercial Univer plugin or remote conversion service is required.

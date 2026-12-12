@@ -126,4 +126,6 @@ with sync_playwright() as playwright:
     verify_drive_sharing(browser, base)
     verify_notes_reconnect(browser, base)
     verify_reminder_inbox(browser, base)
+    from browser_sheets import verify_sheets
+    verify_sheets(browser, base)
     browser.close()

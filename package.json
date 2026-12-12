@@ -4,10 +4,11 @@
   "description": "Self-hosted workspace for personal files and productivity",
   "scripts": {
     "test": "node --import tsx --test tests/*.test.ts",
-    "build": "tsc && next build apps/web",
+    "build": "npm run sheets && tsc && next build apps/web",
     "api": "node dist/server.js",
     "web": "next start apps/web",
-    "lint": "eslint . --max-warnings 0"
+    "lint": "eslint . --max-warnings 0",
+    "sheets": "esbuild sheets/editor.js --bundle --minify --legal-comments=linked --outfile=apps/web/public/workbook.js"
   },
   "keywords": [],
   "author": "",
@@ -43,7 +44,8 @@
     "eslint-config-next": "^16.5.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "esbuild": "0.28.2"
   },
   "private": true
 }

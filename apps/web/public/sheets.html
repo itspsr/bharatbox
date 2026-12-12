@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BharatBox Sheets</title><link rel="stylesheet" href="/workbook.css">
+<style>
+body{margin:0;display:flex;flex-direction:column;height:100dvh;background:white;color:#162443;font:14px system-ui}
+header{display:flex;gap:6px;flex-wrap:wrap;padding:8px;background:#eff6ff}
+header>*{font:inherit;max-width:200px;background:white;border:1px solid #b6c9de;border-radius:7px;padding:6px}
+header button{cursor:pointer}header button:hover,#save{background:#164aa0;color:white}
+#grid{flex:1;min-height:0}output{padding:4px 10px}#chart{max-height:35vh}
+</style>
+<header><select id="files" aria-label="Saved workbooks"><option value="">New workbook</option></select>
+<input id="title" aria-label="Workbook title" maxlength="120" value="Untitled">
+<button id="save">Save</button><button id="new">New</button>
+<label>Import <input id="upload" type="file" accept=".csv,.xlsx"></label>
+<button id="csv">CSV</button><button id="xlsx">XLSX</button><button id="plot">Chart A/B</button><button id="remove">Delete</button></header>
+<output id="status">Loading Sheets…</output><canvas hidden id="chart"></canvas><div id="grid"></div>
+<script defer src="/workbook.js"></script></html>

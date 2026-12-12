@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 
 import { ApiError, request, type Account } from './api';
+import { Sheets } from './sheets';
 import { Notes } from './notes';
 import { Reminders } from './reminders';
 import { SecuritySettings } from './security-settings';
@@ -13,7 +14,7 @@ import { driveFilePath, loadItems, searchItems, type Folder, type Item } from '.
 import { PreviewDialog } from './file-preview';
 import { ShareDialog } from './share-dialog';
 
-type WorkspaceView = 'drive' | 'notes' | 'reminders';
+type WorkspaceView = 'drive' | 'notes' | 'reminders' | 'sheets';
 
 function landingView(): WorkspaceView {
   return new URLSearchParams(window.location.search).get('view') === 'reminders' ? 'reminders' : 'drive';
@@ -217,8 +218,10 @@ export default function Home() {
         <button type="button" aria-current={!security && view === 'drive' ? 'page' : undefined} disabled={busy} onClick={() => activateView('drive')}>Files</button>
         <button type="button" aria-current={!security && view === 'notes' ? 'page' : undefined} disabled={busy} onClick={() => activateView('notes')}>Notes</button>
         <button type="button" aria-current={!security && view === 'reminders' ? 'page' : undefined} disabled={busy} onClick={() => activateView('reminders')}>Reminders</button>
+        <button type="button" aria-current={!security && view === 'sheets' ? 'page' : undefined} disabled={busy} onClick={() => activateView('sheets')}>Sheets</button>
       </nav>}
       {error && <p role="alert" className="mb-4 font-medium">{error}</p>}
+      {account && !security && view === 'sheets' && <Sheets />}
       {account && notesOpened && <div hidden={security || view !== 'notes'}><Notes key={account.id} accountId={account.id} /></div>}
       {account && security ? <SecuritySettings account={account} onAccountChange={updated => setAccount(current => current?.email === updated.email ? updated : current)} onSignOut={returnToSignIn} /> : account && view === 'reminders' ? <Reminders key={account.id} /> : account && view === 'drive' ? (
         <section className="panel rounded-2xl p-5 md:p-8">

@@ -33,6 +33,12 @@ Open **Notes** to write paragraphs, add checklist items, apply bold or italic fo
 
 Open **Reminders** to set a due date in your device’s local time. Choose once, daily, or weekly. Repeats use fixed elapsed intervals, so local clock time can shift across daylight saving changes. Completing a repeat pauses the series. The inbox lists the most recent 100 occurrences. Browser notifications are optional.
 
+## Sheets
+
+Open **Sheets**, name your workbook and use the plus button to add tabs. Try `=SUM(A1:A5)`. Save before switching views. Reopen from the workbook list. **Chart A/B** uses up to 100 labels and numeric values from columns A and B. Click again to hide it.
+
+CSV exports the active sheet with formula escaping. XLSX transfers basic values and formulas across tabs. Styling, macros, embedded charts and complex types can be lost. Keep originals and import only trusted workbooks. Imports are limited to 2 MB and 50,000 populated cells. API requests are capped at 2 MiB.
+
 ## Administration
 
 After the operator creates an account in the web app, grant that account admin access from the Docker host:
@@ -55,6 +61,7 @@ With Node 24 installed, run:
 
 ```sh
 npm ci
+npm ci --prefix sheets
 npm run lint
 npm run build
 npm test
