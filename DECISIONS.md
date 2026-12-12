@@ -29,3 +29,9 @@ Univer licensing references: [Open-source and commercial editions](https://unive
 - Schedule cleanup with a single BullMQ worker. Let a bounded database scan recover overdue uploads after a worker or Redis restart. Delete a quota reservation only after object storage confirms cleanup.
 - Exchange a share token from the public page URL fragment for a short-lived, path-scoped cookie grant. Persist only token hashes and recheck expiry, revocation, and effective visibility before download.
 - Limit previews to bounded plain text and verified raster types. Keep other formats available as attachments.
+
+## Notes and Reminders
+
+Notes use structured paragraph and checklist blocks. IndexedDB stores account-scoped offline changes. A revision check prevents a stale edit from silently replacing a newer one. Choosing a local edit after a server deletion creates a new ID. Offline editing starts from an already opened workspace.
+
+The reminder worker stores inbox occurrences before attempting optional browser delivery. Daily and weekly reminders advance at fixed 24-hour and 168-hour intervals. The worker records the earliest missed occurrence after downtime and advances to the next future slot.

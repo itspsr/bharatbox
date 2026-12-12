@@ -27,6 +27,12 @@ Open [BharatBox](http://localhost:8080) and create an account. For a background 
 - For public sharing, choose **Share**, set an optional password and expiry, then copy the generated link. Revoke the link from the same dialog.
 - Use **Preview** for supported text and raster images. Other files can be downloaded.
 
+## Notes and Reminders
+
+Open **Notes** to write paragraphs, add checklist items, apply bold or italic formatting, tag notes, and pin favorites. Search matches notes and tags. Once the workspace is open, you can continue editing offline. Reconnect with the same account to sync pending changes. When another device edits the same note, compare the two versions and choose which one to keep.
+
+Open **Reminders** to set a due date in your device’s local time. Choose once, daily, or weekly. Repeats use fixed elapsed intervals, so local clock time can shift across daylight saving changes. Completing a repeat pauses the series. The inbox lists the most recent 100 occurrences. Browser notifications are optional.
+
 ## Administration
 
 After the operator creates an account in the web app, grant that account admin access from the Docker host:

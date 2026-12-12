@@ -20,7 +20,7 @@ Drive passed [GitHub Actions run 48784012210](https://github.com/itspsr/bharatbo
 
 ## Exact next step
 
-Start P3 with the Notes schema and API. Verify owner isolation and revision conflicts before wiring offline editing. Reminders and push delivery follow.
+Verify the Phase 3 Notes and Reminders suite on GitHub Actions, including account isolation, offline reconnect and repeat delivery. A physical device test of browser notification delivery remains outstanding. Next up is Phase 4 Sheets.
 
 ## Remaining phases
 
@@ -28,7 +28,7 @@ Start P3 with the Notes schema and API. Verify owner isolation and revision conf
 | --- | --- | --- |
 | P1 | Foundation and auth | Working |
 | P2 | Drive | Working |
-| P3 | Notes and Reminders | Not done |
+| P3 | Notes and Reminders | Partial, verification underway |
 | P4 | Sheets | Not done |
 | P5 | Photos and mobile | Not done |
 | P6 | AI and security | Not done |

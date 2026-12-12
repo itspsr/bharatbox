@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 
 import { ApiError, request, type Account } from './api';
+import { Notes } from './notes';
+import { Reminders } from './reminders';
 import { SecuritySettings } from './security-settings';
 import { transmit, type PendingUpload } from './upload';
 
@@ -10,6 +12,12 @@ import { ChangeItemDialog, VersionsDialog, type Operation } from './drive-item-a
 import { driveFilePath, loadItems, searchItems, type Folder, type Item } from './drive-model';
 import { PreviewDialog } from './file-preview';
 import { ShareDialog } from './share-dialog';
+
+type WorkspaceView = 'drive' | 'notes' | 'reminders';
+
+function landingView(): WorkspaceView {
+  return new URLSearchParams(window.location.search).get('view') === 'reminders' ? 'reminders' : 'drive';
+}
 
 const itemActions: { id: Operation; label: string; filesOnly?: boolean }[] = [
   { id: 'rename', label: 'Rename' },
@@ -29,6 +37,8 @@ export default function Home() {
   const [mode, setMode] = useState('login');
   const [needsCode, setNeedsCode] = useState(false);
   const [security, setSecurity] = useState(false);
+  const [view, setView] = useState<WorkspaceView>('drive');
+  const [notesOpened, setNotesOpened] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState('');
@@ -44,7 +54,10 @@ export default function Home() {
   }
 
   useEffect(() => {
-    request<Account>('account').then(setAccount).catch(error => {
+    request<Account>('account').then(user => {
+      setView(landingView());
+      setAccount(user);
+    }).catch(error => {
       if (!(error instanceof ApiError && error.status === 401)) setError(error.message);
     });
   }, []);
@@ -54,7 +67,7 @@ export default function Home() {
   }
 
   useEffect(() => {
-    if (!account) return;
+    if (!account || view !== 'drive') return;
     let active = true;
     loadUploads().then(result => { if (active) setUploads(result); })
       .catch(error => { if (active) setError(error.message); });
@@ -70,7 +83,7 @@ export default function Home() {
       setLoadedRevision(revision);
     });
     return () => { active = false; };
-  }, [account, parent, query, trash, revision]);
+  }, [account, parent, query, trash, revision, view]);
 
   async function action(work: () => Promise<void>) {
     setBusy(true);
@@ -95,6 +108,7 @@ export default function Home() {
         throw failure;
       }
       setAccount(await request<Account>('account'));
+      setView(landingView());
       setNeedsCode(false);
     });
   }
@@ -167,9 +181,18 @@ export default function Home() {
     refresh();
   }
 
+  function activateView(destination: WorkspaceView) {
+    setError('');
+    setSecurity(false);
+    setView(destination);
+    if (destination === 'notes') setNotesOpened(true);
+  }
+
   function returnToSignIn() {
     setAccount(undefined);
     setSecurity(false);
+    setView('drive');
+    setNotesOpened(false);
     setMode('login');
     setNeedsCode(false);
     setSelection(undefined);
@@ -182,7 +205,7 @@ export default function Home() {
         <h1 className="text-4xl font-bold tracking-tight">BharatBox</h1>
         {account && <div className="flex flex-wrap justify-end">
           <button disabled={busy} onClick={() => { setSecurity(!security); setError(''); }}>
-            {security ? 'Back to Drive' : 'Security settings'}
+            {security ? 'Back to workspace' : 'Security settings'}
           </button>
           <button disabled={busy} onClick={() => void action(async () => {
             await request('auth/session', 'DELETE');
@@ -190,8 +213,14 @@ export default function Home() {
           })}>Sign out</button>
         </div>}
       </header>
+      {account && <nav aria-label="Workspace" className="mb-5 flex flex-wrap gap-2">
+        <button type="button" aria-current={!security && view === 'drive' ? 'page' : undefined} disabled={busy} onClick={() => activateView('drive')}>Files</button>
+        <button type="button" aria-current={!security && view === 'notes' ? 'page' : undefined} disabled={busy} onClick={() => activateView('notes')}>Notes</button>
+        <button type="button" aria-current={!security && view === 'reminders' ? 'page' : undefined} disabled={busy} onClick={() => activateView('reminders')}>Reminders</button>
+      </nav>}
       {error && <p role="alert" className="mb-4 font-medium">{error}</p>}
-      {account && security ? <SecuritySettings account={account} onAccountChange={updated => setAccount(current => current?.email === updated.email ? updated : current)} onSignOut={returnToSignIn} /> : account ? (
+      {account && notesOpened && <div hidden={security || view !== 'notes'}><Notes key={account.id} accountId={account.id} /></div>}
+      {account && security ? <SecuritySettings account={account} onAccountChange={updated => setAccount(current => current?.email === updated.email ? updated : current)} onSignOut={returnToSignIn} /> : account && view === 'reminders' ? <Reminders key={account.id} /> : account && view === 'drive' ? (
         <section className="panel rounded-2xl p-5 md:p-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="break-all text-sm">{account.email}</p>
@@ -292,7 +321,7 @@ export default function Home() {
                   : <ChangeItemDialog item={selection.item} operation={selection.operation} onClose={() => setSelection(undefined)} onChange={finishItemChange} />
           )}
         </section>
-      ) : (
+      ) : !account && (
         <section className="panel max-w-md rounded-2xl p-6">
           <h2 className="mb-5 text-2xl font-semibold">{mode === 'login' ? 'Sign in' : 'Create account'}</h2>
           <form onSubmit={authenticate} className="grid gap-4">

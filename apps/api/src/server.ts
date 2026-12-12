@@ -12,6 +12,9 @@ import * as drive from './drive';
 import { parentId, requiredId } from './drive';
 import { account, cookie, cookieOptions, db, publicOrigin, sessionToken } from './request-auth';
 import { ShareController, publicShareRateLimit } from './shares';
+import { NotesController } from './notes';
+import { RemindersController } from './reminders';
+import { PushController } from './push';
 import { attachmentDisposition } from './preview';
 import { readFile } from 'node:fs/promises';
 import {
@@ -309,17 +312,16 @@ class BharatBoxController {
 }
 
 let dummyHash: string;
-@Module({ controllers: [BharatBoxController, ShareController] })
+@Module({ controllers: [BharatBoxController, ShareController, NotesController, RemindersController, PushController] })
 class BharatBoxModule {}
 
 async function bootstrap() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   dummyHash = await hashPassword(token());
-  const [schema, sharesSchema] = await Promise.all([
-    readFile('apps/api/src/schema.sql', 'utf8'),
-    readFile('apps/api/src/shares.sql', 'utf8'),
-  ]);
-  await db.query(schema + '\n' + sharesSchema);
+  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push'].map(name =>
+    readFile('apps/api/src/' + name + '.sql', 'utf8'),
+  ));
+  await db.query(schemas.join('\n'));
   await storage.prepareStorage();
   const app = await NestFactory.create(BharatBoxModule);
   app.setGlobalPrefix('api');
