@@ -68,6 +68,12 @@ With Compose running, run `node --test tests/api.integration.mjs`. Install Pytho
 | P6 | AI, vault, and security |
 | P7 | v0.1.0 release |
 
+## First test
+
+Use a test account to create a private folder and upload a sample file. Sign out and back in to check that you can retrieve it.
+
+[Local setup](#local-setup) · [Explore more projects by Pratik Kumar](https://itspsr.github.io/projects.html#start-here)
+
 ## Donations
 
 If you love the project and want to support development, you can donate Bitcoin to:
