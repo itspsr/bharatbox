@@ -1,28 +1,62 @@
-![BharatBox logo](apps/web/public/icons/bharatbox-192.png)
-
 # BharatBox
 
-[CI](https://github.com/itspsr/bharatbox/actions/workflows/ci.yml) · [License](LICENSE) · [Setup](#local-setup) · [Recovery](docs/backup.md) · [Security](SECURITY.md)
+![BharatBox — Your personal cloud, on your server. Files, photos, notes, reminders and sheets.](docs/bharatbox.svg)
 
-## About
+<div align="center">
 
-BharatBox is an open-source personal cloud for files, photo albums, offline notes, reminders and spreadsheets. Run it on your own server with Docker Compose. The project is licensed under AGPL-3.0-only.
+[![Web, API and recovery tests](https://github.com/itspsr/bharatbox/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/itspsr/bharatbox/actions/workflows/ci.yml)
+[![Flutter and Android build](https://github.com/itspsr/bharatbox/actions/workflows/mobile.yml/badge.svg?branch=main)](https://github.com/itspsr/bharatbox/actions/workflows/mobile.yml)
+[![AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0-145749)](LICENSE)
+[![Docker Compose](https://img.shields.io/badge/setup-Docker%20Compose-1769ac)](#local-setup)
 
-**Development preview.** Keep the default deployment on localhost. Check [verification status](STATUS.md) before trusting it with important data. Use [encrypted backups](docs/backup.md) and test recovery on a separate project.
+**[Quick start](#local-setup) · [Features](#features) · [Architecture](#architecture) · [Mobile](mobile/README.md) · [Backups](docs/backup.md) · [Project status](STATUS.md)**
 
-![BharatBox Drive in Chromium](docs/drive-preview.png)
+</div>
+
+BharatBox is an **open-source, self-hosted personal cloud**. Store files, organize photo albums, edit notes offline, schedule reminders and work on spreadsheets from one browser workspace. You decide where the files live and who can open a shared link.
+
+Looking for a self-hosted alternative to Google Drive, Google Photos, Keep or Sheets? Start with the [feature overview](#features) and try the local setup with a few sample files.
+
+> [!IMPORTANT]
+> **Development preview.** Docker Compose listens on localhost by default. Keep an independent backup and [test recovery](docs/backup.md) before importing important data. Vault encryption applies only to files you encrypt in Vault.
+
+## Features
+
+| Workspace | What you can do | Worth knowing |
+| --- | --- | --- |
+| **Drive** | Drag in files, resume uploads, search folders, restore versions and recover deleted items. | Set a password and expiry on a share link. Revoke it when you’re done. |
+| **Photos** | Browse a timeline, inspect EXIF data, find duplicates and share albums. | Index images first. Location links open OpenStreetMap. |
+| **Notes** | Pin checklists, format paragraphs, tag entries and search your notes. | Open the workspace before going offline. Reconnect to sync edits. |
+| **Reminders** | Set one-time, daily or weekly reminders and review your inbox. | External push delivery still needs a device test. |
+| **Sheets** | Use formulas, multiple worksheets, bar charts and CSV or XLSX import and export. | Keep originals of complex Excel workbooks. |
+| **Vault** | Encrypt files in your browser and unlock them with a passphrase or recovery key. | Up to 32 MiB per file. Store the recovery key separately. |
+
+![BharatBox Drive running in Chromium](docs/drive-preview.png)
 
 ## Local setup
 
-Install Docker with Compose v2. From a fresh clone, run:
+Install Git and Docker with Compose v2. From a terminal, run
 
 ```sh
+git clone https://github.com/itspsr/bharatbox.git
+cd bharatbox
 docker compose up
 ```
 
-Open [BharatBox](http://localhost:8080) and create an account. For a background start that waits for health checks, run `./setup.sh`. Compose initializes distinct database, object-storage, and authenticator-encryption secrets in named volumes. Keep those volumes with your data and backups.
+Open [localhost:8080](http://localhost:8080) and create an account. For a background start with health checks, use `./setup.sh` instead of the last command. Compose generates credentials in named volumes. Include those volumes in your backups.
 
-## How to use it
+### First test
+
+Use a test account to create a private folder and upload a sample file. Sign out and back in to check that you can retrieve it.
+
+Try **Version history** next. Upload a revised copy, restore the first version and download it to confirm the contents.
+
+## Workspace guide
+
+Choose a guide to see the steps and limits for each tool.
+
+<details>
+<summary><strong>Drive · Resumable uploads, versions and private file sharing</strong></summary>
 
 - Open Security settings to enroll an authenticator app, save your single-use recovery codes, or revoke a session.
 - Create a folder from Drive and open it to upload into that folder. Use the file picker or drag in a file.
@@ -33,51 +67,80 @@ Open [BharatBox](http://localhost:8080) and create an account. For a background 
 - For public sharing, choose **Share**, set an optional password and expiry, then copy the generated link. Revoke the link from the same dialog.
 - Use **Preview** for supported text and raster images. Other files can be downloaded.
 
-## Notes and Reminders
+</details>
+
+<details>
+<summary><strong>Notes and Reminders · Offline sync and repeating tasks</strong></summary>
 
 Open **Notes** to write paragraphs, add checklist items, apply bold or italic formatting, tag notes, and pin favorites. Search matches notes and tags. Once the workspace is open, you can continue editing offline. Reconnect with the same account to sync pending changes. When another device edits the same note, compare the two versions and choose which one to keep.
 
 Open **Reminders** to set a due date in your device’s local time. Choose once, daily, or weekly. Repeats use fixed elapsed intervals, so local clock time can shift across daylight saving changes. Completing a repeat pauses the series. The inbox lists the most recent 100 occurrences. Browser notifications are optional.
 
-## Sheets
+</details>
+
+<details>
+<summary><strong>Sheets · Formulas, CSV and Excel workbooks</strong></summary>
 
 Open **Sheets**, name your workbook and use the plus button to add tabs. Try `=SUM(A1:A5)`. Save before switching views. Reopen from the workbook list. **Chart A/B** uses up to 100 labels and numeric values from columns A and B. Click again to hide it.
 
 CSV exports the active sheet with formula escaping. XLSX transfers basic values and formulas across tabs. Styling, macros, embedded charts and complex types can be lost. Keep originals and import only trusted workbooks. Imports are limited to 2 MB and 50,000 populated cells. API requests are capped at 2 MiB.
 
-## Photos and mobile
+</details>
+
+<details>
+<summary><strong>Photos · Albums, duplicate detection and phone backup</strong></summary>
 
 Upload JPEG, PNG, GIF or WebP images to Files, then open **Photos**. Index images to read available EXIF metadata and find byte-identical duplicates. The limit is 32 MiB and 50 megapixels per image. Opening a map link sends those coordinates to OpenStreetMap. Shared albums expose preview images to anyone with the link.
 
 The [Flutter companion](mobile/README.md) supports foreground photo selection. Keep it open during transfer. Physical device validation is pending.
 
-## Vault and local analysis
+</details>
+
+<details>
+<summary><strong>Vault · Client-side encryption and recovery</strong></summary>
 
 Open **Vault**, download a recovery key and store it separately. Select that key, choose a file up to 32 MiB and enter a unique passphrase twice. The browser encrypts the file before uploading it to Files. To recover it, download the .bbvault file, then open Vault and choose either decryption method. Losing both credentials makes recovery impossible. Ordinary Drive files are outside Vault.
 
 [Optional local photo analysis](ai/README.md) runs separately and requires your own models.
 
-## Administration
+</details>
 
-Choose **हिन्दी** for Hindi sign-in, navigation and common Drive actions. Detailed editors still use English. Under **Security settings**, choose **Load latest activity** to inspect your last 100 account changes. The database records change categories and times, including background operations. Activity records are retained until account removal. They contain no document text or session tokens.
+## Mobile and language support
 
-After the operator creates an account in the web app, grant that account admin access from the Docker host:
+The [Flutter app](mobile/README.md) supports foreground photo backup. Select the photos and keep the app open during transfer. Android debug builds run in CI. Physical-device biometrics, iOS and automatic background backup remain unverified.
 
-```sh
-docker compose exec api bharatbox-api node dist/admin-cli.js grant admin@example.com
-```
-
-Use the account's actual email in the command. Admin access lets the operator review per-user usage and change storage limits from the web app.
+Choose **हिन्दी** for sign-in, navigation and common Drive actions. Detailed editors still use English. The web app follows your system’s light or dark theme.
 
 ## Architecture
+
+![Web and Flutter clients connect to the NestJS API, which uses PostgreSQL, MinIO or S3, and Redis with BullMQ.](docs/stack.svg)
 
 Next.js and Tailwind serve the web UI and proxy same-origin API requests to NestJS. PostgreSQL stores account, session, upload, and quota records. MinIO stores private objects. Compose keeps the data services and API on a private network. The web app binds to loopback by default.
 
 See the [deployment architecture](docs/architecture.md) for volume and upgrade details. The [API documentation](http://localhost:8080/api/docs) is available when BharatBox is running. See [project status](STATUS.md), [decisions](DECISIONS.md), [bugs](BUGS.md), and [blockers](BLOCKERS.md).
 
-## Verification
+## Security and administration
 
-With Node 24 installed, run:
+Enable TOTP two-factor authentication under **Security settings**. Save the single-use recovery codes and review active sessions. Use **Load latest activity** to inspect the last 100 account changes, including automated updates. Activity records contain categories and timestamps and exclude document text and session tokens.
+
+[Security policy](SECURITY.md) · [Encrypted backup and restore](docs/backup.md) · [Deployment notes](docs/architecture.md)
+
+<details>
+<summary><strong>Grant admin access and manage storage quotas</strong></summary>
+
+Create the account in the web app. Then run this command on the Docker host with the account’s email address.
+
+```sh
+docker compose exec api bharatbox-api node dist/admin-cli.js grant admin@example.com
+```
+
+Admin access lets the operator review per-user usage and change storage limits from the web app.
+
+</details>
+
+## Development and testing
+
+Install Node.js 24 and run the following checks from the repository root.
 
 ```sh
 npm ci
@@ -89,26 +152,16 @@ npm test
 
 With Compose running, run `node --test tests/*.integration.mjs`. Install Python Playwright and Chromium to run `python tests/browser.py`.
 
-## Roadmap
+[Contributing guide](CONTRIBUTING.md) · [Report an issue](https://github.com/itspsr/bharatbox/issues) · [AGPL-3.0-only license](LICENSE)
 
-| Phase | Scope |
-| --- | --- |
-| P1 | Foundation and auth |
-| P2 | Drive |
-| P3 | Notes and Reminders |
-| P4 | Sheets |
-| P5 | Photos and Flutter |
-| P6 | AI, vault, and security |
-| P7 | v0.1.0 release |
+## Project keywords
 
-## First test
-
-Use a test account to create a private folder and upload a sample file. Sign out and back in to check that you can retrieve it.
+`self-hosted cloud` · `personal cloud storage` · `Google Drive alternative` · `photo backup` · `offline notes` · `recurring reminders` · `online spreadsheets` · `encrypted vault` · `Next.js` · `NestJS` · `Flutter` · `Univer` · `PostgreSQL` · `MinIO` · `Docker Compose`
 
 [Local setup](#local-setup) · [Explore more projects by Pratik Kumar](https://itspsr.github.io/projects.html#start-here)
 
 ## Donations
 
-If you love the project and want to support development, you can donate Bitcoin to:
+If BharatBox helps you, you can support development with an optional Bitcoin donation.
 
 `bc1qgragphxhay3882rktetftvtkwejewskmaxtj64`

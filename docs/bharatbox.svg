@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="416" viewBox="0 0 1280 416" role="img" aria-labelledby="title">
+<title id="title">BharatBox • Your personal cloud, on your server.</title>
+<defs>
+<linearGradient id="bg" x2="1" y2=".35"><stop stop-color="#082b25"/><stop offset="1" stop-color="#145749"/></linearGradient>
+<linearGradient id="top" x2=".8" y2="1"><stop stop-color="#f6ffe2"/><stop offset="1" stop-color="#a5f8c7"/></linearGradient>
+<pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.2" fill="#adfed6" opacity=".18"/></pattern>
+<path id="plane" d="M0 -86 155 0 0 86 -155 0Z"/>
+</defs>
+<rect width="1280" height="416" rx="26" fill="url(#bg)"/>
+<path d="M694 0H1254Q1280 0 1280 26V390Q1280 416 1254 416H694Z" fill="url(#dots)"/>
+<g font-family="DejaVu Sans,Arial,sans-serif">
+<circle cx="82" cy="82" r="6" fill="#ffc078"/>
+<text x="102" y="88" font-size="17" letter-spacing="4" font-weight="bold" fill="#b8ead3">OPEN SOURCE • SELF-HOSTED</text>
+<text x="68" y="207" fill="#fcfff7" font-size="100" font-weight="bold" letter-spacing="-5">Bharat<tspan fill="#adf8c8">Box</tspan></text>
+<text x="76" y="270" fill="#f3fff7" font-size="32">Your personal cloud, on your server.</text>
+<text x="78" y="349" font-size="19" fill="#b6ddce" letter-spacing="1">Files   /   Photos   /   Notes   /   Reminders   /   Sheets</text>
+</g>
+<g transform="translate(975 208)">
+<g stroke="#bff7d4" fill="none" opacity=".34"><circle r="191"/><circle r="228" stroke-dasharray="3 12"/><path d="M-282 0H282M0 -208V208" stroke-dasharray="3 9"/></g>
+<g fill="#ffc078"><circle cx="-191" r="6"/><circle cx="135" cy="-135" r="6"/><circle cx="191" r="6"/></g>
+<use href="#plane" y="93" fill="#072c26"/>
+<path d="M-155 -18 0 68 155 -18V83L0 169 -155 83Z" fill="#4cb894"/>
+<path d="M0 68 155 -18V83L0 169Z" fill="#29856f"/>
+<use href="#plane" y="-18" fill="#0a4037" stroke="#a4edc9" stroke-width="3"/>
+<use href="#plane" y="-42" fill="#ffb56d" stroke="#ffdaa9" stroke-width="2"/>
+<use href="#plane" y="-65" fill="#6ecfa7"/>
+<use href="#plane" y="-84" fill="url(#top)"/>
+<path d="M-77 -127 77 -41" stroke="#31886f" stroke-width="15"/>
+<path d="M-110 43 -64 69M-110 61 -84 76" stroke="#dbffe7" stroke-width="7" stroke-linecap="round"/>
+</g></svg>
