@@ -28,6 +28,13 @@ jobs:
       - id: api
         run: node --test tests/*.integration.mjs
       - run: node --test tests/compose-persistence.mjs
+      - name: Verify demo configuration and 2FA login
+        run: |
+          demo() { docker compose -p bharatbox-demo -f compose.yaml -f compose.demo.yaml "$@"; }
+          demo up --build --wait
+          curl -fsS http://localhost:8181/api/health
+          demo exec -T web node scripts/demo.mjs --verify
+          demo stop
       - name: Run Chromium end-to-end tests
         if: ${{ !cancelled() && steps.api.outcome == 'success' }}
         run: |
