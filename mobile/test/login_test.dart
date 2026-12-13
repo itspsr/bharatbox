@@ -29,6 +29,7 @@ void main() {
         if (path=='/api/account') return http.Response('{"used_bytes":"10","quota_bytes":"1073741824"}',200);
         return http.Response('[]',200);
       });
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpWidget(MaterialApp(home:BackupScreen(clientFactory:client,authenticate:() async=>true)));
       Future<void> submit(String input,String label) async {
         await tester.enterText(find.byType(TextField),input);
@@ -49,6 +50,7 @@ void main() {
         expect(find.text('My Drive'),findsNothing);
         await submit('123456','Verify code');
       }
+      expect(paths,contains("/api/account"));
       expect(find.text('My Drive'),findsOneWidget);
       expect(find.textContaining('1.00 GiB'),findsOneWidget);
     });
