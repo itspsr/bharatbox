@@ -35,7 +35,7 @@ class _LaunchState extends State<LaunchScreen> {
       Image.asset('assets/brand.png', width: 148),
       const Text('BharatBox', style: TextStyle(fontSize: 36, color: Colors.white, fontWeight: FontWeight.w800)),
       const Text('Your cloud. Your server.', style: TextStyle(color: Color(0xffb9db99))),
-    ]))),
+    ])),
   );
 }
 
