@@ -51,3 +51,7 @@ Test push delivery and Flutter biometric unlock on a physical Android device aga
 ## Android beta 2
 
 [Flutter verification](https://github.com/itspsr/bharatbox/actions/runs/49110536385) passed five tests, APK compilation, signature verification and a checksum comparison after downloading the prerelease. [Web CI](https://github.com/itspsr/bharatbox/actions/runs/49110536358) passed. A local Chromium test with a simulated HTTPS origin decoded the server QR correctly. Next, test scanning, biometric login and foreground upload on a physical phone against a private HTTPS deployment.
+
+## Local demo
+
+[CI run 49112109587](https://github.com/itspsr/bharatbox/actions/runs/49112109587) started an isolated Compose demo on loopback port 8181 and tested the 2FA challenge, authenticated login, logout and code replay rejection. No public demo backend is deployed.

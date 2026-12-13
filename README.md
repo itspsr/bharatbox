@@ -47,6 +47,21 @@ BharatBox is an open-source personal cloud for your own server. Share a folderâ€
 
 </details>
 
+## Try the local demo
+
+[Demo walkthrough](https://itspsr.github.io/bharatbox/demo.html) Â· Requires Git and Docker Compose 2.24.4 or newer. Use a fresh directory and reserve the project name `bharatbox-demo` for testing only.
+
+```sh
+git clone https://github.com/itspsr/bharatbox.git bharatbox-demo
+cd bharatbox-demo
+docker compose -p bharatbox-demo -f compose.yaml -f compose.demo.yaml up -d --build --wait
+docker compose -p bharatbox-demo -f compose.yaml -f compose.demo.yaml exec web node scripts/demo.mjs
+```
+
+Open **http://localhost:8181** in a private browser window. The last command creates a unique non-admin account, enables TOTP, verifies login and logs out. Use the email and password printed in the terminal, then enter the current six-digit code. Allow up to one minute for the first usable code. Codes change every 30 seconds and each can be used once. The terminal displays codes for 15 minutes. This demonstrates the login flow with both factors shown together. Use sample files only.
+
+Sign out, press Ctrl+C and run `docker compose -p bharatbox-demo -f compose.yaml -f compose.demo.yaml stop`. Stopping keeps the demo data and accounts. Rerunning the last command while the demo is running creates a new account. For Android use the [private HTTPS setup](#connect-a-phone-to-your-computer). The local demo is browser-only.
+
 ## Local setup
 
 **Laptop or desktop = server. Phone = client.** Keep the computer awake and connected while using the app. Android and iOS do not run this Docker stack directly. A phone can manage an existing server through an SSH client or use the web workspace in a browser.
