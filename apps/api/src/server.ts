@@ -80,14 +80,14 @@ class BharatBoxController {
   @Get('health')
   async health() {
     await db.query('SELECT 1');
-    return { ok: true };
+    return { ok: true, service: 'bharatbox', origin: publicOrigin };
   }
 
   @Post('auth/signup')
   @ApiBody({ schema: credentialsSchema })
   async signup(@Body() body: Record<string, unknown>, @Res({ passthrough: true }) res: Response) {
     const { email, password } = credentials(body);
-    const result = await db.query('INSERT INTO users (email, password_hash) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING id', [email, await hashPassword(password)]);
+    const result = await db.query('INSERT INTO users (email, password_hash, quota_bytes) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id', [email, await hashPassword(password), admin.signupQuota(process.env.DEFAULT_QUOTA_GIB)]);
     if (!result.rowCount) throw new ConflictException('Account already exists');
     writeSessionCookie(res, await createSession(db, result.rows[0].id));
     return { email };
@@ -329,6 +329,7 @@ let dummyHash: string;
 class BharatBoxModule {}
 
 async function bootstrap() {
+  admin.signupQuota(process.env.DEFAULT_QUOTA_GIB);
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   dummyHash = await hashPassword(token());
   const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push', 'sheets', 'photos', 'activity'].map(name =>

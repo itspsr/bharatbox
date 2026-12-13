@@ -63,3 +63,29 @@ body { background:#f4f7f5; font-family:system-ui,sans-serif; }
  :root { --line:#36544a; --wash:#203e34; --accent:#9de2be; --paper:#192e24; }
  body { background:#0d1e18; }
 }
+
+/* Keep the primary controls reachable when the workspace changes width. */
+@media(max-width:599px) {
+ .bb-drive>form input,.bb-drive>form button { width:100%; }
+ .bb-drive { padding:1rem; }
+ .bb-item summary { padding-block:.6rem; }
+}
+@media(min-width:600px) and (max-width:1023px) {
+ .bb-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .bb-tabs button { flex-direction:row; min-height:54px; }
+ .bb-drive>ul { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(min-width:1024px) {
+ .bb-shell:has(>.bb-tabs) { display:grid; grid-template-columns:12rem minmax(0,1fr); column-gap:1.5rem; max-width:92rem; }
+ .bb-shell>.bb-head { grid-column:1/-1; }
+ .bb-shell>.bb-tabs { grid-column:1; grid-row:2/10; position:sticky; top:1rem; align-self:start; grid-template-columns:1fr; }
+ .bb-shell>.bb-tabs button { justify-content:start; padding-inline:1.25rem; }
+ .bb-shell:has(>.bb-tabs)>:not(.bb-head,.bb-tabs) { grid-column:2; min-width:0; }
+}
+@media(min-width:1600px) and (hover:none), (display-mode:fullscreen) and (min-width:1280px) {
+ .bb-shell { font-size:1.3rem; padding:4vh 4vw; }
+ .bb-shell:has(>.bb-tabs) { max-width:100%; grid-template-columns:16rem minmax(0,1fr); }
+ .bb-shell :is(button,input,summary,a) { font-size:1.2rem; min-height:3.5rem; }
+ .bb-shell :focus-visible { outline:5px solid #df972c; outline-offset:4px; }
+ .bb-drive>ul { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}

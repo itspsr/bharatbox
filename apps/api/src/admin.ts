@@ -36,3 +36,10 @@ export function updateQuota(db: Pool, id: string, value: unknown) {
     return updated.rows[0];
   });
 }
+
+export function signupQuota(gib = '1') {
+  if (!/^[1-9][0-9]{0,9}$/.test(gib) || BigInt(gib) > 8589934591n) {
+    throw new Error('DEFAULT_QUOTA_GIB must be a positive whole number up to 8589934591');
+  }
+  return (BigInt(gib) * 1073741824n).toString();
+}

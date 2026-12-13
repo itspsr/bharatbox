@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
@@ -21,6 +23,13 @@ class _WorkspaceState extends State<Workspace> {
   final search = TextEditingController();
   final folder = TextEditingController();
   List<Map> rows = [];
+  int? quota;
+  int used=0;
+  static const disk=MethodChannel('bharatbox/download');
+
+  String space(int bytes) => bytes>=1073741824 ?
+    '${(bytes/1073741824).toStringAsFixed(2)} GiB' :
+    '${(bytes/1048576).toStringAsFixed(1)} MiB';
   bool photos = false, busy = false, creating = false;
   String message = '';
   double? progress;
@@ -40,7 +49,16 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   Future<void> refresh() async {
-    final items = await widget.api.list(parent,photos:photos);
+    final results=await Future.wait<Object>([
+      widget.api.list(parent,photos:photos),
+      if (!widget.demo) widget.api.account(),
+    ]);
+    final items=results.first as List<Map>;
+    if (!widget.demo) {
+      final account=results.last as Map;
+      quota=int.parse(account['quota_bytes'].toString());
+      used=int.parse(account['used_bytes'].toString());
+    }
     if (mounted) setState(()=>rows=items);
   }
 
@@ -50,7 +68,8 @@ class _WorkspaceState extends State<Workspace> {
     try {
       await task();
     } catch (error) {
-      message = error.toString().contains('(409)') ? 'Name already in use. Choose another name.'
+      message = error.toString().contains('Quota exceeded') ? 'Storage full. Check pending uploads or ask your admin for more space.'
+        : error.toString().contains('(409)') ? 'Name already in use. Choose another name.'
         : error.toString().contains('(413)') ? 'File exceeds the storage limit.'
         : 'Could not finish. Refresh to check saved files, then try again.';
     } finally {
@@ -98,8 +117,26 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   Future<void> save(Map row) async {
-    if (int.parse(row['bytes'].toString())>33554432) {
-      message='Use web Drive to download files over 32 MiB.';
+    final size=int.parse(row['bytes'].toString());
+    if (Platform.isAndroid && await disk.invokeMethod<bool>('start',row['name'])==true) {
+      var received=0;
+      try {
+        await widget.api.streamFile(row['id'],(chunk) async {
+          if (!mounted) throw const FormatException();
+          await disk.invokeMethod<bool>('append',chunk);
+          received+=chunk.length;
+          if (mounted) setState(()=>progress=size==0 ? 0 : received/size);
+        },expected:size);
+        await disk.invokeMethod<bool>('finish');
+        message='Saved to Downloads';
+      } catch (_) {
+        await disk.invokeMethod<bool>('abort');
+        message='Download interrupted. Check your connection and free device storage.';
+      }
+      return;
+    }
+    if (size>33554432) {
+      message='Use web Drive for files over 32 MiB on this device.';
       return;
     }
     final data=await widget.api.download(row['id']);
@@ -146,6 +183,8 @@ class _WorkspaceState extends State<Workspace> {
       ])));
     }
     final items=rows.where((r)=>r['name'].toString().toLowerCase().contains(search.text.toLowerCase())).toList();
+    final width=MediaQuery.sizeOf(context).width;
+    final rail=width>=650 && MediaQuery.sizeOf(context).height>=480;
     final nested=!photos && path.isNotEmpty;
     return Scaffold(
       appBar:AppBar(
@@ -159,10 +198,22 @@ class _WorkspaceState extends State<Workspace> {
           IconButton(onPressed:busy ? null : ()=>run(refresh),icon:const Icon(Icons.refresh),tooltip:'Refresh'),
           IconButton(onPressed:busy ? null : widget.exit,icon:const Icon(Icons.logout),tooltip:widget.demo ? 'Exit demo' : 'Sign out'),
         ]),
-      body:SafeArea(child:Column(children:[
+      body:SafeArea(child:Row(children:[
+        if (rail) NavigationRail(extended:width>=1050,labelType:width>=1050 ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+          selectedIndex:photos ? 1 : 0,
+          onDestinationSelected:busy ? null : (i)=>navigate(()=>photos=i==1),
+          destinations:const [
+            NavigationRailDestination(icon:Icon(Icons.folder_outlined),label:Text('Files')),
+            NavigationRailDestination(icon:Icon(Icons.photo_library_outlined),label:Text('Photos')),
+          ]),
+        Expanded(child:Column(children:[
         Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:6),child:Column(children:[
           Text(widget.demo ? 'Local demo · 12 MiB per file · 36 MiB total · Clears on exit' :
             widget.api.base.host,style:Theme.of(context).textTheme.labelMedium),
+          if (quota!=null) ...[
+            Text('${space(used)} of ${space(quota!)} used',style:Theme.of(context).textTheme.labelMedium),
+            LinearProgressIndicator(value:quota==0 ? 1 : (used/quota!).clamp(0.0,1.0)),
+          ],
           const SizedBox(height:10),
           TextField(controller:search,onChanged:(_)=>setState((){}),
             decoration:InputDecoration(filled:true,border:const OutlineInputBorder(
@@ -201,7 +252,8 @@ class _WorkspaceState extends State<Workspace> {
               }) :
           ListView.builder(itemCount:items.length,itemBuilder:(_,i)=>tile(items[i]))),
       ])),
-      bottomNavigationBar:NavigationBar(selectedIndex:photos ? 1 : 0,
+      ])),
+      bottomNavigationBar:rail ? null : NavigationBar(selectedIndex:photos ? 1 : 0,
         onDestinationSelected:busy ? null : (i)=>navigate(()=>photos=i==1),
         destinations:const [
           NavigationDestination(icon:Icon(Icons.folder_outlined),selectedIcon:Icon(Icons.folder),label:'Files'),

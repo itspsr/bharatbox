@@ -12,6 +12,8 @@ Uri serverUri(String address) {
   return uri.resolve('/api/');
 }
 
+class FactorRequired implements Exception {}
+
 class BackupApi {
   final Uri base;
   final http.Client client;
@@ -33,6 +35,11 @@ class BackupApi {
     final response = await client.send(req).timeout(const Duration(minutes: 3));
     final text = await response.stream.bytesToString().timeout(const Duration(seconds: 30));
     if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (path=='auth/login' && response.statusCode==401 && text.startsWith('{') &&
+          jsonDecode(text)['code']=='SECOND_FACTOR_REQUIRED') throw FactorRequired();
+      if (response.statusCode==409 && text.contains('Storage quota exceeded')) {
+        throw http.ClientException('Quota exceeded');
+      }
       throw http.ClientException('Request failed (${response.statusCode})');
     }
     if (path == 'auth/login') {
@@ -56,22 +63,46 @@ class BackupApi {
     await _send('POST','drive/folders', {'name':name, if(parent != null) 'parent':parent});
   }
 
-  Future<Uint8List> download(String id, {bool preview = false}) async {
+  Future<void> checkServer() async {
+    final health=await _send('GET','health').timeout(const Duration(seconds:10));
+    if (health['ok']!=true || health['service']!='bharatbox' || health['origin']!=base.origin) {
+      throw const FormatException('Check the server version and HTTPS origin');
+    }
+  }
+
+  Future<Map> account() => _send('GET','account');
+
+  Future<Uint8List> download(String id, {bool preview=false}) async {
+    final output=BytesBuilder(copy:false);
+    await streamFile(id,(bytes) async {
+      if (output.length+bytes.length>33554432) throw const FormatException();
+      output.add(bytes);
+    },preview:preview);
+    return output.takeBytes();
+  }
+
+  Future<void> streamFile(String id, Future<void> Function(Uint8List) write,
+      {bool preview=false,int? expected}) async {
     if (!RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(id)) throw const FormatException();
     final path = preview ? 'photos/$id/image' : 'drive/files/$id';
     final req = http.Request('GET',base.resolve(path))..followRedirects = false;
     req.headers.addAll({'Cookie':_cookie!, 'Origin':base.origin});
     const timeout = Duration(seconds:45);
     final response = await client.send(req).timeout(timeout);
-    final output = BytesBuilder(copy:false);
+    final output=BytesBuilder(copy:false);
+    var count=0;
     await for (final bytes in response.stream.timeout(timeout)) {
-      if (response.statusCode != 200 || output.length + bytes.length > 33554432) {
+      count+=bytes.length;
+      if (response.statusCode!=200 || (expected!=null && count>expected)) {
         throw http.ClientException('Download unavailable');
       }
       output.add(bytes);
+      if (output.length>=524288) await write(output.takeBytes());
     }
-    if (output.isEmpty) throw const FormatException();
-    return output.takeBytes();
+    if (response.statusCode!=200 || (expected!=null && count!=expected)) {
+      throw http.ClientException('Incomplete download');
+    }
+    if (output.isNotEmpty) await write(output.takeBytes());
   }
 
   Future<void> login(String email, String password, String code) async {

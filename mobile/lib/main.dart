@@ -41,7 +41,9 @@ class _LaunchState extends State<LaunchScreen> {
 }
 
 class BackupScreen extends StatefulWidget {
-  const BackupScreen({super.key});
+  final http.Client Function()? clientFactory;
+  final Future<bool> Function()? authenticate;
+  const BackupScreen({super.key,this.clientFactory,this.authenticate});
   @override
   State<BackupScreen> createState() => _BackupState();
 }
@@ -55,7 +57,29 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
   BackupApi? api;
   bool locked = false;
   bool busy = false;
-  double? progress;
+  int step=0;
+  String origin='';
+  void reset(int target) {
+    password.clear();
+    code.clear();
+    message='';
+    step=target;
+  }
+
+  Future<void> connect() async {
+    final client=widget.clientFactory?.call() ?? http.Client();
+    try {
+      final box=BackupApi(server.text,client);
+      await box.checkServer();
+      if (!mounted) return;
+      origin=box.base.origin;
+      reset(1);
+    } catch (_) {
+      message='Could not verify BharatBox. Check HTTPS, PUBLIC_ORIGIN and server version.';
+    } finally {
+      client.close();
+    }
+  }
   String message = '';
 
   @override
@@ -79,13 +103,14 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       setState(() {
         if (api != null) locked = true;
+        if (step==3) step=2;
         password.clear();
         code.clear();
       });
     }
   }
 
-  Future<bool> verify() => auth.authenticate(
+  Future<bool> verify() => widget.authenticate?.call() ?? auth.authenticate(
     localizedReason: 'Unlock BharatBox',
     options: const AuthenticationOptions(biometricOnly: true),
   );
@@ -99,7 +124,7 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
           ? 'Request failed. Check server, login, quota or pending uploads in Drive.'
           : 'Could not continue. Check HTTPS address, device biometrics and photo permissions.';
     } finally {
-      if (mounted) setState(() { busy = false; progress = null; });
+      if (mounted) setState(() { busy = false; });
     }
   }
 
@@ -118,27 +143,36 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
     ));
     if (mounted && accept == true) {
       server.text = origin;
-      message = 'Server selected. Sign in to connect.';
+      await connect();
     }
   }
 
   Future<void> signIn() async {
-    serverUri(server.text);
-    if (!await verify()) {
-      message = 'Biometric verification required.';
+    if (password.text.isEmpty || (step==3 && code.text.trim().isEmpty)) {
+      message='Complete this step to continue.';
       return;
     }
-    final next = BackupApi(server.text, http.Client());
+    if (step==2 && !await verify()) {
+      message='Biometric verification required.';
+      return;
+    }
+    if (!mounted || password.text.isEmpty) return;
+    final next=BackupApi(origin,widget.clientFactory?.call() ?? http.Client());
     try {
-      await next.login(email.text, password.text, code.text.trim());
-      api = next;
-      locked = WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed;
+      await next.login(email.text,password.text,code.text.trim());
+      if (!mounted) {next.client.close();return;}
+      api=next;
+      reset(0);
+      email.clear();
+      locked=WidgetsBinding.instance.lifecycleState!=AppLifecycleState.resumed;
+    } on FactorRequired {
+      next.client.close();
+      if (mounted && password.text.isNotEmpty) {step=3;code.clear();}
     } catch (_) {
       next.client.close();
-      rethrow;
-    } finally {
-      password.clear();
+      if (!mounted) return;
       code.clear();
+      message=step==3 ? 'Verification failed. Try a fresh code.' : 'Sign-in failed. Check your credentials and connection.';
     }
   }
 
@@ -162,38 +196,57 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
       }
       return !locked;
     }) : Scaffold(
-    appBar: AppBar(title: const Text('BharatBox'), leading: Padding(
-      padding: const EdgeInsets.all(9), child: ClipRRect(borderRadius: BorderRadius.circular(12),
-        child: Image.asset('assets/brand.png')))),
-    body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Container(padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(color: const Color(0xff163b2d), borderRadius: BorderRadius.circular(24)),
-        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.cloud_upload_outlined, color: Color(0xffb9db99), size: 36),
-          SizedBox(height: 16),
-          Text('Your private drive', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700)),
-          Text('Files, photos and videos on your server.', style: TextStyle(color: Color(0xffd5eadf))),
-        ])),
-      const SizedBox(height: 20),
-      if (api == null) ...[
-        FilledButton.icon(onPressed: busy ? null : () {
-          password.clear();
-          code.clear();
-          Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const DemoScreen()));
-        }, icon: const Icon(Icons.play_circle_outline), label: const Text('Try demo')),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(onPressed: busy ? null : () => run(scan), icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan server QR')),
-        const SizedBox(height: 12),
-        const Text('Or enter your HTTPS address. Enable device biometrics before signing in.'),
-        for (final field in [(server,'HTTPS server'),(email,'Email'),(password,'Password'),(code,'Two-factor code if enabled')])
-          Padding(padding: const EdgeInsets.only(top: 14), child: TextField(controller: field.$1, enabled: !busy, autocorrect: false, enableSuggestions: false,
-            obscureText: field.$1 == password || field.$1 == code,
-            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: field.$2))),
-        const SizedBox(height: 24),
-        FilledButton(onPressed: busy ? null : () => run(signIn), child: const Text('Verify and sign in')),
-      ],
-      if (busy) LinearProgressIndicator(value: locked ? null : progress),
-      if (!locked || api == null) Text(message),
-    ]))),
+    appBar:AppBar(title:const Text('BharatBox'),leading:step==0 ?
+      Padding(padding:const EdgeInsets.all(9),child:Image.asset('assets/brand.png')) :
+      IconButton(tooltip:'Back',icon:const Icon(Icons.arrow_back),
+        onPressed:busy ? null : ()=>setState(()=>reset(step-1)))),
+    body:SafeArea(child:Center(child:SingleChildScrollView(padding:const EdgeInsets.all(22),
+      child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:470),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          if (step==0) ...[
+            Wrap(alignment:WrapAlignment.spaceBetween,children:[
+              TextButton.icon(onPressed:busy ? null : ()=>Navigator.push(context,
+                MaterialPageRoute<void>(builder:(_)=>const DemoScreen())),
+                icon:const Icon(Icons.play_circle_outline),label:const Text('Try demo')),
+              TextButton.icon(onPressed:busy ? null : ()=>run(scan),icon:const Icon(Icons.qr_code_scanner),
+                label:const Text('Scan server QR')),
+            ]),
+            const SizedBox(height:18),
+          ],
+          Text(['Connect your server','Enter your email','Welcome back','Two-step verification'][step],
+            style:Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height:8),
+          Text(step==0 ? 'Verify and sign in' : origin),
+          if (step>1) Text(email.text.trim()),
+          const SizedBox(height:24),
+          TextField(key:ValueKey(step),controller:[server,email,password,code][step],
+            autocorrect:false,enableSuggestions:false,enabled:!busy,obscureText:step>=2,
+            keyboardType:[TextInputType.url,TextInputType.emailAddress,TextInputType.visiblePassword,TextInputType.text][step],
+            decoration:InputDecoration(border:const OutlineInputBorder(),
+              hintText:step==0 ? 'https://cloud.example.com' : null,
+              labelText:['HTTPS server','Email','Password','Two-factor or recovery code'][step]),
+            onSubmitted:(_)=>advance()),
+          const SizedBox(height:18),
+          FilledButton(onPressed:busy ? null : advance,
+            child:Text(step<2 ? 'Next' : step==2 ? 'Verify and sign in' : 'Verify code')),
+          if (busy) const LinearProgressIndicator(),
+          if (message.isNotEmpty) Padding(padding:const EdgeInsets.only(top:14),
+            child:Text(message,style:TextStyle(color:Theme.of(context).colorScheme.error))),
+          if (step>0) TextButton(onPressed:busy ? null : ()=>setState(()=>reset(0)),child:const Text('Change server')),
+        ]))))),
   );
+
+  void advance() {
+    if (busy) return;
+    if (step==0) {run(connect);return;}
+    if (step==1) {
+      setState(() {
+        if (RegExp(r'^[^@\s]+@[^@\s]+$').hasMatch(email.text.trim())) {
+          reset(2);
+        } else {message='Enter a valid email address.';}
+      });
+      return;
+    }
+    run(signIn);
+  }
 }

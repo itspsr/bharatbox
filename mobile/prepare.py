@@ -60,3 +60,21 @@ project(':file_picker') {
 if alignment not in gradle.read_text():
     with gradle.open('a') as config:
         config.write(f'\n{alignment}\n')
+
+activity = next((root / "android/app/src/main").rglob("MainActivity.kt"))
+shutil.copyfile(root / "Downloads.kt", activity.with_name("Downloads.kt"))
+if "Downloads(contentResolver" not in activity.read_text():
+    if activity.read_text().split("FlutterFragmentActivity")[-1].strip() not in ("()", "() {}", "(){ }", "() {\n}"):
+        raise RuntimeError("Custom Android activity detected. Register Downloads manually.")
+    activity.write_text("""package com.itspsr.bharatbox
+
+import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.engine.FlutterEngine
+
+class MainActivity : FlutterFragmentActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        Downloads(contentResolver, flutterEngine.dartExecutor.binaryMessenger)
+    }
+}
+""")
