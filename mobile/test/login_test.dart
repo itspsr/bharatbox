@@ -39,7 +39,7 @@ void main() {
       expect(find.text('Try demo'),findsOneWidget);
       await submit('https://other.test','Next');
       expect(find.text('Email'),findsNothing);
-      await submit('https://box.test','Next');
+      await submit('box.test','Next');
       expect(find.text('Try demo'),findsNothing);
       expect(find.text('Scan server QR'),findsNothing);
       expect(find.text('Email'),findsOneWidget);

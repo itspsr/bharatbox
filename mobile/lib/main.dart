@@ -1,3 +1,4 @@
+import 'brand.dart';
 import 'demo.dart';
 import 'connect.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,14 +31,8 @@ class _LaunchState extends State<LaunchScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ready ? const BackupScreen() : Scaffold(
-    backgroundColor: const Color(0xff163b2d),
-    body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Image.asset('assets/brand.png', width: 148),
-      const Text('BharatBox', style: TextStyle(fontSize: 36, color: Colors.white, fontWeight: FontWeight.w800)),
-      const Text('Your cloud. Your server.', style: TextStyle(color: Color(0xffb9db99))),
-    ])),
-  );
+  Widget build(BuildContext context) => ready ? const BackupScreen() :
+      const Scaffold(body:SizedBox.expand(child:BrandScene()));
 }
 
 class BackupScreen extends StatefulWidget {
@@ -69,7 +64,8 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
   Future<void> connect() async {
     final client=widget.clientFactory?.call() ?? http.Client();
     try {
-      final box=BackupApi(server.text,client);
+      final address=server.text.trim();
+      final box=BackupApi(address.contains('://') ? address : 'https://$address',client);
       await box.checkServer();
       if (!mounted) return;
       origin=box.base.origin;
@@ -196,14 +192,15 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
       }
       return !locked;
     }) : Scaffold(
-    appBar:AppBar(title:const Text('BharatBox'),leading:step==0 ?
-      Padding(padding:const EdgeInsets.all(9),child:Image.asset('assets/brand.png')) :
+    appBar:step==0 ? null : AppBar(title:const Text('BharatBox'),leading:
       IconButton(tooltip:'Back',icon:const Icon(Icons.arrow_back),
         onPressed:busy ? null : ()=>setState(()=>reset(step-1)))),
     body:SafeArea(child:Center(child:SingleChildScrollView(padding:const EdgeInsets.all(22),
       child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:470),
         child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           if (step==0) ...[
+            if (MediaQuery.viewInsetsOf(context).bottom==0) const BrandScene(compact:true),
+            const SizedBox(height:8),
             Wrap(alignment:WrapAlignment.spaceBetween,children:[
               TextButton.icon(onPressed:busy ? null : ()=>Navigator.push(context,
                 MaterialPageRoute<void>(builder:(_)=>const DemoScreen())),
@@ -217,6 +214,8 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
             style:Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height:8),
           Text(step==0 ? 'Verify and sign in' : origin),
+          if (step==0) const Text('Enter the HTTPS address from your computer.'),
+
           if (step>1) Text(email.text.trim()),
           const SizedBox(height:24),
           TextField(key:ValueKey(step),controller:[server,email,password,code][step],
@@ -232,9 +231,40 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
           if (busy) const LinearProgressIndicator(),
           if (message.isNotEmpty) Padding(padding:const EdgeInsets.only(top:14),
             child:Text(message,style:TextStyle(color:Theme.of(context).colorScheme.error))),
+          if (step==0) TextButton.icon(icon:const Icon(Icons.help_outline),
+            onPressed:busy ? null : help,label:const Text('Where do I get a server?')),
           if (step>0) TextButton(onPressed:busy ? null : ()=>setState(()=>reset(0)),child:const Text('Change server')),
         ]))))),
   );
+
+  void help() {
+    showModalBottomSheet<void>(context:context,showDragHandle:true,isScrollControlled:true,
+      builder:(sheet)=>SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(24,0,24,24),
+        child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Text('Choose how to start',style:Theme.of(sheet).textTheme.headlineSmall),
+          const SizedBox(height:16),
+          const Text('Just exploring? Try the demo with sample files. It clears when you leave.'),
+          const SizedBox(height:12),
+          FilledButton(onPressed:(){
+            Navigator.pop(sheet);
+            Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const DemoScreen()));
+          },child:const Text('Open demo')),
+          const Divider(height:36),
+          const Text('Use your computer',style:TextStyle(fontWeight:FontWeight.bold)),
+          const SizedBox(height:10),
+          const Text('1. On your computer, install BharatBox and set up private HTTPS using this guide.'),
+          const SelectableText('https://itspsr.github.io/bharatbox/server.html'),
+          const SizedBox(height:12),
+          const Text('2. Sign in on your computer. Open Security settings → Connect Android phone.'),
+          const SizedBox(height:12),
+          const Text('3. Scan the QR and confirm the address before signing in.'),
+          const SizedBox(height:12),
+          OutlinedButton(onPressed:(){
+            Navigator.pop(sheet);
+            run(scan);
+          },child:const Text('Scan QR')),
+        ]))));
+  }
 
   void advance() {
     if (busy) return;
