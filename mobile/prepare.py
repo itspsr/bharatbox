@@ -16,8 +16,10 @@ with tempfile.TemporaryDirectory() as tmp:
     manifest = android / "AndroidManifest.xml"
     manifest.write_text(manifest.read_text().replace("<application", """
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
-    <application android:allowBackup="false" """, 1))
+    <application android:allowBackup="false" """, 1).replace('android:label="bharatbox"', 'android:label="BharatBox"'))
     for styles in android.glob("res/values*/styles.xml"):
         theme = "Theme.AppCompat.DayNight.NoActionBar"
         styles.write_text(styles.read_text()
@@ -25,6 +27,7 @@ with tempfile.TemporaryDirectory() as tmp:
                           .replace("@android:style/Theme.Black.NoTitleBar", theme))
     plist = project / "ios/Runner/Info.plist"
     data = plistlib.loads(plist.read_bytes())
+    data["NSCameraUsageDescription"] = "Scan the server address shown in BharatBox."
     data.update(NSFaceIDUsageDescription="Unlock your BharatBox session.",
                 NSPhotoLibraryUsageDescription="Choose photos to back up to your own server.",
                 CFBundleDisplayName="BharatBox")
@@ -32,3 +35,10 @@ with tempfile.TemporaryDirectory() as tmp:
     for platform in ("android", "ios"):
         if not (root / platform).exists():
             shutil.copytree(project / platform, root / platform)
+
+# Keep the generated runner and existing runner icons in sync.
+icons = list((root / "android/app/src/main/res").glob("mipmap-*/ic_launcher.png"))
+if not icons:
+    raise RuntimeError("Android launcher icons not found")
+for icon in icons:
+    shutil.copyfile(root / "assets/brand.png", icon)

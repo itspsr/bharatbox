@@ -1,3 +1,4 @@
+import 'connect.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -8,8 +9,35 @@ void main() => runApp(MaterialApp(
   title: 'BharatBox',
   theme: ThemeData(colorSchemeSeed: Colors.teal),
   darkTheme: ThemeData(colorSchemeSeed: Colors.teal, brightness: Brightness.dark),
-  home: const BackupScreen(),
+  home: const LaunchScreen(),
 ));
+
+class LaunchScreen extends StatefulWidget {
+  const LaunchScreen({super.key});
+  @override
+  State<LaunchScreen> createState() => _LaunchState();
+}
+
+class _LaunchState extends State<LaunchScreen> {
+  bool ready = false;
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      if (mounted) setState(() => ready = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => ready ? const BackupScreen() : Scaffold(
+    backgroundColor: const Color(0xff163b2d),
+    body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Image.asset('assets/brand.png', width: 148),
+      const Text('BharatBox', style: TextStyle(fontSize: 36, color: Colors.white, fontWeight: FontWeight.w800)),
+      const Text('Your cloud. Your server.', style: TextStyle(color: Color(0xffb9db99))),
+    ])),
+  );
+}
 
 class BackupScreen extends StatefulWidget {
   const BackupScreen({super.key});
@@ -74,6 +102,25 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> scan() async {
+    password.clear();
+    code.clear();
+    final origin = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const ScanServer()));
+    if (!mounted || origin == null) return;
+    final accept = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(
+      title: const Text('Confirm your server'),
+      content: Text('Compare this address with your computer before signing in.\n\n$origin'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Use server')),
+      ],
+    ));
+    if (mounted && accept == true) {
+      server.text = origin;
+      message = 'Server selected. Sign in to connect.';
+    }
+  }
+
   Future<void> signIn() async {
     serverUri(server.text);
     if (!await verify()) {
@@ -130,16 +177,27 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('BharatBox')),
+    appBar: AppBar(title: const Text('BharatBox'), leading: Padding(
+      padding: const EdgeInsets.all(9), child: ClipRRect(borderRadius: BorderRadius.circular(12),
+        child: Image.asset('assets/brand.png')))),
     body: SafeArea(child: ListView(padding: const EdgeInsets.all(24), children: [
-      Text('Photo backup', style: Theme.of(context).textTheme.headlineMedium),
+      Container(padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(color: const Color(0xff163b2d), borderRadius: BorderRadius.circular(24)),
+        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.cloud_upload_outlined, color: Color(0xffb9db99), size: 36),
+          SizedBox(height: 16),
+          Text('Photo backup', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700)),
+          Text('Save selected photos to your own server.', style: TextStyle(color: Color(0xffd5eadf))),
+        ])),
       const SizedBox(height: 20),
       if (api == null) ...[
-        const Text('Use a trusted server and a device with enrolled biometrics.'),
+        OutlinedButton.icon(onPressed: busy ? null : () => run(scan), icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan server QR')),
+        const SizedBox(height: 12),
+        const Text('Or enter your HTTPS address. Enable device biometrics before signing in.'),
         for (final field in [(server,'HTTPS server'),(email,'Email'),(password,'Password'),(code,'Two-factor code if enabled')])
-          TextField(controller: field.$1, enabled: !busy, autocorrect: false, enableSuggestions: false,
+          Padding(padding: const EdgeInsets.only(top: 14), child: TextField(controller: field.$1, enabled: !busy, autocorrect: false, enableSuggestions: false,
             obscureText: field.$1 == password || field.$1 == code,
-            decoration: InputDecoration(labelText: field.$2)),
+            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: field.$2))),
         const SizedBox(height: 24),
         FilledButton(onPressed: busy ? null : () => run(signIn), child: const Text('Verify and sign in')),
       ] else ...[
