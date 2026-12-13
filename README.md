@@ -57,6 +57,18 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 
 ## Try Android without a server
 
+Choose **Try demo** to explore on the phone, or connect to a personal server to keep files across sessions:
+
+| Android setup | On-device demo | Personal server |
+|---|---|---|
+| Best for | Practising sign-in, folders, uploads and photos with sample files | Accessing your own persistent Drive and photos |
+| Demo data | Starts empty; add sample files and folders yourself. Practice credentials and a rotating code are provided. | Your server account's existing files; no demo account or sample data is created. |
+| Persistence | Files and session exist only in app memory and clear when you leave the demo. Downloads saved to the device remain. | Files stay on the server after sign-out; the phone's session stays in memory and locks in the background. |
+| Server prerequisites | None; the demo uses an in-process client without a server connection. | An updated BharatBox server reachable at its trusted HTTPS origin, your account credentials and device biometrics. Supply TOTP or a recovery code when prompted. See [phone setup](#connect-a-phone-to-your-computer). |
+| Where uploads go | Into temporary demo memory, up to 12 MiB per file and 36 MiB total; no remote account or backup is created. | To Drive on your server: **Upload files** uses the current folder; **Add photos** uses the root. Keep the app open during transfers. |
+
+To leave safely, tap **Exit demo** (the logout icon after sign-in) or go back to the server screen. This disposes of the demo client and clears its in-memory files; it does not delete the original files you selected or downloads already saved on the phone. Enter or scan your own HTTPS server only after leaving the demo. Demo files are not transferred to it. Use sample files for practice and keep real originals until you have verified a backup.
+
 [Download the Android test app](https://itspsr.github.io/bharatbox/android.html). Tap **Try demo → Use current code → Verify demo sign-in**. The app fills in `demo@bharatbox.test` and a new password. The six-digit practice code rotates every 30 seconds. Both factors appear on the same screen for demonstration only. Try folders, multi-file uploads, search and the photo grid with sample files up to 12 MiB each and 36 MiB total. Exit to clear the in-memory session. Downloads saved to your device remain. No remote account or backup is created.
 
 ## Try the local demo
