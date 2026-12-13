@@ -65,3 +65,9 @@ Test push delivery and Flutter biometric unlock on a physical Android device aga
 [Android build and release](https://github.com/itspsr/bharatbox/actions/runs/49138787626) passed analysis, eight tests, APK build, signature and release checksum verification. [Server CI](https://github.com/itspsr/bharatbox/actions/runs/49138787415) passed including the local demo. The app now includes Drive folders, upload batches, search, downloads and a photo grid. The in-memory demo supports multiple files. A dedicated Docker demo can use DEMO_ORIGIN for private HTTPS.
 
 Next, install Beta 4 on a biometric Android phone. Pair with the HTTPS demo via QR, upload a PDF, video and JPEG, check web Drive and compare downloaded bytes. Physical device checks and public hosting remain pending.
+
+## Android v0.1.0-beta.5
+
+[Flutter verification and APK release](https://github.com/itspsr/bharatbox/actions/runs/49142613686) and [server CI](https://github.com/itspsr/bharatbox/actions/runs/49142613628) passed. Eleven Flutter tests and 17 local Node tests passed. Update the server before using the new origin check. Beta 5 adds server-first pairing, conditional MFA, quota display, one-part upload read-ahead, streaming downloads on Android 10+ and responsive navigation. The web workspace includes a large-screen fullscreen layout.
+
+Next, verify QR, biometrics and Downloads with a file over 32 MiB on a physical Android device. Compare checksums and measure throughput on LAN. Verify TV browser focus with a remote. Public demo hosting remains pending.

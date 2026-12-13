@@ -38,3 +38,5 @@
 - Beta 2 sign-in layout initially failed the small-screen widget test. A scrollable column keeps the full form mounted. The corrected build passed all five Flutter tests.
 
 - Fixed Android Beta 4 file_picker JVM mismatch by targeting JVM 11 for Kotlin alongside Java 11. The rebuilt APK passed verification after a transient Gradle dependency fetch retry.
+
+- Beta 5 login tests initially kept the app detached and triggered the lock. Tests now enter the foreground explicitly and check authenticated account loading. Both login paths passed.

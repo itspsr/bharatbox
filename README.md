@@ -72,6 +72,10 @@ Use a dedicated test computer with a free HTTPS listener and a private Tailscale
 
 Open that HTTPS address on the computer, sign in with the terminal credentials and select **Security settings → Connect Android phone**. In the app, choose **Scan server QR**, confirm the address and enter the same credentials with the next unused code. Upload a sample PDF and check it in web Drive. Sign out on both devices and stop the stack. On a dedicated test proxy, disable the mapping with `tailscale serve --https=443 off`.
 
+## Choose storage during setup
+
+In the server folder, set `DEFAULT_QUOTA_GIB=100` in your local `.env` before starting Compose to allow 100 GiB per new account. The default is 1 GiB. Use a positive whole number. Changing this setting applies to new users after recreating the API. Administrators can change existing limits in **Storage quotas**. Allow room for versions, pending uploads and backups. Quotas do not allocate physical disk space. Maximum upload size is 10,000 × 8 MiB per file, subject to quota and storage capacity.
+
 ## Local setup
 
 **Laptop or desktop = server. Phone = client.** Keep the computer awake and connected while using the app. Android and iOS do not run this Docker stack directly. A phone can manage an existing server through an SSH client or use the web workspace in a browser.
@@ -164,7 +168,7 @@ Open **Vault**, download a recovery key and store it separately. Select that key
 
 ## Mobile and language support
 
-The [Flutter app](mobile/README.md) supports folder browsing, multi-file uploads, folder search, a photo grid and downloads up to 32 MiB. Keep the app open during transfer. Android debug builds run in CI. Physical-device biometrics, iOS and automatic background backup remain unverified.
+The [Flutter app](mobile/README.md) supports folder browsing, multi-file uploads, folder search, a photo grid and streaming downloads on Android 10+ (32 MiB limit on older Android). Keep the app open during transfer. Android debug builds run in CI. Physical-device biometrics, iOS and automatic background backup remain unverified.
 
 Choose **हिन्दी** for sign-in, navigation and common Drive actions. Detailed editors still use English. The web app follows your system’s light or dark theme.
 
