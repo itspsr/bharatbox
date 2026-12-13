@@ -42,3 +42,21 @@ if not icons:
     raise RuntimeError("Android launcher icons not found")
 for icon in icons:
     shutil.copyfile(root / "assets/brand.png", icon)
+
+# file_picker 10.3.3 targets Java 11 but leaves Kotlin at JVM 1.8.
+gradle = root / "android/build.gradle.kts"
+alignment = 'apply(from = "picker-jvm.gradle")'
+(root / "android/picker-jvm.gradle").write_text("""
+project(':file_picker') {
+    tasks.configureEach { task ->
+        if (task.name.startsWith('compile') && task.name.endsWith('Kotlin') &&
+                task.hasProperty('compilerOptions')) {
+            def target = task.compilerOptions.jvmTarget
+            target.set(target.get().getClass().valueOf('JVM_11'))
+        }
+    }
+}
+""")
+if alignment not in gradle.read_text():
+    with gradle.open('a') as config:
+        config.write(f'\n{alignment}\n')
