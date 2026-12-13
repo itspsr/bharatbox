@@ -1,3 +1,4 @@
+import 'demo.dart';
 import 'connect.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
@@ -191,6 +192,12 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
         ])),
       const SizedBox(height: 20),
       if (api == null) ...[
+        FilledButton.icon(onPressed: busy ? null : () {
+          password.clear();
+          code.clear();
+          Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const DemoScreen()));
+        }, icon: const Icon(Icons.play_circle_outline), label: const Text('Try demo')),
+        const SizedBox(height: 8),
         OutlinedButton.icon(onPressed: busy ? null : () => run(scan), icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan server QR')),
         const SizedBox(height: 12),
         const Text('Or enter your HTTPS address. Enable device biometrics before signing in.'),

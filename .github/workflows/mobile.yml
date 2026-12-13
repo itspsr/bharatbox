@@ -29,20 +29,20 @@ jobs:
       - run: flutter build apk --debug
       - name: Verify Android test package
         run: |
-          cp build/app/outputs/flutter-apk/app-debug.apk BharatBox-android-beta.2.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk BharatBox-android-beta.3.apk
           verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$verifier" verify --verbose BharatBox-android-beta.2.apk
-          sha256sum BharatBox-android-beta.2.apk | tee SHA256SUMS
+          "$verifier" verify --verbose BharatBox-android-beta.3.apk
+          sha256sum BharatBox-android-beta.3.apk | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: android-test
           path: |
-            mobile/BharatBox-android-beta.2.apk
+            mobile/BharatBox-android-beta.3.apk
             mobile/SHA256SUMS
           if-no-files-found: error
   publish:
     needs: android
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish BharatBox Android beta.2 for testing'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish BharatBox Android beta.3 for testing'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -55,9 +55,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS
-          gh release create android-v0.1.0-beta.2 BharatBox-android-beta.2.apk SHA256SUMS \
+          gh release create android-v0.1.0-beta.3 BharatBox-android-beta.3.apk SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title 'BharatBox Android v0.1.0-beta.2' \
-            --notes 'Debug-signed Android test build with QR server selection and foreground photo backup. Requires your own HTTPS BharatBox server and enrolled biometrics. Use a test account and sample photos only. Physical device testing is pending. Future builds may require reinstalling.'
-          gh release download android-v0.1.0-beta.2 --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir verify
+            --title 'BharatBox Android v0.1.0-beta.3' \
+            --notes 'Debug-signed Android test build with QR server selection and foreground photo backup. Try demo creates a temporary on-device workspace. Real backup requires your own HTTPS server and biometrics. Use a test account and sample photos only. Physical device testing is pending. Future builds may require reinstalling.'
+          gh release download android-v0.1.0-beta.3 --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir verify
           (cd verify && sha256sum -c ../SHA256SUMS)
