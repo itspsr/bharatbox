@@ -49,7 +49,7 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 
 ## Try Android without a server
 
-[Download the Android test app](https://itspsr.github.io/bharatbox/android.html). Tap **Try demo → Use current code → Verify demo sign-in**. The app fills in `demo@bharatbox.test` and a new password. The six-digit practice code rotates every 30 seconds. Both factors appear on the same screen for demonstration only. Preview one sample photo up to 12 MiB in memory, then exit to clear the session. No remote account or backup is created.
+[Download the Android test app](https://itspsr.github.io/bharatbox/android.html). Tap **Try demo → Use current code → Verify demo sign-in**. The app fills in `demo@bharatbox.test` and a new password. The six-digit practice code rotates every 30 seconds. Both factors appear on the same screen for demonstration only. Try folders, multi-file uploads, search and the photo grid with sample files up to 12 MiB each and 36 MiB total. Exit to clear the in-memory session. Downloads saved to your device remain. No remote account or backup is created.
 
 ## Try the local demo
 
@@ -64,7 +64,13 @@ docker compose -p bharatbox-demo -f compose.yaml -f compose.demo.yaml exec web n
 
 Open **http://localhost:8181** in a private browser window. The last command creates a unique non-admin account, enables TOTP, verifies login and logs out. Use the email and password printed in the terminal, then enter the current six-digit code. Allow up to one minute for the first usable code. Codes change every 30 seconds and each can be used once. The terminal displays codes for 15 minutes. This demonstrates the login flow with both factors shown together. Use sample files only.
 
-Sign out, press Ctrl+C and run `docker compose -p bharatbox-demo -f compose.yaml -f compose.demo.yaml stop`. Stopping keeps the demo data and accounts. Rerunning the last command while the demo is running creates a new account. For Android use the [private HTTPS setup](#connect-a-phone-to-your-computer). The local demo is browser-only.
+Sign out, press Ctrl+C and run `docker compose -p bharatbox-demo -f compose.yaml -f compose.demo.yaml stop`. Stopping keeps the demo data and accounts. Rerunning the last command while the demo is running creates a new account.
+
+### Try the demo server from Android
+
+Use a dedicated test computer with a free HTTPS listener and a private Tailscale network limited to your devices. In the fresh demo clone, before running the two Compose commands above, run `tailscale serve --bg http://127.0.0.1:8181`. Check `tailscale serve status`. Set `DEMO_ORIGIN` in that clone’s local `.env` to the exact HTTPS origin shown, without a trailing slash. Keep the proxy private.
+
+Open that HTTPS address on the computer, sign in with the terminal credentials and select **Security settings → Connect Android phone**. In the app, choose **Scan server QR**, confirm the address and enter the same credentials with the next unused code. Upload a sample PDF and check it in web Drive. Sign out on both devices and stop the stack. On a dedicated test proxy, disable the mapping with `tailscale serve --https=443 off`.
 
 ## Local setup
 
@@ -143,7 +149,7 @@ CSV exports the active sheet with formula escaping. XLSX transfers basic values 
 
 Upload JPEG, PNG, GIF or WebP images to Files, then open **Photos**. Index images to read available EXIF metadata and find byte-identical duplicates. The limit is 32 MiB and 50 megapixels per image. Opening a map link sends those coordinates to OpenStreetMap. Shared albums expose preview images to anyone with the link.
 
-The [Flutter companion](mobile/README.md) supports foreground photo selection. Keep it open during transfer. Physical device validation is pending.
+The [Flutter companion](mobile/README.md) supports manual file and photo uploads. Keep it open during transfer. Physical device validation is pending.
 
 </details>
 
@@ -158,7 +164,7 @@ Open **Vault**, download a recovery key and store it separately. Select that key
 
 ## Mobile and language support
 
-The [Flutter app](mobile/README.md) supports foreground photo backup. Select the photos and keep the app open during transfer. Android debug builds run in CI. Physical-device biometrics, iOS and automatic background backup remain unverified.
+The [Flutter app](mobile/README.md) supports folder browsing, multi-file uploads, folder search, a photo grid and downloads up to 32 MiB. Keep the app open during transfer. Android debug builds run in CI. Physical-device biometrics, iOS and automatic background backup remain unverified.
 
 Choose **हिन्दी** for sign-in, navigation and common Drive actions. Detailed editors still use English. The web app follows your system’s light or dark theme.
 

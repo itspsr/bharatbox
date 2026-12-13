@@ -39,3 +39,5 @@ The reminder worker stores inbox occurrences before attempting optional browser 
 Sheets uses the Apache-2.0 Univer core preset with a separate browser bundle. ExcelJS handles basic XLSX interchange, Papa Parse handles CSV, and Chart.js renders temporary bar charts. No commercial Univer plugin or remote conversion service is required.
 
 - Mobile pairing shares only a versioned HTTPS origin. Users confirm the address and authenticate separately. The server stays on the computer. Tailscale Serve is an optional private HTTPS proxy.
+
+- Android uses the same Drive UI for a bounded in-memory demo and authenticated servers. The separate Docker demo defaults to loopback and supports a private HTTPS origin. Keep credentials unique per demo. Android saves downloads up to 32 MiB because the picker receives bytes in memory.

@@ -36,3 +36,5 @@
 - The reminder occurrence API delivered a due item while Chromium still showed an empty inbox on run 48991961542. Refresh now listens for visibility changes and polls briefly around due times. Chromium passed in run 48992564088.
 
 - Beta 2 sign-in layout initially failed the small-screen widget test. A scrollable column keeps the full form mounted. The corrected build passed all five Flutter tests.
+
+- Fixed Android Beta 4 file_picker JVM mismatch by targeting JVM 11 for Kotlin alongside Java 11. The rebuilt APK passed verification after a transient Gradle dependency fetch retry.

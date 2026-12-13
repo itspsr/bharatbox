@@ -10,9 +10,9 @@ flutter test
 flutter run
 ```
 
-The preparation script creates missing Android and iOS runners and leaves existing ones alone. Set your server's PUBLIC_ORIGIN to its HTTPS origin. Enroll a fingerprint or face on the device. Enter that same trusted origin, email, password and optional TOTP or recovery code. Choose **Verify and sign in**, then **Select and back up photos**. Keep the app open until it confirms completion. Files appear at the root of Drive. Resolve filename collisions and incomplete uploads in Drive.
+The preparation script creates missing Android and iOS runners and leaves existing ones alone. Set your server's PUBLIC_ORIGIN to its HTTPS origin. Enroll a fingerprint or face on the device. Enter that same trusted origin, email, password and optional TOTP or recovery code. Choose **Verify and sign in**, then **Upload files** or **Add photos**. Keep the app open until it confirms completion. Files go to the current folder. Uploads from Photos go to the root. Tap a file to save a copy up to 32 MiB. For larger downloads use web Drive. Resolve filename collisions and incomplete uploads in Drive.
 
-Backup is manual and foreground only. Platform pickers can convert formats or strip location data. Verify your files before removing originals. The session stays in memory and locks when the app enters the background. An active upload may finish before the lock stops the next photo. Sign out to revoke the session. After an interrupted sign-out, revoke it in web settings.
+Backup is manual and foreground only. Platform pickers can convert formats or strip location data. Verify your files before removing originals. The session stays in memory and locks when the app enters the background. An active upload may finish before the lock stops the next file. Sign out to revoke the session. After an interrupted sign-out, revoke it in web settings.
 
 ## Connect to a computer
 

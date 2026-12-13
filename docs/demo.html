@@ -19,12 +19,15 @@
 <body>
 <header><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">BharatBox</a><a href="./#features">Features</a><a href="docs.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="faq.html">FAQ</a><a href="https://github.com/itspsr/bharatbox">GitHub ↗</a><a class="btn" href="download.html">Download ↓</a></nav></header><main><section class="sub"><a href="./">← BharatBox</a><h1>Try BharatBox locally</h1>
 <p>Try real two-step sign-in in your computer’s browser. This demo runs on your own computer. No public account or cloud subscription is required.</p>
-<h3>Just want to try Android?</h3><p><a href="android.html">Download Android Beta 3</a> and choose <b>Try demo</b>. Credentials and a practice code appear on your phone. No laptop is needed for the local preview.</p><h3>1. Start a separate server</h3>
+<h3>Just want to try Android?</h3><p><a href="android.html">Download Android Beta 4</a> and choose <b>Try demo</b>. Credentials and a practice code appear on your phone. No laptop is needed for the local preview.</p><h3>1. Start a separate server</h3>
 <p>Install <a href="server.html">Git and Docker</a> with Compose 2.24.4 or newer. Open Terminal or PowerShell. Use a fresh folder and reserve the project name bharatbox-demo for testing.</p>
 <div class="terminal"><pre id="commands">git clone https://github.com/itspsr/bharatbox.git bharatbox-demo
 cd bharatbox-demo
 docker compose -p bharatbox-demo -f compose.yaml -f compose.demo.yaml up -d --build --wait
 docker compose -p bharatbox-demo -f compose.yaml -f compose.demo.yaml exec web node scripts/demo.mjs</pre><button data-copy="commands">Copy demo commands</button></div>
+<h3 id="phone">Optional · Connect your phone to the demo server</h3>
+<p>Use a private network limited to your devices. On a dedicated test computer with port 443 free, join the same Tailscale network as your phone. In the demo folder, before the two Docker commands, run <code>tailscale serve --bg http://127.0.0.1:8181</code>. Set <code>DEMO_ORIGIN</code> in the local .env file to the HTTPS address from <code>tailscale serve status</code> without a trailing slash. Then run both Docker commands.</p>
+<p>Open that HTTPS address instead of localhost. After signing in, select <b>Security settings → Connect Android phone</b>. Tap <b>Scan server QR</b> on Android, check the address and use the terminal credentials with a fresh code. Upload a sample PDF and look for it in web Drive. Sign out on both devices. After stopping the demo, turn off the dedicated mapping with <code>tailscale serve --https=443 off</code>.</p>
 <h3>2. Sign in with your temporary codes</h3>
 <p>After the build, allow up to a minute for verification. Open <b>http://localhost:8181</b> in a private browser window on this computer.</p>
 <div class="grid"><article><b>EMAIL</b><h3>Demo account</h3><p>Copy the unique email from your terminal.</p></article><article><b>PASSWORD</b><h3>Sign in</h3><p>Paste the generated password and choose Sign in.</p></article><article><b>TWO-FACTOR</b><h3>Verify</h3><p>Enter the current six-digit code and sign in again. Use a new code after 30 seconds.</p></article></div>
