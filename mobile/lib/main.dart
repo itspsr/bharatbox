@@ -35,7 +35,7 @@ class _LaunchState extends State<LaunchScreen> {
       Image.asset('assets/brand.png', width: 148),
       const Text('BharatBox', style: TextStyle(fontSize: 36, color: Colors.white, fontWeight: FontWeight.w800)),
       const Text('Your cloud. Your server.', style: TextStyle(color: Color(0xffb9db99))),
-    ])),
+    ]))),
   );
 }
 
@@ -180,7 +180,7 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
     appBar: AppBar(title: const Text('BharatBox'), leading: Padding(
       padding: const EdgeInsets.all(9), child: ClipRRect(borderRadius: BorderRadius.circular(12),
         child: Image.asset('assets/brand.png')))),
-    body: SafeArea(child: ListView(padding: const EdgeInsets.all(24), children: [
+    body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Container(padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(color: const Color(0xff163b2d), borderRadius: BorderRadius.circular(24)),
         child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -212,6 +212,6 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
       ],
       if (busy) LinearProgressIndicator(value: locked ? null : progress),
       if (!locked || api == null) Text(message),
-    ])),
+    ]))),
   );
 }
