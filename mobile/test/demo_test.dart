@@ -21,6 +21,23 @@ void main() {
     await api.logout();
     expect(client.photo, isNull);
   });
+  test('demo folders, file downloads and global gallery', () async {
+    final client = DemoClient();
+    final api = BackupApi(DemoClient.origin,client);
+    await api.login(DemoClient.email,client.password,client.codeFor(client.step));
+    await api.folder('Travel',null);
+    final id = (await api.list(null)).single['id'];
+    for (final name in ['ticket.pdf','clip.mp4','lake.jpg']) {
+      await api.upload(name,2,(a,b)=>Stream.value(Uint8List.fromList([1,2])),(_){},parent:id);
+    }
+    expect(await api.list(null),hasLength(1));
+    final files = await api.list(id);
+    expect(files,hasLength(3));
+    expect(await api.download(files.first['id']),orderedEquals([1,2]));
+    expect((await api.list(null,photos:true)).single['name'],'lake.jpg');
+    await api.logout();
+    expect(client.files,isEmpty);
+  });
   testWidgets('practice login opens the local photo preview', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: DemoScreen()));
     await tester.tap(find.text('Use current code'));

@@ -2,7 +2,7 @@ import 'demo.dart';
 import 'connect.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
+import 'workspace.dart';
 import 'package:local_auth/local_auth.dart';
 import 'backup.dart';
 
@@ -86,7 +86,7 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
   }
 
   Future<bool> verify() => auth.authenticate(
-    localizedReason: 'Unlock BharatBox photo backup',
+    localizedReason: 'Unlock BharatBox',
     options: const AuthenticationOptions(biometricOnly: true),
   );
 
@@ -142,29 +142,6 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> backup() async {
-    final photos = await ImagePicker().pickMultiImage(requestFullMetadata: false);
-    if (photos.isEmpty) return;
-    if (locked) {
-      if (!await verify()) return;
-      locked = false;
-    }
-    for (var i = 0; i < photos.length; i++) {
-      if (locked) {
-        message = 'Backup stopped after $i photos. Select the remaining photos to continue.';
-        return;
-      }
-      final photo = photos[i];
-      await api!.upload(photo.name, await photo.length(), photo.openRead, (fraction) {
-        if (mounted) setState(() {
-          progress = (i + fraction) / photos.length;
-          message = 'Uploading ${i + 1} of ${photos.length}';
-        });
-      });
-    }
-    message = 'Saved ${photos.length} photos to Drive.';
-  }
-
   Future<void> signOut() async {
     final current = api!;
     api = null;
@@ -177,7 +154,14 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => api != null ? Workspace(api:api!,
+    locked:()=>locked, exit:()=>run(signOut), unlock:() async {
+      final ok = await verify();
+      if (mounted && ok && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        setState(()=>locked=false);
+      }
+      return !locked;
+    }) : Scaffold(
     appBar: AppBar(title: const Text('BharatBox'), leading: Padding(
       padding: const EdgeInsets.all(9), child: ClipRRect(borderRadius: BorderRadius.circular(12),
         child: Image.asset('assets/brand.png')))),
@@ -187,8 +171,8 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
         child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.cloud_upload_outlined, color: Color(0xffb9db99), size: 36),
           SizedBox(height: 16),
-          Text('Photo backup', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700)),
-          Text('Save selected photos to your own server.', style: TextStyle(color: Color(0xffd5eadf))),
+          Text('Your private drive', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700)),
+          Text('Files, photos and videos on your server.', style: TextStyle(color: Color(0xffd5eadf))),
         ])),
       const SizedBox(height: 20),
       if (api == null) ...[
@@ -207,15 +191,6 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
             decoration: InputDecoration(border: const OutlineInputBorder(), labelText: field.$2))),
         const SizedBox(height: 24),
         FilledButton(onPressed: busy ? null : () => run(signIn), child: const Text('Verify and sign in')),
-      ] else ...[
-        if (locked)
-          FilledButton(onPressed: busy ? null : () => run(() async { locked = !await verify(); }),
-            child: const Text('Unlock with biometrics'))
-        else ...[
-          Text('Upload selected images to ${api!.base.origin}. Keep the app open.'),
-          FilledButton(onPressed: busy ? null : () => run(backup), child: const Text('Select and back up photos')),
-        ],
-        TextButton(onPressed: busy ? null : () => run(signOut), child: const Text('Sign out')),
       ],
       if (busy) LinearProgressIndicator(value: locked ? null : progress),
       if (!locked || api == null) Text(message),

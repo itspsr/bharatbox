@@ -42,7 +42,36 @@ class BackupApi {
       if (match == null) throw http.ClientException('Missing session');
       _cookie = match[0]!.split(';').first;
     }
-    return text.isEmpty ? {} : jsonDecode(text) as Map;
+    final value = text.isEmpty ? {} : jsonDecode(text);
+    return value is List ? {'items': value} : value as Map;
+  }
+
+  Future<List<Map>> list(String? parent, {bool photos = false}) async {
+    final query = parent == null ? '' : '?parent=${Uri.encodeQueryComponent(parent)}';
+    final result = await _send('GET', photos ? 'photos' : 'drive/items$query');
+    return (result['items'] as List).cast<Map>();
+  }
+
+  Future<void> folder(String name, String? parent) async {
+    await _send('POST','drive/folders', {'name':name, if(parent != null) 'parent':parent});
+  }
+
+  Future<Uint8List> download(String id, {bool preview = false}) async {
+    if (!RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(id)) throw const FormatException();
+    final path = preview ? 'photos/$id/image' : 'drive/files/$id';
+    final req = http.Request('GET',base.resolve(path))..followRedirects = false;
+    req.headers.addAll({'Cookie':_cookie!, 'Origin':base.origin});
+    const timeout = Duration(seconds:45);
+    final response = await client.send(req).timeout(timeout);
+    final output = BytesBuilder(copy:false);
+    await for (final bytes in response.stream.timeout(timeout)) {
+      if (response.statusCode != 200 || output.length + bytes.length > 33554432) {
+        throw http.ClientException('Download unavailable');
+      }
+      output.add(bytes);
+    }
+    if (output.isEmpty) throw const FormatException();
+    return output.takeBytes();
   }
 
   Future<void> login(String email, String password, String code) async {
@@ -61,9 +90,9 @@ class BackupApi {
   }
 
   Future<void> upload(String name, int size,
-      Stream<Uint8List> Function(int, int) read, void Function(double) progress) async {
+      Stream<Uint8List> Function(int, int) read, void Function(double) progress, {String? parent}) async {
     if (size <= 0) throw const FormatException('Empty file');
-    final created = await _send('POST', 'drive/uploads', {'name': name, 'bytes': size});
+    final created = await _send('POST', 'drive/uploads', {'name': name, 'bytes': size, if(parent != null) 'parent':parent});
     final part = created['partBytes'] as int;
     if (part <= 0 || part > 8 * 1024 * 1024) throw const FormatException('Invalid part size');
     final path = 'drive/uploads/${created["id"]}';

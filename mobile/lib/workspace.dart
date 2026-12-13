@@ -1,0 +1,231 @@
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'backup.dart';
+
+class Workspace extends StatefulWidget {
+  final BackupApi api;
+  final bool demo;
+  final bool Function() locked;
+  final Future<bool> Function() unlock;
+  final VoidCallback exit;
+  const Workspace({super.key, required this.api, required this.locked,
+    required this.unlock, required this.exit, this.demo=false});
+  @override
+  State<Workspace> createState() => _WorkspaceState();
+}
+
+class _WorkspaceState extends State<Workspace> {
+  final path = <Map>[];
+  final search = TextEditingController();
+  final folder = TextEditingController();
+  List<Map> rows = [];
+  bool photos = false, busy = false, creating = false;
+  String message = '';
+  double? progress;
+  String? get parent => path.isEmpty ? null : path.last['id'];
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.locked()) run(refresh);
+  }
+
+  @override
+  void dispose() {
+    search.dispose();
+    folder.dispose();
+    super.dispose();
+  }
+
+  Future<void> refresh() async {
+    final items = await widget.api.list(parent,photos:photos);
+    if (mounted) setState(()=>rows=items);
+  }
+
+  Future<void> run(Future<void> Function() task) async {
+    if (busy) return;
+    setState(() {busy=true; message='';});
+    try {
+      await task();
+    } catch (error) {
+      message = error.toString().contains('(409)') ? 'Name already in use. Choose another name.'
+        : error.toString().contains('(413)') ? 'File exceeds the storage limit.'
+        : 'Could not finish. Refresh to check saved files, then try again.';
+    } finally {
+      if (mounted) setState(() {busy=false; progress=null;});
+    }
+  }
+
+  void navigate(VoidCallback change) {
+    change();
+    search.clear();
+    folder.clear();
+    creating=false;
+    rows=[];
+    run(refresh);
+  }
+
+  Future<void> pick(bool gallery) async {
+    final selected = <XFile>[];
+    if (gallery) {
+      selected.addAll(await ImagePicker().pickMultiImage(requestFullMetadata:false));
+    } else {
+      final result = await FilePicker.platform.pickFiles(allowMultiple:true);
+      if (result==null) return;
+      for (final file in result.files) {
+        if (file.path==null) throw const FormatException();
+        selected.add(XFile(file.path!,name:file.name));
+      }
+    }
+    if (!mounted || selected.isEmpty) return;
+    if (widget.locked() && !await widget.unlock()) return;
+    for (var i=0; i<selected.length; i++) {
+      if (!mounted || widget.locked()) return;
+      final file = selected[i];
+      setState(()=>message='${i+1} of ${selected.length}  ·  ${file.name}');
+      final size = await file.length();
+      if (!mounted || widget.locked()) return;
+      await widget.api.upload(file.name,size,file.openRead,(fraction) {
+        if (mounted) setState(()=>progress=(i+fraction)/selected.length);
+      },parent:photos ? null : parent);
+    }
+    if (!mounted) return;
+    search.clear();
+    message = '${selected.length} saved ${widget.demo ? "in this demo only" : "to Drive"}';
+    await refresh();
+  }
+
+  Future<void> save(Map row) async {
+    if (int.parse(row['bytes'].toString())>33554432) {
+      message='Use web Drive to download files over 32 MiB.';
+      return;
+    }
+    final data=await widget.api.download(row['id']);
+    if (!mounted || widget.locked()) return;
+    final target=await FilePicker.platform.saveFile(fileName:row['name'],bytes:data);
+    if (target!=null) message='Saved to device';
+  }
+
+  Widget tile(Map row) {
+    final directory=row['kind']=='folder';
+    final name=row['name'] as String;
+    final ext=name.split('.').last.toLowerCase();
+    final icon=directory ? Icons.folder_rounded : switch(ext) {
+      'mp4'||'mkv'||'mov'=>Icons.movie_outlined,
+      'png'||'jpg'||'jpeg'||'webp'=>Icons.image_outlined,
+      'pdf'=>Icons.picture_as_pdf_outlined,
+      'mp3'||'wav'=>Icons.audiotrack,
+      'zip'||'rar'=>Icons.folder_zip_outlined,
+      _=>Icons.insert_drive_file_outlined
+    };
+    final size=int.tryParse(row['bytes'].toString())??0;
+    return ListTile(
+      leading:CircleAvatar(child:Icon(icon)),
+      title:Text(name,maxLines:1,overflow:TextOverflow.ellipsis),
+      subtitle:directory ? null : Text(size<1024 ? '$size B' : size<1048576 ?
+        '${(size/1024).toStringAsFixed(1)} KiB' : '${(size/1048576).toStringAsFixed(1)} MiB'),
+      trailing:Icon(directory ? Icons.chevron_right : Icons.download_outlined,
+        semanticLabel:directory ? 'Open folder' : 'Save to device'),
+      onTap:busy ? null : () {
+        if (directory) {navigate(()=>path.add(row));} else {run(()=>save(row));}
+      });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.locked()) {
+      return Scaffold(body:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        const Icon(Icons.lock_outline,size:48),
+        if (busy) const LinearProgressIndicator() else ...[
+          FilledButton(onPressed:()=>run(() async {if (await widget.unlock()) await refresh();}),
+            child:const Text('Unlock with biometrics')),
+          TextButton(onPressed:widget.exit,child:const Text('Sign out')),
+        ]
+      ])));
+    }
+    final items=rows.where((r)=>r['name'].toString().toLowerCase().contains(search.text.toLowerCase())).toList();
+    final nested=!photos && path.isNotEmpty;
+    return Scaffold(
+      appBar:AppBar(
+        leading:nested ? IconButton(onPressed:busy ? null : ()=>navigate(()=>path.removeLast()),
+          icon:const Icon(Icons.arrow_back),tooltip:'Parent folder') :
+          Padding(padding:const EdgeInsets.all(10),child:Image.asset('assets/brand.png')),
+        title:Text(photos ? 'Photos' : nested ? path.last['name'] : 'My Drive',overflow:TextOverflow.ellipsis),
+        actions:[
+          if (!photos) IconButton(onPressed:busy ? null : ()=>setState(()=>creating=!creating),
+            icon:const Icon(Icons.create_new_folder_outlined),tooltip:'New folder'),
+          IconButton(onPressed:busy ? null : ()=>run(refresh),icon:const Icon(Icons.refresh),tooltip:'Refresh'),
+          IconButton(onPressed:busy ? null : widget.exit,icon:const Icon(Icons.logout),tooltip:widget.demo ? 'Exit demo' : 'Sign out'),
+        ]),
+      body:SafeArea(child:Column(children:[
+        Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:6),child:Column(children:[
+          Text(widget.demo ? 'Local demo · 12 MiB per file · 36 MiB total · Clears on exit' :
+            widget.api.base.host,style:Theme.of(context).textTheme.labelMedium),
+          const SizedBox(height:10),
+          TextField(controller:search,onChanged:(_)=>setState((){}),
+            decoration:InputDecoration(filled:true,border:const OutlineInputBorder(
+              borderRadius:BorderRadius.all(Radius.circular(28)),borderSide:BorderSide.none),
+              prefixIcon:const Icon(Icons.search),hintText:photos ? 'Search photos' : 'Search this folder',
+              suffixIcon:search.text.isEmpty ? null : IconButton(icon:const Icon(Icons.clear),
+                onPressed:()=>setState(search.clear)))),
+          if (creating) TextField(controller:folder,autofocus:true,enabled:!busy,
+            decoration:InputDecoration(labelText:'Folder name',suffixIcon:IconButton(
+              tooltip:'Create folder',icon:const Icon(Icons.check),onPressed:()=>run(() async {
+                final name=folder.text.trim();
+                if (name.isEmpty) {message='Enter a name';return;}
+                await widget.api.folder(name,parent);
+                if (!mounted) return;
+                folder.clear();
+                search.clear();
+                creating=false;
+                await refresh();
+              })))),
+          Wrap(spacing:10,alignment:WrapAlignment.center,children:[
+            if (!photos) FilledButton.icon(onPressed:busy ? null : ()=>run(()=>pick(false)),
+              icon:const Icon(Icons.upload_file),label:const Text('Upload files')),
+            OutlinedButton(onPressed:busy ? null : ()=>run(()=>pick(true)),
+              child:Text(widget.demo ? 'Preview a photo' : 'Add photos')),
+          ]),
+          if (busy) LinearProgressIndicator(value:progress),
+          if (message.isNotEmpty) Text(message,maxLines:2,overflow:TextOverflow.ellipsis),
+        ])),
+        Expanded(child:items.isEmpty ? Center(child:Text(busy ? '' : search.text.isNotEmpty ?
+          'No matches' : photos ? 'Add a photo to start your gallery' : 'Upload files or create a folder')) :
+          photos ? GridView.builder(padding:const EdgeInsets.all(8),
+            gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:180,
+              mainAxisSpacing:4,crossAxisSpacing:4),itemCount:items.length,itemBuilder:(_,i){
+                final row=items[i];
+                return _Photo(key:ValueKey(row['id']),api:widget.api,row:row);
+              }) :
+          ListView.builder(itemCount:items.length,itemBuilder:(_,i)=>tile(items[i]))),
+      ])),
+      bottomNavigationBar:NavigationBar(selectedIndex:photos ? 1 : 0,
+        onDestinationSelected:busy ? null : (i)=>navigate(()=>photos=i==1),
+        destinations:const [
+          NavigationDestination(icon:Icon(Icons.folder_outlined),selectedIcon:Icon(Icons.folder),label:'Files'),
+          NavigationDestination(icon:Icon(Icons.photo_library_outlined),selectedIcon:Icon(Icons.photo_library),label:'Photos'),
+        ]));
+  }
+}
+
+class _Photo extends StatefulWidget {
+  final BackupApi api;
+  final Map row;
+  const _Photo({super.key,required this.api,required this.row});
+  @override
+  State<_Photo> createState()=>_PhotoState();
+}
+
+class _PhotoState extends State<_Photo> {
+  late final data=widget.api.download(widget.row['id'],preview:true);
+  @override
+  Widget build(BuildContext context)=>ClipRRect(borderRadius:BorderRadius.circular(12),
+    child:FutureBuilder<Uint8List>(future:data,builder:(_,snapshot){
+      if (snapshot.hasError) return const Icon(Icons.broken_image_outlined);
+      if (!snapshot.hasData) return const Center(child:CircularProgressIndicator());
+      return Image.memory(snapshot.data!,fit:BoxFit.cover,cacheWidth:360,
+        semanticLabel:widget.row['name'],errorBuilder:(_,error,stack)=>const Icon(Icons.broken_image_outlined));
+    }));
+}

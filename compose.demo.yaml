@@ -7,7 +7,7 @@ services:
       AUTH_ENCRYPTION_KEY: ""
   api:
     environment:
-      PUBLIC_ORIGIN: http://localhost:8181
+      PUBLIC_ORIGIN: ${DEMO_ORIGIN:-http://localhost:8181}
       VAPID_SUBJECT: ""
   worker:
     environment:
@@ -15,5 +15,6 @@ services:
   web:
     environment:
       BHARATBOX_LOCAL_DEMO: "1"
+      DEMO_ORIGIN: ${DEMO_ORIGIN:-http://localhost:8181}
     ports: !override
       - "127.0.0.1:8181:8080"

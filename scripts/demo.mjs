@@ -6,7 +6,8 @@ const verifyOnly = process.argv[2] === '--verify';
 const local = process.env.BHARATBOX_LOCAL_DEMO === '1';
 if (!local && !verifyOnly) throw Error('Start the dedicated demo stack first.');
 if (!verifyOnly && !process.stdout.isTTY) throw Error('Use an interactive terminal for demo credentials.');
-const origin = local ? 'http://localhost:8181' : 'http://localhost:8080';
+const origin = local ? (process.env.DEMO_ORIGIN ?? 'http://localhost:8181') : 'http://localhost:8080';
+if (local && origin !== 'http://localhost:8181' && (!origin.startsWith('https://') || new URL(origin).origin !== origin)) throw Error('Use a bare HTTPS demo origin without a trailing slash.');
 let cookie;
 async function call(path, method, body, expected) {
   const headers = { Origin: origin, Connection: 'close' };

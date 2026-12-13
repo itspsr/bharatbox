@@ -19,6 +19,10 @@ class DemoClient extends http.BaseClient {
   int _part = 1;
   final _data = BytesBuilder();
   Uint8List? photo;
+  final rows = <Map<String,dynamic>>[];
+  final files = <String,Uint8List>{};
+  Map pending = {};
+
 
   int get step => DateTime.now().millisecondsSinceEpoch ~/ 30000;
   String codeFor(int counter) {
@@ -33,13 +37,16 @@ class DemoClient extends http.BaseClient {
     _closed = true;
     _session = null;
     photo = null;
+    files.clear();
+    rows.clear();
+    pending = {};
     _data.clear();
     super.close();
   }
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    http.StreamedResponse reply(int status, [Map<String, Object> data = const {}, String? cookie]) =>
+    http.StreamedResponse reply(int status, [Object data = const {}, String? cookie]) =>
         http.StreamedResponse(Stream.value(utf8.encode(jsonEncode(data))), status,
           headers: {if (cookie != null) 'set-cookie': cookie});
     if (_closed || request.url.origin != origin) return reply(403);
@@ -60,9 +67,29 @@ class DemoClient extends http.BaseClient {
       close();
       return reply(200);
     }
-    if (route == 'POST /api/drive/uploads') {
+    if (route == 'GET /api/drive/items') {
+      return reply(200, rows.where((r)=>r['parent_id']==request.url.queryParameters['parent']).toList());
+    }
+    if (route == 'GET /api/photos') {
+      return reply(200,rows.reversed.where((r)=>r['kind']=='file' &&
+        RegExp(r'\.(jpe?g|png|webp|gif)$',caseSensitive:false).hasMatch(r['name'])).toList());
+    }
+    final match = RegExp(r'^GET /api/(?:drive/files/(\d+)|photos/(\d+)/image)$').firstMatch(route);
+    if (match != null) {
+      final data = files[match[1] ?? match[2]];
+      return data == null ? reply(404) : http.StreamedResponse(Stream.value(data),200);
+    }
+    if (route == 'POST /api/drive/uploads' || route == 'POST /api/drive/folders') {
+      pending = jsonDecode(utf8.decode(bytes));
+      _size = 0;
+      if (rows.any((r)=>r['parent_id']==pending['parent'] && r['name'].toLowerCase()==pending['name'].toLowerCase())) return reply(409);
+      if (route.endsWith('folders')) {
+        rows.add({'id':rows.length.toString(),'parent_id':pending['parent'],'kind':'folder','name':pending['name']});
+        return reply(201,rows.last);
+      }
+
       final size = jsonDecode(utf8.decode(bytes))['bytes'] as int;
-      if (size <= 0 || size > limit) return reply(413);
+      if (size <= 0 || size > limit || files.values.fold<int>(size,(n,f)=>n+f.length)>3*limit) return reply(413);
       _data.clear();
       _size = size;
       _part = 1;
@@ -76,6 +103,9 @@ class DemoClient extends http.BaseClient {
     }
     if (route == 'POST /api/drive/uploads/preview/complete' && _size > 0 && _data.length == _size) {
       photo = _data.takeBytes();
+      final id = rows.length.toString();
+      files[id] = photo!;
+      rows.add({'id':id,'name':pending['name'],'kind':'file','bytes':_size,'parent_id':pending['parent']});
       _size = 0;
       return reply(200);
     }
