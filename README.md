@@ -9,20 +9,25 @@
 [![AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0-145749)](LICENSE)
 [![Docker Compose](https://img.shields.io/badge/setup-Docker%20Compose-1769ac)](#local-setup)
 
-**[Website](https://itspsr.github.io/bharatbox/) · [Quick start](#local-setup) · [Features](#features) · [Architecture](#architecture) · [Mobile](mobile/README.md) · [Backups](docs/backup.md) · [Project status](STATUS.md)**
+**[Website](https://itspsr.github.io/bharatbox/) · [Install](#local-setup) · [Documentation](https://itspsr.github.io/bharatbox/docs.html) · [Android & iOS](https://itspsr.github.io/bharatbox/download.html) · [FAQ](https://itspsr.github.io/bharatbox/faq.html) · [Roadmap](https://itspsr.github.io/bharatbox/roadmap.html)**
 
 </div>
 
 ## About
 
-<img src="docs/box.gif" width="132" align="right" alt="Animated BharatBox logo">
-
-BharatBox is an **open-source, self-hosted personal cloud**. Store files, organize photo albums, edit notes offline, schedule reminders and work on spreadsheets from one browser workspace. You decide where the files live and who can open a shared link.
-
-Looking for a self-hosted alternative to Google Drive, Google Photos, Keep or Sheets? Start with the [feature overview](#features) and try the local setup with a few sample files.
+BharatBox is an open-source personal cloud for your own server. Share a folder’s files, organize a family album or maintain a budget in a spreadsheet. The web workspace brings six tools together with one account.
 
 > [!IMPORTANT]
-> **Development preview.** Docker Compose listens on localhost by default. Keep an independent backup and [test recovery](docs/backup.md) before importing important data. Vault encryption applies only to files you encrypt in Vault.
+> **Development preview.** Start with sample files, keep independent backups and [test recovery](docs/backup.md). Review [verified features and limitations](STATUS.md) before migrating data.
+
+## Web and mobile web
+
+<table>
+<tr><th>Desktop · Light</th><th>Mobile browser · Dark</th></tr>
+<tr><td width="76%"><img src="docs/sign-in.jpg" alt="BharatBox desktop sign-in with the layered green box illustration"></td><td width="24%"><img src="docs/mobile-sign-in.jpg" alt="BharatBox sign-in in a mobile browser using dark mode"></td></tr>
+</table>
+
+[Quick start](#local-setup) · [Workspace guide](#workspace-guide) · [Architecture](#architecture) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Support](#donations)
 
 ## Features
 
@@ -35,7 +40,12 @@ Looking for a self-hosted alternative to Google Drive, Google Photos, Keep or Sh
 | **Sheets** | Use formulas, multiple worksheets, bar charts and CSV or XLSX import and export. | Keep originals of complex Excel workbooks. |
 | **Vault** | Encrypt files in your browser and unlock them with a passphrase or recovery key. | Up to 32 MiB per file. Store the recovery key separately. |
 
-![BharatBox Drive running in Chromium](docs/drive-preview.png)
+<details>
+<summary>Earlier Drive interface · Chromium screenshot</summary>
+
+![Drive before the navigation redesign](docs/drive-preview.png)
+
+</details>
 
 ## Local setup
 
@@ -165,6 +175,8 @@ With Compose running, run `node --test tests/*.integration.mjs`. Install Python 
 [Local setup](#local-setup) · [Explore more projects by Pratik Kumar](https://itspsr.github.io/projects.html#start-here)
 
 ## Donations
+
+<img src="docs/box.gif" width="90" align="right" alt="Animated BharatBox logo">
 
 If BharatBox helps you, you can support development with an optional Bitcoin donation.
 
