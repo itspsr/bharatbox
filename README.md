@@ -47,6 +47,14 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 
 </details>
 
+## Quick start
+
+<img src="docs/box.gif" alt="BharatBox layered logo" width="100" align="right">
+
+- **Explore on Android** · [Get Beta 6](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
+- **Host on your computer** · Start Docker with Compose v2, [download the ZIP](https://github.com/itspsr/bharatbox/archive/refs/heads/main.zip) and extract it to a permanent folder. In the folder containing `compose.yaml`, run `docker compose up -d --build --wait`. Open [localhost:8080](http://localhost:8080). For easier updates, use the [Git installation](#local-setup).
+- **Connect your phone** · Follow the [private HTTPS guide](https://itspsr.github.io/bharatbox/server.html). Scan the server QR or enter the hostname. Tap **Where do I get a server?** for in-app help.
+
 ## Try Android without a server
 
 [Download the Android test app](https://itspsr.github.io/bharatbox/android.html). Tap **Try demo → Use current code → Verify demo sign-in**. The app fills in `demo@bharatbox.test` and a new password. The six-digit practice code rotates every 30 seconds. Both factors appear on the same screen for demonstration only. Try folders, multi-file uploads, search and the photo grid with sample files up to 12 MiB each and 36 MiB total. Exit to clear the in-memory session. Downloads saved to your device remain. No remote account or backup is created.

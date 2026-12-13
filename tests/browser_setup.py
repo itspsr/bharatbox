@@ -1,0 +1,37 @@
+"""Check the static install pages inside the existing Playwright container."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def check_pages(page, base, width):
+    page.set_viewport_size({"width": width, "height": 850})
+    for name in ["index", "android", "server", "demo", "download"]:
+        page.goto(f"{base}/{name}.html")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, width)
+        if name in ("android", "server"):
+            for mode, ext in [("reduce", "png"), ("no-preference", "gif")]:
+                page.emulate_media(reduced_motion=mode)
+                page.wait_for_function("""ext => {
+                    const image = document.querySelector('.start-brand img');
+                    return image.currentSrc.endsWith(ext) && image.naturalWidth > 0;
+                }""", arg=ext)
+        if name == "server":
+            button = page.locator('[data-copy="zip-start"]')
+            button.click()
+            expect(button).to_contain_text("Copied")
+            assert page.evaluate("navigator.clipboard.readText()") == "docker compose up -d --build --wait"
+    print(f"Setup pages passed at {width}px")
+
+
+with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="/docs")) as server:
+    Thread(target=server.serve_forever, daemon=True).start()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        tab = browser.new_page(permissions=["clipboard-read", "clipboard-write"])
+        for viewport in (360, 768, 1440):
+            check_pages(tab, f"http://127.0.0.1:{server.server_port}", viewport)
+        browser.close()
+    server.shutdown()

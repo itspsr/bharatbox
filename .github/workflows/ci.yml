@@ -41,9 +41,11 @@ jobs:
           docker run --rm --init --ipc=host --network=host \
             --env PLAYWRIGHT_VERSION \
             --mount "type=bind,source=$PWD/tests,target=/tests,readonly" \
+            --mount "type=bind,source=$PWD/docs,target=/docs,readonly" \
             "mcr.microsoft.com/playwright/python:v${PLAYWRIGHT_VERSION}-noble" \
             sh -ec 'python -m pip install --disable-pip-version-check "playwright==$PLAYWRIGHT_VERSION"
-            exec python /tests/browser.py'
+            python /tests/browser.py
+            exec python /tests/browser_setup.py'
       - run: node --test tests/restore.mjs
       - if: failure()
         run: docker compose logs
