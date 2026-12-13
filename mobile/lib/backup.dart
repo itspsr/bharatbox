@@ -127,14 +127,25 @@ class BackupApi {
     final part = created['partBytes'] as int;
     if (part <= 0 || part > 8 * 1024 * 1024) throw const FormatException('Invalid part size');
     final path = 'drive/uploads/${created["id"]}';
-    for (var start = 0; start < size; start += part) {
+    Future<Uint8List> prepare(int start) async {
       final end = min(size, start + part);
       final chunk = BytesBuilder(copy: false);
       await for (final bytes in read(start, end)) {
         chunk.add(bytes);
       }
       if (chunk.length != end - start) throw const FormatException('File changed');
-      await _send('PUT', '$path/parts/${start ~/ part + 1}', chunk.takeBytes());
+      return chunk.takeBytes();
+    }
+
+    // Read at most one part ahead while the current PUT is in flight.
+    var current=await prepare(0);
+    for (var start=0; start<size; start+=part) {
+      final end=min(size,start+part);
+      final results=await Future.wait<Object>([
+        _send('PUT', '$path/parts/${start ~/ part + 1}',current),
+        if (end<size) prepare(end),
+      ]);
+      if (end<size) current=results.last as Uint8List;
       progress(end / size);
     }
     await _send('POST', '$path/complete');
