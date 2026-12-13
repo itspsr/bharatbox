@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install the server | BharatBox</title>
+<meta name="description" content="Use Git and Docker Compose v2 on your computer.">
+<meta name="keywords" content="BharatBox, self-hosted personal cloud, Google Drive alternative, photo backup, offline notes, file sharing, spreadsheets, Docker Compose, encrypted vault">
+<link rel="canonical" href="https://itspsr.github.io/bharatbox/server.html">
+<link rel="icon" href="icon.svg"><meta name="theme-color" content="#0b392f">
+<meta property="og:type" content="website"><meta property="og:url" content="https://itspsr.github.io/bharatbox/server.html">
+<meta property="og:title" content="Install the server | BharatBox">
+<meta property="og:description" content="Use Git and Docker Compose v2 on your computer.">
+<meta property="og:image" content="https://itspsr.github.io/bharatbox/social.png">
+<meta property="og:image:alt" content="BharatBox personal cloud with a mint green open box">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"BharatBox","url":"https://itspsr.github.io/bharatbox/server.html","codeRepository":"https://github.com/itspsr/bharatbox","license":"https://www.gnu.org/licenses/agpl-3.0.html","programmingLanguage":["TypeScript","Dart","Python"],"description":"Open-source personal cloud storage and productivity tools for self-hosting."}
+</script>
+<link rel="stylesheet" href="site.css"></head>
+<body>
+<header><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">BharatBox</a><a href="./#features">Features</a><a href="docs.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="faq.html">FAQ</a><a href="https://github.com/itspsr/bharatbox">GitHub ↗</a><a class="btn" href="download.html">Download ↓</a></nav></header><main><section class="sub"><a href="./">← BharatBox</a><h1>Install the server</h1><p>Use Git and Docker Compose v2 on your computer.</p><div class="terminal"><pre id="commands">git clone https://github.com/itspsr/bharatbox.git
+cd bharatbox
+docker compose up</pre><button data-copy="commands">Copy commands</button><small>Start with sample files. Test <a href="https://github.com/itspsr/bharatbox/blob/main/docs/backup.md">backup and recovery</a> before importing important data.</small></div><h3>Check your installation</h3><p>Open <code>http://localhost:8080</code>. Register a test account, upload a small photo and confirm you can download it after signing back in. Keep the named volumes with your backups.</p><a href="docs.html">Read the operator guide →</a></section></main><footer><div><b>Download</b><a href="server.html">Server</a><a href="android.html">Android</a><a href="ios.html">iOS</a></div><div><b>Resources</b><a href="docs.html">Documentation</a><a href="api.html">API</a><a href="data.html">Data</a><a href="faq.html">FAQ</a></div><div><b>Project</b><a href="about.html">About</a><a href="roadmap.html">Roadmap</a><a href="./#support">Donate</a><a href="https://github.com/itspsr/bharatbox">GitHub</a></div><div><b>BharatBox</b><a href="privacy.html">Privacy</a><a href="https://github.com/itspsr/bharatbox/security">Security</a><a href="https://github.com/itspsr/bharatbox/blob/main/LICENSE">License</a><a href="https://github.com/itspsr/bharatbox/blob/main/CONTRIBUTING.md">Contribute</a></div></footer>
+<script>
+for(const button of document.querySelectorAll('[data-copy]')){
+ const label=button.textContent
+ button.onclick=async()=>{
+ const el=document.getElementById(button.dataset.copy)
+ try{await navigator.clipboard.writeText(el.textContent);button.textContent='Copied ✓'}
+ catch{const range=document.createRange();range.selectNodeContents(el);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);button.textContent='Selected for manual copy'}
+ setTimeout(()=>button.textContent=label,2500)
+ }
+}
+</script></body></html>
