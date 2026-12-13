@@ -1,5 +1,6 @@
 'use client';
 
+import { ConnectPhone } from './connect-phone';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { request, type Account } from './api';
 import { QuotaSettings } from './quota-settings';
@@ -112,6 +113,7 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
   return (
     <section className="panel rounded-2xl p-5 md:p-8" aria-labelledby="security-heading">
       <h2 id="security-heading" className="mb-5 text-2xl font-semibold">Security settings</h2>
+      <ConnectPhone />
       {error && <p role="alert" className="mb-4">{error}</p>}
       <section className="mb-8" aria-labelledby="totp-heading">
         <h3 id="totp-heading" className="mb-3 text-lg font-semibold">Two-factor authentication</h3>
