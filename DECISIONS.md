@@ -37,3 +37,5 @@ Notes use structured paragraph and checklist blocks. IndexedDB stores account-sc
 The reminder worker stores inbox occurrences before attempting optional browser delivery. Daily and weekly reminders advance at fixed 24-hour and 168-hour intervals. The worker records the earliest missed occurrence after downtime and advances to the next future slot.
 
 Sheets uses the Apache-2.0 Univer core preset with a separate browser bundle. ExcelJS handles basic XLSX interchange, Papa Parse handles CSV, and Chart.js renders temporary bar charts. No commercial Univer plugin or remote conversion service is required.
+
+- Mobile pairing shares only a versioned HTTPS origin. Users confirm the address and authenticate separately. The server stays on the computer. Tailscale Serve is an optional private HTTPS proxy.

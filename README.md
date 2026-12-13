@@ -49,15 +49,33 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 
 ## Local setup
 
-Install Git and Docker with Compose v2. From a terminal, run
+**Laptop or desktop = server. Phone = client.** Keep the computer awake and connected while using the app. Android and iOS do not run this Docker stack directly. A phone can manage an existing server through an SSH client or use the web workspace in a browser.
+
+- **Windows** — Install Git for Windows and Docker Desktop with the WSL 2 backend. Start Docker Desktop and use PowerShell.
+- **macOS** — Install Git and Docker Desktop. Start Docker and open Terminal.
+- **Linux** — Install Git, Docker Engine and the Compose plugin. Start Docker and check `docker compose version`.
+
+[Docker installation](https://docs.docker.com/get-started/get-docker/) · [Git downloads](https://git-scm.com/downloads) · [Phone setup](https://itspsr.github.io/bharatbox/server.html)
+
+From your terminal, run
 
 ```sh
 git clone https://github.com/itspsr/bharatbox.git
 cd bharatbox
-docker compose up
+docker compose up -d --build --wait
 ```
 
-Open [localhost:8080](http://localhost:8080) and create an account. For a background start with health checks, use `./setup.sh` instead of the last command. Compose generates credentials in named volumes. Include those volumes in your backups.
+Open [localhost:8080](http://localhost:8080) and create an account. Use `docker compose ps` to check health. Stop with `docker compose stop` and restart with `docker compose start` from the same directory. Compose generates credentials in named volumes. Include those volumes in your backups.
+
+### Connect a phone to your computer
+
+1. Install [Tailscale](https://tailscale.com/download) on both devices and join the same private network. Use a trusted network with access limited to your devices. Skip this step if you already have a trusted HTTPS reverse proxy.
+2. On the server run `tailscale serve --bg http://127.0.0.1:8080`. Follow the HTTPS setup prompt if shown. Run `tailscale serve status` to find your HTTPS URL. See [Serve instructions](https://tailscale.com/docs/reference/tailscale-cli/serve). Keep port 8080 on loopback.
+3. In the repository root, create or edit the local `.env` file. Set `PUBLIC_ORIGIN` to the actual HTTPS URL without a trailing slash, for example `PUBLIC_ORIGIN=https://laptop.example.ts.net`. Preserve other settings. Run `docker compose up -d --build --wait` again. Use the HTTPS address on both devices from now on.
+4. On the computer sign in and open **Security settings → Connect Android phone**. On the phone install the [Android test APK](https://itspsr.github.io/bharatbox/android.html), enroll biometrics and choose **Scan server QR**. Allow camera access, compare the addresses and tap **Use server**. Sign in with your account. The QR carries only the server origin. Manual entry also works.
+5. Select a sample photo, keep the app open and verify it in Files. On iPhone, open the same HTTPS URL in Safari. No iOS store build is available.
+
+If the phone cannot connect, open the HTTPS address on the phone first. Check the laptop is awake, Docker is running and both devices are online. The project website and phone localhost are not your server.
 
 ### First test
 

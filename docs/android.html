@@ -17,10 +17,13 @@
 </script>
 <link rel="stylesheet" href="site.css"></head>
 <body>
-<header><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">BharatBox</a><a href="./#features">Features</a><a href="docs.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="faq.html">FAQ</a><a href="https://github.com/itspsr/bharatbox">GitHub ↗</a><a class="btn" href="download.html">Download ↓</a></nav></header><main><section class="sub"><a href="./">← BharatBox</a><h1>Android setup</h1><p>Foreground photo backup • Development build</p><p><a class="btn" style="display:inline-block" href="https://github.com/itspsr/bharatbox/releases/download/android-v0.1.0-beta.1/BharatBox-android-beta.1.apk">Download Android APK ↓</a></p>
-<a href="https://github.com/itspsr/bharatbox/releases/tag/android-v0.1.0-beta.1">Beta 1 release notes and SHA-256 checksum</a>
+<header><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">BharatBox</a><a href="./#features">Features</a><a href="docs.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="faq.html">FAQ</a><a href="https://github.com/itspsr/bharatbox">GitHub ↗</a><a class="btn" href="download.html">Download ↓</a></nav></header><main><section class="sub"><a href="./">← BharatBox</a><h1>Android setup</h1><p>Foreground photo backup • Development build</p><p><a class="btn" style="display:inline-block" href="https://github.com/itspsr/bharatbox/releases/download/android-v0.1.0-beta.2/BharatBox-android-beta.2.apk">Download Android APK ↓</a></p>
+<a href="https://github.com/itspsr/bharatbox/releases/tag/android-v0.1.0-beta.2">Beta 2 release notes and SHA-256 checksum</a>
 <p>This debug-signed beta is for testing with sample photos and a test account. Physical phone testing is pending. A later version may require reinstalling.</p>
 <h3>Install on Android</h3><p>Open the downloaded APK on your phone. Verify the source before installing. Use your own HTTPS BharatBox server address. The public project website cannot accept sign-ins. Keep the app open during backup.</p>
+<h3>Connect by QR code</h3>
+<p>Follow the <a href="server.html">laptop and PC setup guide</a>. On your computer open BharatBox over HTTPS, sign in and choose <b>Security settings → Connect Android phone</b>. In Beta 2, tap <b>Scan server QR</b> and allow camera access. Compare the address with your computer, then tap <b>Use server</b>. Enter your credentials and verify with biometrics.</p>
+<p>Scanning selects the server only. It does not log you in. If the camera is unavailable, type the same HTTPS address. Beta 1 users may need to uninstall the previous test app because test signing keys change. Verify your backups and sign out before uninstalling.</p>
 <h3>Build from source instead</h3><p>Install Flutter 3.50.3, Python 3 and Java 17 with the Android SDK. From a fresh clone of BharatBox, run</p><div class="terminal"><pre id="commands">cd mobile
 python3 prepare.py
 flutter pub get

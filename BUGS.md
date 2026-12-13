@@ -34,3 +34,5 @@
 - Flutter analysis in run 48992150793 reported two deprecated Material imports. Migrated the app and test to material_ui using the pinned SDK template. Analysis, tests and Android debug build passed in run 48992564114.
 
 - The reminder occurrence API delivered a due item while Chromium still showed an empty inbox on run 48991961542. Refresh now listens for visibility changes and polls briefly around due times. Chromium passed in run 48992564088.
+
+- Beta 2 sign-in layout initially failed the small-screen widget test. A scrollable column keeps the full form mounted. The corrected build passed all five Flutter tests.
