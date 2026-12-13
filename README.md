@@ -170,6 +170,6 @@ If BharatBox helps you, you can support development with an optional Bitcoin don
 
 `bc1qgragphxhay3882rktetftvtkwejewskmaxtj64`
 
-<img src="docs/bitcoin.png" alt="Bitcoin donation QR code" width="158">
+<img src="docs/bitcoin-qr.jpg" alt="Bitcoin donation QR code" width="224">
 
 [Copy the Bitcoin address on the website](https://itspsr.github.io/bharatbox/#support)
