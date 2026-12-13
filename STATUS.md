@@ -1,5 +1,15 @@
 # Project status
 
+## Verification review · 13 December 2026
+
+[Main CI at 93f6006](https://github.com/itspsr/bharatbox/actions/runs/49073344858) passed lint, build, 16 unit tests, 15 API tests, restart persistence, Chromium and encrypted restore. Local recheck passed four photo and vault tests and one Python similarity grouping test.
+
+| Phase | Verified working | Remaining checks or work |
+| --- | --- | --- |
+| P5 | Private photo indexing, duplicate detection, album previews and revocation. [Android CI](https://github.com/itspsr/bharatbox/actions/runs/48993295973) passed analysis, three tests and debug APK build. Mobile source and workflow are unchanged since that run. | Test foreground backup and biometric unlock on a phone, implement automatic background backup and verify iOS. |
+| P6 | Vault encryption, passphrase and recovery key round trips, account activity isolation and similarity grouping logic. | Test the browser vault flow and real CLIP, YuNet and SFace inference. Verify HTTPS and storage encryption on the deployment host. |
+| P7 | Compose startup and encrypted restore on a fresh stack with TOTP login and byte-for-byte file comparison. [Project website](https://itspsr.github.io/bharatbox/) published. | Stable v0.1.0 tag and release outstanding. The public site presents the project. The application runs on the operator’s server. |
+
 ## Done
 
 - Published the initial source checkpoint on GitHub.
@@ -30,7 +40,7 @@ Test push delivery and Flutter biometric unlock on a physical Android device aga
 | P4 | Sheets | Working for tested workbook storage, CSV, chart and XLSX round trip. Complex Excel fidelity unverified |
 | P5 | Photos and mobile | Partial. Photo API tested, Android debug build passed. Foreground backup only. No device or iOS verification |
 | P6 | AI and security | Partial. Vault unit tests and account activity API tested. Local analysis CLI requires separate models. Storage encryption outside Vault is operator managed |
-| P7 | Release | Partial. Compose recovery tested. No stable release or hosted deployment |
+| P7 | Release | Partial. Compose recovery tested. Project website published. Stable release pending |
 
 ## Verification
 
