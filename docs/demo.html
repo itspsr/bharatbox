@@ -19,7 +19,7 @@
 <body>
 <header><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">BharatBox</a><a href="./#features">Features</a><a href="docs.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="faq.html">FAQ</a><a href="https://github.com/itspsr/bharatbox">GitHub ↗</a><a class="btn" href="download.html">Download ↓</a></nav></header><main><section class="sub"><a href="./">← BharatBox</a><h1>Try BharatBox locally</h1>
 <p>Try real two-step sign-in in your computer’s browser. This demo runs on your own computer. No public account or cloud subscription is required.</p>
-<h3>1. Start a separate server</h3>
+<h3>Just want to try Android?</h3><p><a href="android.html">Download Android Beta 3</a> and choose <b>Try demo</b>. Credentials and a practice code appear on your phone. No laptop is needed for the local preview.</p><h3>1. Start a separate server</h3>
 <p>Install <a href="server.html">Git and Docker</a> with Compose 2.24.4 or newer. Open Terminal or PowerShell. Use a fresh folder and reserve the project name bharatbox-demo for testing.</p>
 <div class="terminal"><pre id="commands">git clone https://github.com/itspsr/bharatbox.git bharatbox-demo
 cd bharatbox-demo
@@ -28,7 +28,7 @@ docker compose -p bharatbox-demo -f compose.yaml -f compose.demo.yaml exec web n
 <h3>2. Sign in with your temporary codes</h3>
 <p>After the build, allow up to a minute for verification. Open <b>http://localhost:8181</b> in a private browser window on this computer.</p>
 <div class="grid"><article><b>EMAIL</b><h3>Demo account</h3><p>Copy the unique email from your terminal.</p></article><article><b>PASSWORD</b><h3>Sign in</h3><p>Paste the generated password and choose Sign in.</p></article><article><b>TWO-FACTOR</b><h3>Verify</h3><p>Enter the current six-digit code and sign in again. Use a new code after 30 seconds.</p></article></div>
-<p>Try uploading a sample file or creating a note. Both factors appear in the same terminal for this demonstration. Use test data only. For Android, follow the <a href="server.html">private HTTPS and QR guide</a> instead.</p>
+<p>Try uploading a sample file or creating a note. Both factors appear in the same terminal for this demonstration. Use test data only. For real Android backups, follow the <a href="server.html">private HTTPS and QR guide</a> instead.</p>
 <h3>3. End the demo</h3>
 <p>Sign out in the browser. Press Ctrl+C in the terminal, then run the command below. The code display stops automatically after 15 minutes. Accounts, sessions and files do not expire when the display ends.</p>
 <div class="terminal"><pre>docker compose -p bharatbox-demo -f compose.yaml -f compose.demo.yaml stop</pre></div>

@@ -55,3 +55,7 @@ Test push delivery and Flutter biometric unlock on a physical Android device aga
 ## Local demo
 
 [CI run 49112109587](https://github.com/itspsr/bharatbox/actions/runs/49112109587) started an isolated Compose demo on loopback port 8181 and tested the 2FA challenge, authenticated login, logout and code replay rejection. No public demo backend is deployed.
+
+## Android beta 3
+
+[Seven Flutter tests passed](https://github.com/itspsr/bharatbox/actions/runs/49136474989), including demo login, rejection of missing and reused codes, chunk handling and clearing the preview on exit. The downloaded APK checksum matched. This in-process demo does not verify remote backup or physical device behavior.

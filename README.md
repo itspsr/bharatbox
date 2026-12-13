@@ -47,6 +47,10 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 
 </details>
 
+## Try Android without a server
+
+[Download the Android test app](https://itspsr.github.io/bharatbox/android.html). Tap **Try demo → Use current code → Verify demo sign-in**. The app fills in `demo@bharatbox.test` and a new password. The six-digit practice code rotates every 30 seconds. Both factors appear on the same screen for demonstration only. Preview one sample photo up to 12 MiB in memory, then exit to clear the session. No remote account or backup is created.
+
 ## Try the local demo
 
 [Demo walkthrough](https://itspsr.github.io/bharatbox/demo.html) · Requires Git and Docker Compose 2.24.4 or newer. Use a fresh directory and reserve the project name `bharatbox-demo` for testing only.
