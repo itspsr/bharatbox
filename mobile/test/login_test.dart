@@ -48,6 +48,10 @@ void main() {
       await submit('test input','Verify and sign in');
       if (mfa) {
         expect(find.text('My Drive'),findsNothing);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pump();
+        expect(find.text('Two-step verification'),findsOneWidget);
         await submit('123456','Verify code');
       }
       expect(paths,contains("/api/account"));

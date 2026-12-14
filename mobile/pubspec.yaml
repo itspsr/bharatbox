@@ -1,7 +1,7 @@
 name: bharatbox
 description: Foreground photo backup to your BharatBox server
 publish_to: none
-version: 0.1.0+6
+version: 0.1.0+7
 environment:
   sdk: '>=3.6.0 <4.0.0'
 dependencies:

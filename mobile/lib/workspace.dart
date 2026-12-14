@@ -112,6 +112,11 @@ class _WorkspaceState extends State<Workspace> {
     }
     if (!mounted) return;
     search.clear();
+    if (gallery && widget.demo) {
+      photos=true;
+      creating=false;
+      rows=[];
+    }
     message = '${selected.length} saved ${widget.demo ? "in this demo only" : "to Drive"}';
     await refresh();
   }
@@ -206,10 +211,11 @@ class _WorkspaceState extends State<Workspace> {
             NavigationRailDestination(icon:Icon(Icons.folder_outlined),label:Text('Files')),
             NavigationRailDestination(icon:Icon(Icons.photo_library_outlined),label:Text('Photos')),
           ]),
-        Expanded(child:Column(children:[
-        Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:6),child:Column(children:[
+        Expanded(child:LayoutBuilder(builder:(context,bounds)=>Column(children:[
+        ConstrainedBox(constraints:BoxConstraints(maxHeight:bounds.maxHeight*0.78),
+          child:SingleChildScrollView(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:6),child:Column(children:[
           Text(widget.demo ? 'Local demo · 12 MiB per file · 36 MiB total · Clears on exit' :
-            widget.api.base.host,style:Theme.of(context).textTheme.labelMedium),
+            'Personal server · ${widget.api.base.origin}',maxLines:2,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.labelMedium),
           if (quota!=null) ...[
             Text('${space(used)} of ${space(quota!)} used',style:Theme.of(context).textTheme.labelMedium),
             LinearProgressIndicator(value:quota==0 ? 1 : (used/quota!).clamp(0.0,1.0)),
@@ -233,6 +239,9 @@ class _WorkspaceState extends State<Workspace> {
                 creating=false;
                 await refresh();
               })))),
+          Text(widget.demo ? 'Temporary storage only' : photos || path.isEmpty ? 'Uploads go to Drive root' :
+            'Uploads go to ${path.last["name"]}',maxLines:1,overflow:TextOverflow.ellipsis,
+            style:Theme.of(context).textTheme.labelMedium),
           Wrap(spacing:10,alignment:WrapAlignment.center,children:[
             if (!photos) FilledButton.icon(onPressed:busy ? null : ()=>run(()=>pick(false)),
               icon:const Icon(Icons.upload_file),label:const Text('Upload files')),
@@ -241,7 +250,7 @@ class _WorkspaceState extends State<Workspace> {
           ]),
           if (busy) LinearProgressIndicator(value:progress),
           if (message.isNotEmpty) Text(message,maxLines:2,overflow:TextOverflow.ellipsis),
-        ])),
+        ])))),
         Expanded(child:items.isEmpty ? Center(child:Text(busy ? '' : search.text.isNotEmpty ?
           'No matches' : photos ? 'Add a photo to start your gallery' : 'Upload files or create a folder')) :
           photos ? GridView.builder(padding:const EdgeInsets.all(8),
@@ -251,7 +260,7 @@ class _WorkspaceState extends State<Workspace> {
                 return _Photo(key:ValueKey(row['id']),api:widget.api,row:row);
               }) :
           ListView.builder(itemCount:items.length,itemBuilder:(_,i)=>tile(items[i]))),
-      ])),
+      ]))),
       ])),
       bottomNavigationBar:rail ? null : NavigationBar(selectedIndex:photos ? 1 : 0,
         onDestinationSelected:busy ? null : (i)=>navigate(()=>photos=i==1),

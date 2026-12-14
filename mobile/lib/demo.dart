@@ -43,6 +43,8 @@ class _DemoState extends State<DemoScreen> {
     setState(() => busy = true);
     try {
       await api.login(email.text, password.text, code.text.trim());
+      if (!mounted) return;
+      timer.cancel();
       signedIn = true;
       status = 'Demo sign-in verified.';
     } catch (_) {
@@ -52,16 +54,36 @@ class _DemoState extends State<DemoScreen> {
     }
   }
 
+  bool confirming=false;
+  Future<void> leave() async {
+    if (confirming) return;
+    confirming=true;
+    final exit=await showDialog<bool>(context:context,builder:(dialog)=>AlertDialog(
+      title:const Text('Exit demo?'),
+      content:const Text('Temporary files and folders will clear. Originals and saved downloads stay on your phone. Nothing transfers to a personal server.'),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(dialog,false),child:const Text('Stay')),
+        FilledButton(onPressed:()=>Navigator.pop(dialog,true),child:const Text('Exit demo')),
+      ],
+    ));
+    confirming=false;
+    if (mounted && exit==true) Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (signedIn) return Workspace(api:api,demo:true,locked:()=>false,unlock:() async=>true,exit:()=>Navigator.pop(context));
+    if (signedIn) return PopScope<void>(
+      canPop:false,
+      onPopInvokedWithResult:(didPop,result){if (!didPop) leave();},
+      child:Workspace(api:api,demo:true,locked:()=>false,unlock:() async=>true,exit:leave));
+
     final otp = client.codeFor(client.step);
     return Scaffold(
       appBar: AppBar(title: const Text('On-device demo')),
       body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(22),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Text('Private practice session', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-          const Text('No server connection. Use sample files only. Leaving the demo clears the session.'),
+          const Text('Starts empty. Use sample files only. No backup or sync. Exit clears demo files and keeps your originals and saved downloads.'),
           const SizedBox(height: 16),
           if (!signedIn) ...[
             const Text('Demo credentials are filled in. Never enter your real password here.'),

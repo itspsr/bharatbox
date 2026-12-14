@@ -45,6 +45,13 @@ void main() {
     await tester.tap(find.text('Verify demo sign-in'));
     await tester.pumpAndSettle();
     expect(find.text('Preview a photo'), findsOneWidget);
+    expect(find.text('Temporary storage only'),findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Exit demo?'),findsOneWidget);
+    await tester.tap(find.text('Stay'));
+    await tester.pumpAndSettle();
+    expect(find.text('Temporary storage only'),findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

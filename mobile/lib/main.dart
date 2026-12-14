@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'brand.dart';
 import 'demo.dart';
 import 'connect.dart';
@@ -53,8 +54,21 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
   bool locked = false;
   bool busy = false;
   int step=0;
+  Timer? factorTimeout;
+  DateTime? factorDeadline;
+
+  void expireFactor() {
+    if (!mounted || step!=3) return;
+    setState(() {
+      reset(2);
+      message='Sign-in timed out. Enter your password again.';
+    });
+  }
+
   String origin='';
   void reset(int target) {
+    factorTimeout?.cancel();
+    factorDeadline=null;
     password.clear();
     code.clear();
     message='';
@@ -86,6 +100,7 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    factorTimeout?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     for (final c in [server, email, password, code]) {
       c.dispose();
@@ -99,8 +114,9 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       setState(() {
         if (api != null) locked = true;
-        if (step==3) step=2;
-        password.clear();
+        // The authenticator may be on this phone. Keep only an active,
+        // time-limited challenge in memory while switching apps.
+        if (step!=3) password.clear();
         code.clear();
       });
     }
@@ -144,6 +160,10 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
   }
 
   Future<void> signIn() async {
+    if (step==3 && (factorDeadline==null || !DateTime.now().isBefore(factorDeadline!))) {
+      expireFactor();
+      return;
+    }
     if (password.text.isEmpty || (step==3 && code.text.trim().isEmpty)) {
       message='Complete this step to continue.';
       return;
@@ -163,7 +183,13 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
       locked=WidgetsBinding.instance.lifecycleState!=AppLifecycleState.resumed;
     } on FactorRequired {
       next.client.close();
-      if (mounted && password.text.isNotEmpty) {step=3;code.clear();}
+      if (mounted && password.text.isNotEmpty && step==2) {
+        step=3;
+        code.clear();
+        const window=Duration(seconds:90);
+        factorDeadline=DateTime.now().add(window);
+        factorTimeout=Timer(window,expireFactor);
+      }
     } catch (_) {
       next.client.close();
       if (!mounted) return;
@@ -214,7 +240,8 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
             style:Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height:8),
           Text(step==0 ? 'Verify and sign in' : origin),
-          if (step==0) const Text('Enter the HTTPS address from your computer.'),
+          if (step==0) const Text('Try demo clears files on exit. Connect your personal server to keep uploads after sign-out.'),
+          if (step==3) const Text('Open your authenticator and return within 90 seconds.'),
 
           if (step>1) Text(email.text.trim()),
           const SizedBox(height:24),
@@ -243,14 +270,14 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
         child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text('Choose how to start',style:Theme.of(sheet).textTheme.headlineSmall),
           const SizedBox(height:16),
-          const Text('Just exploring? Try the demo with sample files. It clears when you leave.'),
+          const Text('On-device demo · No server needed. Files stay in memory until you exit. Originals and saved downloads stay on your phone.'),
           const SizedBox(height:12),
           FilledButton(onPressed:(){
             Navigator.pop(sheet);
             Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const DemoScreen()));
           },child:const Text('Open demo')),
           const Divider(height:36),
-          const Text('Use your computer',style:TextStyle(fontWeight:FontWeight.bold)),
+          const Text('Personal server · Persistent storage',style:TextStyle(fontWeight:FontWeight.bold)),
           const SizedBox(height:10),
           const Text('1. On your computer, install BharatBox and set up private HTTPS using this guide.'),
           const SelectableText('https://itspsr.github.io/bharatbox/server.html'),
