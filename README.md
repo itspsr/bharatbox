@@ -8,6 +8,7 @@
 [![Flutter and Android build](https://github.com/itspsr/bharatbox/actions/workflows/mobile.yml/badge.svg?branch=main)](https://github.com/itspsr/bharatbox/actions/workflows/mobile.yml)
 [![AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0-145749)](LICENSE)
 [![Docker Compose](https://img.shields.io/badge/setup-Docker%20Compose-1769ac)](#local-setup)
+[![Help triage BharatBox issues on CodeTriage](https://www.codetriage.com/itspsr/bharatbox/badges/users.svg)](https://www.codetriage.com/itspsr/bharatbox)
 
 **[Website](https://itspsr.github.io/bharatbox/) · [Install](#local-setup) · [Documentation](https://itspsr.github.io/bharatbox/docs.html) · [Android & iOS](https://itspsr.github.io/bharatbox/download.html) · [FAQ](https://itspsr.github.io/bharatbox/faq.html) · [Roadmap](https://itspsr.github.io/bharatbox/roadmap.html)**
 
@@ -235,7 +236,7 @@ npm test
 
 With Compose running, run `node --test tests/*.integration.mjs`. Install Python Playwright and Chromium to run `python tests/browser.py`.
 
-[Contributing guide](CONTRIBUTING.md) · [Report an issue](https://github.com/itspsr/bharatbox/issues) · [AGPL-3.0-only license](LICENSE)
+[Contributing guide](CONTRIBUTING.md) · [Good first issues](https://github.com/itspsr/bharatbox/labels/good%20first%20issue) · [Report an issue](https://github.com/itspsr/bharatbox/issues) · [AGPL-3.0-only license](LICENSE)
 
 ## Project keywords
 
