@@ -43,3 +43,5 @@ Sheets uses the Apache-2.0 Univer core preset with a separate browser bundle. Ex
 - Android uses the same Drive UI for a bounded in-memory demo and authenticated servers. The separate Docker demo defaults to loopback and supports a private HTTPS origin. Keep credentials unique per demo. Android saves downloads up to 32 MiB because the picker receives bytes in memory.
 
 - Server operators configure DEFAULT_QUOTA_GIB for new accounts. Existing quotas remain unchanged. Android 10+ uses pending MediaStore Downloads entries and publishes after byte-count verification. Other platforms retain the 32 MiB picker fallback.
+
+- Keep the pending second-factor password in app memory for a 90-second challenge so users can switch to an authenticator. Clear the code on background, invalidate expired challenges and retain the existing lock on authenticated server sessions.

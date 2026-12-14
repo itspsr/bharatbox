@@ -77,3 +77,7 @@ Next, verify QR, biometrics and Downloads with a file over 32 MiB on a physical 
 [Android release](https://github.com/itspsr/bharatbox/actions/runs/49144710497) passed analysis, 12 Flutter tests, build and release verification. The two-second launch and pairing banner share a vector animation and respect reduced motion. Setup help links the demo and QR scanner. Hostnames default to HTTPS. Website guides include a Docker ZIP install path.
 
 Next, test Android cold start, QR pairing and streaming downloads on a physical device. Test a clean ZIP installation on desktop.
+
+## Android v0.1.0-beta.7
+
+Integrated PR #21 with corrected upload destinations. The Android guide compares demo storage and personal servers. [Flutter tests, APK and checksum](https://github.com/itspsr/bharatbox/actions/runs/49214620671) and [server CI](https://github.com/itspsr/bharatbox/actions/runs/49214620632) passed. All 12 Flutter tests passed, including the app switch and timeout checks. Next, verify exit confirmation, large downloads, QR and authenticator switching on a physical phone.

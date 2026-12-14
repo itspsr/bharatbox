@@ -40,3 +40,5 @@
 - Fixed Android Beta 4 file_picker JVM mismatch by targeting JVM 11 for Kotlin alongside Java 11. The rebuilt APK passed verification after a transient Gradle dependency fetch retry.
 
 - Beta 5 login tests initially kept the app detached and triggered the lock. Tests now enter the foreground explicitly and check authenticated account loading. Both login paths passed.
+
+- Beta 7 fixes losing the password step when switching to an authenticator. A signed-in demo now asks before exiting through Back or logout. Demo gallery selection opens Photos after upload. The setup guide distinguishes the current folder from the Drive root.

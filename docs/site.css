@@ -15,3 +15,15 @@ details{padding:20px 0;border-top:1px solid #c5d9cd}summary{cursor:pointer;font-
 .start-brand span{color:#bdebcf;font-size:clamp(.8rem,2.3vw,1rem)}
 .sub details{margin:22px 0}
 .sub summary{cursor:pointer;font-weight:650;padding:12px 0}
+
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-block:24px}
+.choices article{display:flex;flex-direction:column;min-width:0;padding:clamp(18px,3vw,30px);border-radius:24px;background:#e3f4ea;color:#10392f;border:1px solid #bfdacf}
+.choices article+article{background:#10392f;color:#f8fff9;border-color:#10392f}
+.choices article span{font-size:12px;font-weight:750;letter-spacing:.13em}
+.choices article :is(p,dd,h3,a){color:inherit}
+.choices article h3{font-size:1.7rem;margin:8px 0}
+.choices article p{font-size:1rem;margin:0}
+.choices dl{margin:0 0 24px}
+.choices dt{margin-top:16px;padding-top:12px;border-top:1px solid #789d9166;font-weight:700}
+.choices dd{margin:4px 0;font-size:1rem}
+.choices article a{margin-top:auto;font-weight:700;text-decoration:underline}

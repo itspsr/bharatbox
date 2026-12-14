@@ -51,13 +51,15 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 
 <img src="docs/box.gif" alt="BharatBox layered logo" width="100" align="right">
 
-- **Explore on Android** · [Get Beta 6](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
+- **Explore on Android** · [Get Beta 7](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
 - **Host on your computer** · Start Docker with Compose v2, [download the ZIP](https://github.com/itspsr/bharatbox/archive/refs/heads/main.zip) and extract it to a permanent folder. In the folder containing `compose.yaml`, run `docker compose up -d --build --wait`. Open [localhost:8080](http://localhost:8080). For easier updates, use the [Git installation](#local-setup).
 - **Connect your phone** · Follow the [private HTTPS guide](https://itspsr.github.io/bharatbox/server.html). Scan the server QR or enter the hostname. Tap **Where do I get a server?** for in-app help.
 
-## Try Android without a server
+## Android setup options
 
-Choose **Try demo** to explore on the phone, or connect to a personal server to keep files across sessions:
+<a id="try-android-without-a-server"></a>
+
+Choose **Try demo** to explore on the phone. Connect a personal server to keep uploads across sessions.
 
 | Android setup | On-device demo | Personal server |
 |---|---|---|
@@ -67,7 +69,7 @@ Choose **Try demo** to explore on the phone, or connect to a personal server to 
 | Server prerequisites | None; the demo uses an in-process client without a server connection. | An updated BharatBox server reachable at its trusted HTTPS origin, your account credentials and device biometrics. Supply TOTP or a recovery code when prompted. See [phone setup](#connect-a-phone-to-your-computer). |
 | Where uploads go | Into temporary demo memory, up to 12 MiB per file and 36 MiB total; no remote account or backup is created. | On the **Files** tab, both **Upload files** and **Add photos** save to the current folder. On the **Photos** tab, **Add photos** saves to the Drive root. Keep the app open during transfers. |
 
-To leave safely, tap **Exit demo** (the logout icon after sign-in) or go back to the server screen. This disposes of the demo client and clears its in-memory files; it does not delete the original files you selected or downloads already saved on the phone. Enter or scan your own HTTPS server only after leaving the demo. Demo files are not transferred to it. Use sample files for practice and keep real originals until you have verified a backup.
+Tap the logout icon or press Back. After demo sign-in, confirm **Exit demo** to clear the workspace or choose **Stay** to continue. This disposes of the demo client and clears its in-memory files; it does not delete the original files you selected or downloads already saved on the phone. Enter or scan your own HTTPS server only after leaving the demo. Demo files are not transferred to it. Use sample files for practice and keep real originals until you have verified a backup.
 
 [Download the Android test app](https://itspsr.github.io/bharatbox/android.html). Tap **Try demo → Use current code → Verify demo sign-in**. The app fills in `demo@bharatbox.test` and a new password. The six-digit practice code rotates every 30 seconds. Both factors appear on the same screen for demonstration only. Try folders, multi-file uploads, search and the photo grid with sample files up to 12 MiB each and 36 MiB total. Exit to clear the in-memory session. Downloads saved to your device remain. No remote account or backup is created.
 

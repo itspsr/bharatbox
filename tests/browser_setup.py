@@ -18,6 +18,13 @@ def check_pages(page, base, width):
                     const image = document.querySelector('.start-brand img');
                     return image.currentSrc.endsWith(ext) && image.naturalWidth > 0;
                 }""", arg=ext)
+        if name == "android":
+            cards = page.locator(".choices article")
+            expect(cards).to_have_count(2)
+            expect(cards.first).to_contain_text("Temporary memory")
+            expect(cards.last).to_contain_text("Uploaded files stay")
+            expect(page.locator('a[href="#practice"]')).to_be_visible()
+            expect(page.locator("#practice")).to_have_count(1)
         if name == "server":
             button = page.locator('[data-copy="zip-start"]')
             button.click()
