@@ -48,9 +48,19 @@ void main() {
       await submit('test input','Verify and sign in');
       if (mfa) {
         expect(find.text('My Drive'),findsNothing);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pump(const Duration(seconds:5));
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
         await tester.pump();
+        expect(find.text('Two-step verification'),findsOneWidget);
+        await tester.pump(const Duration(seconds:86));
+        await tester.pumpAndSettle();
+        expect(find.text('Welcome back'),findsOneWidget);
+        await submit('test input','Verify and sign in');
         expect(find.text('Two-step verification'),findsOneWidget);
         await submit('123456','Verify code');
       }
