@@ -2,15 +2,18 @@
 
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
+import { Readers, Incoming, readPeople } from './photo-tools';
+import { Thumbnail } from './file-preview';
+import { ShareDialog } from './share-dialog';
 import { request } from './api';
 import { DriveDialog } from './drive-dialog';
 
 type Photo = {
-  id: string; name: string; uploadedAt: string; capturedAt: string | null; camera: string | null;
+  id: string; bytes: string; name: string; uploadedAt: string; capturedAt: string | null; camera: string | null;
   width: number | null; height: number | null; latitude: number | null; longitude: number | null;
   digest: string | null; albums: string[];
 };
-type Album = { id: string; name: string; shared: boolean };
+type Album = { id: string; name: string; shared: boolean; expiresAt?: string };
 async function library() {
   const [photos, albums] = await Promise.all([request<Photo[]>('photos'), request<Album[]>('albums')]);
   return { photos, albums };
@@ -24,14 +27,37 @@ export function Photos() {
   const [name, setName] = useState('');
   const [link, setLink] = useState('');
   const [selected, setSelected] = useState('');
+  const [query,setQuery]=useState('');
+  const [groups,setGroups]=useState<string[][]>([]);
+  const [person,setPerson]=useState(0);
+  const [days,setDays]=useState(7);
+  const [sharing,setSharing]=useState(false);
+  const [zoom,setZoom]=useState(false);
   const album = albums.find(a => a.id === filter);
   const active = photos.find(p => p.id === selected);
   const pending = photos.filter(p => !p.digest);
   const counts = new Map<string, number>();
   for (const p of photos) if (p.digest) counts.set(p.digest, (counts.get(p.digest) ?? 0) + 1);
-  const visible = photos.filter(p => filter === 'duplicates' ? p.digest && Number(counts.get(p.digest)) > 1 :
+  const matches=new Set(groups[person]);
+  const visible = photos.filter(p => [p.name,p.camera,new Date(p.capturedAt??p.uploadedAt).getFullYear()].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+    .filter(p => filter==='people' ? matches.has(p.id) : filter === 'duplicates' ? p.digest && Number(counts.get(p.digest)) > 1 :
     !filter || p.albums.includes(filter));
   if (filter === 'duplicates') visible.sort((a,b) => (a.digest ?? '').localeCompare(b.digest ?? ''));
+  const sections=new Map<string,Photo[]>();
+  for (const photo of visible) {
+    const date=filter==='duplicates'?'Exact duplicates':new Date(photo.capturedAt??photo.uploadedAt).toLocaleDateString(undefined,{dateStyle:'long'});
+    if(!sections.has(date)) sections.set(date,[]);
+    sections.get(date)?.push(photo);
+  }
+  const ordered=Array.from(sections.values()).flat();
+  function step(direction:number){
+    if(!ordered.length) return;
+    setZoom(false);
+    setSelected(ordered[(ordered.findIndex(p=>p.id===selected)+direction+ordered.length)%ordered.length].id);
+  }
+  function choose(value:string){
+    setFilter(value);setLink('');setQuery('');setMessage('');
+  }
   useEffect(() => {
     let current = true;
     library().then(data => { if (current) setLibrary(data); })
@@ -59,32 +85,55 @@ export function Photos() {
     setMessage(failed.length ? 'Unable to read ' + failed.join(', ') : 'Index updated.');
   }
   const status = message && <p role="status" className="break-all">{message}</p>;
-  return <section className="grid gap-4" aria-label="Photos">
-    <h2 className="text-2xl font-semibold">Photos</h2>
-    <p>Upload JPEG, PNG, WebP or GIF in Drive. Index images up to 32 MiB and 50 megapixels to find duplicates and read private camera and location details.</p>
+  return <section className="bb-photos grid gap-4" aria-label="Photos">
+    <div className="flex flex-wrap items-center gap-3">
+      <h2 className="text-2xl font-semibold">Photos</h2>
+      {filter!=='incoming' && <input type="search" className="grow" aria-label="Search photos" placeholder="Search name, camera or year" value={query} onChange={e=>setQuery(e.target.value)}/>}
+    </div>
+    <div className="bb-collections">{[['','Timeline'],['people','People'],['incoming','Shared with me'],['duplicates','Duplicates']].map(([value,label])=>
+      <button key={value} disabled={busy} aria-pressed={value===filter} onClick={()=>choose(value)}>{label}</button>)}</div>
+    {filter==='incoming' ? <Incoming/> : <>
+    {filter==='people' && <div className="grid gap-2">
+      <p>Import local face groups with consent. Matches may be wrong. Leaving Photos clears them.</p>
+      <a className="underline" href="https://github.com/itspsr/bharatbox/tree/main/ai" target="_blank" rel="noreferrer">How to generate people.json</a>
+      <input aria-label="Import face groups" type="file" accept=".json" onChange={async e=>{
+        const file=e.target.files?.[0];e.target.value='';
+        if(!file)return;
+        try{
+          const next=await readPeople(file,new Set(photos.map(p=>p.id)));
+          setPerson(0);setGroups(next);setMessage(next.length?'':'No repeated matches in this library.');
+        } catch {setMessage('Choose a valid people.json under 4 MB.');}
+      }}/>
+      <div className="bb-collections">{groups.map((ids,i)=><button key={i} aria-pressed={person===i} onClick={()=>setPerson(i)}>
+        Group {i+1} · {ids.length}</button>)}
+        {!!groups.length && <button onClick={()=>{setGroups([]);setPerson(0);}}>Clear groups</button>}</div>
+    </div>}
     <fieldset disabled={busy} className="flex flex-wrap items-center gap-2">
-      <select aria-label="Photo collection" value={filter} onChange={e => { setFilter(e.target.value); setLink(''); }}>
-        <option value="">Timeline</option><option value="duplicates">Exact duplicates</option>
+      <select aria-label="Photo collection" value={filter} onChange={e => choose(e.target.value)}>
+        <option value="people">People</option><option value="">Timeline</option><option value="duplicates">Exact duplicates</option>
         {albums.map(a => <option value={a.id} key={a.id}>{a.name}</option>)}
       </select>
       <button onClick={() => void run()}>Refresh</button>
       {pending.length > 0 && <button className="primary" onClick={() => void run(scan)}>Index {pending.length} photos</button>}
     </fieldset>
+    <details className="bb-new"><summary>New album</summary>
     <form className="flex flex-wrap gap-2" onSubmit={e => {
       e.preventDefault();
       void run(async () => {
         const a = await request<Album>('albums','POST',{ name });
-        setFilter(a.id); setName(''); setLink('');
+        choose(a.id); setName('');
       });
     }}>
       <input required maxLength={120} aria-label="New album name" placeholder="Album name" value={name} onChange={e => setName(e.target.value)} />
       <button disabled={busy || !name.trim()}>Create album</button>
-    </form>
+    </form></details>
     {album && <fieldset className="panel grid gap-2 rounded-xl p-4" disabled={busy}>
+      <Readers key={album.id} id={album.id}/>
       <p>Open a photo on the timeline to add it. Anyone with the link can see previews of current and future album contents, including updated file versions.</p>
       <div className="flex flex-wrap gap-2">
+        <label>Expire after <select value={days} onChange={e=>setDays(Number(e.target.value))}>{[1,7,30].map(n=><option key={n} value={n}>{n} days</option>)}</select></label>
         <button onClick={() => void run(async () => {
-          const result = await request<{token:string}>('albums/' + album.id + '/share','POST');
+          const result = await request<{token:string}>('albums/' + album.id + '/share','POST',{days});
           setLink(location.origin + '/album#' + result.token);
         })}>{album.shared ? 'Replace share link' : 'Create share link'}</button>
         {album.shared && <button onClick={() => void run(async () => {
@@ -96,20 +145,44 @@ export function Photos() {
           });
         }}>Delete album</button>
       </div>
+      {album.shared && album.expiresAt && <p>Expires {new Date(album.expiresAt).toLocaleString()}</p>}
+      {link && <button onClick={async()=>{try{await navigator.clipboard.writeText(link);setMessage('Copied link.');}catch{setMessage('Select the link and copy manually.');}}}>Copy link</button>}
       {link && <input aria-label="Album share link" readOnly value={link} onFocus={e => e.currentTarget.select()} />}
     </fieldset>}
     {status}
     {!busy && !visible.length && <p>No photos in this view.</p>}
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-      {visible.map(p => <button key={p.id} className="panel grid min-w-0 gap-1 rounded-xl p-2 text-left" onClick={() => setSelected(p.id)}>
-        <Image unoptimized src={'/api/photos/' + p.id + '/image'} alt="" width={320} height={320} className="aspect-square w-full rounded-lg object-cover" />
-        <span className="truncate">{p.name}</span>
-        <small>{new Date(p.capturedAt ?? p.uploadedAt).toLocaleDateString()}</small>
-        {p.digest && Number(counts.get(p.digest)) > 1 && <small>{counts.get(p.digest)} copies</small>}
-      </button>)}
-    </div>
-    {active && <DriveDialog title={active.name} onClose={() => setSelected('')} busy={busy}>
-      <Image unoptimized src={'/api/photos/' + active.id + '/image'} alt={active.name} width={960} height={960} className="max-h-[42vh] w-full object-contain" />
+    {!photos.length && !busy && <p>Upload JPEG, PNG, GIF or WebP files in Drive. Previews support up to 32 MiB and 50 megapixels.</p>}
+    {Array.from(sections,([date,list])=><section key={date}>
+      <h3>{date}</h3>
+      <div className="bb-mosaic" onKeyDown={e=>{
+        const grid=e.currentTarget;
+        const buttons=Array.from(grid.querySelectorAll('button'));
+        const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+        const delta=({ArrowRight:1,ArrowLeft:-1,ArrowUp:-cols,ArrowDown:cols} as Record<string,number>)[e.key];
+        if(delta){
+          const all=Array.from(grid.closest('.bb-photos')!.querySelectorAll<HTMLButtonElement>('.bb-mosaic button'));
+          const next=all[all.indexOf(e.target as HTMLButtonElement)+delta];
+          if(next && buttons.length){e.preventDefault();next.focus();}
+        }
+      }}>
+        {list.map(p=><button key={p.id} aria-label={p.name} title={p.name} onClick={()=>{setSelected(p.id);setZoom(false);}}>
+          <Thumbnail src={'/api/photos/'+p.id+'/image'}/>
+          {p.digest && Number(counts.get(p.digest))>1 && <small>{counts.get(p.digest)} copies</small>}
+        </button>)}
+      </div></section>)}
+    {active && sharing && <ShareDialog item={{...active,kind:'file',parent_id:null}} onClose={()=>setSharing(false)}/>}
+    {active && !sharing && <DriveDialog title={active.name} onClose={() => setSelected('')} busy={busy}>
+      <div className="bb-viewer" onKeyDown={e=>{
+        if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}
+      }}>
+        <div className="bb-collections">
+          <button onClick={()=>step(-1)}>← Previous</button><button onClick={()=>step(1)}>Next →</button>
+          <button onClick={()=>setZoom(!zoom)}>{zoom?'Fit':'Zoom'}</button>
+          <button disabled={busy} onClick={()=>setSharing(true)}>Share original</button>
+          <a download href={'/api/drive/files/'+active.id}>Download</a>
+        </div>
+        <div className="bb-stage"><Image unoptimized src={'/api/photos/'+active.id+'/image'} alt={active.name} width={960} height={960} className={zoom?'enlarged':''}/></div>
+      </div>
       <p>{active.capturedAt ? 'Taken ' : 'Uploaded '}{new Date(active.capturedAt ?? active.uploadedAt).toLocaleString()}</p>
       {active.width && <p>{active.width} × {active.height} {active.camera}</p>}
       {active.latitude !== null && active.longitude !== null && <a className="underline" rel="noreferrer" target="_blank"
@@ -128,5 +201,6 @@ export function Photos() {
         </label>)}
       </fieldset>
     </DriveDialog>}
+    </>}
   </section>;
 }

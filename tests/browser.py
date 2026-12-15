@@ -117,6 +117,19 @@ with sync_playwright() as playwright:
         with page.expect_download() as download:
             page.get_by_role("link", name="receipt.txt").click()
         assert download.value.path().read_bytes() == b"test bytes"
+        import base64
+        png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+        page.get_by_label("Upload a file", exact=True).set_input_files({"name":"garden.png","mimeType":"image/png","buffer":png})
+        thumb = page.get_by_role("button", name="Open photo garden.png")
+        expect(thumb).to_be_visible()
+        page.wait_for_function("document.querySelector('.bb-thumb img')?.naturalWidth > 0")
+        thumb.click()
+        expect(page.get_by_alt_text("Preview of garden.png")).to_be_visible()
+        page.keyboard.press("Escape")
+        page.get_by_role("button", name="Photos", exact=True).click()
+        page.get_by_role("button", name="garden.png", exact=True).click()
+        expect(page.get_by_role("button", name="Share original")).to_be_visible()
+        page.keyboard.press("Escape")
         page.reload()
         expect(page.get_by_role("button", name="Documents", exact=True)).to_be_visible()
         page.get_by_role("button", name="Sign out").click()

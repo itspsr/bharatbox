@@ -13,7 +13,7 @@ import { transmit, type PendingUpload } from './upload';
 
 import { ChangeItemDialog, VersionsDialog, type Operation } from './drive-item-actions';
 import { driveFilePath, loadItems, searchItems, type Folder, type Item } from './drive-model';
-import { PreviewDialog } from './file-preview';
+import { PreviewDialog, Thumbnail, isPicture } from './file-preview';
 import { ShareDialog } from './share-dialog';
 
 type WorkspaceView = 'drive' | 'notes' | 'reminders' | 'photos' | 'vault' | 'sheets';
@@ -247,7 +247,7 @@ export default function Home() {
       {error && <p role="alert" className="mb-4 font-medium">{error}</p>}
       {account && !security && view === 'sheets' && <Sheets />}
       {account && !security && view === 'vault' && <Vault key={account.id} onChange={refresh} />}
-      {account && !security && view === 'photos' && <Photos />}
+      {account && !security && view === 'photos' && <Photos key={account.id} />}
       {account && notesOpened && <div hidden={security || view !== 'notes'}><Notes key={account.id} accountId={account.id} /></div>}
       {account && security ? <SecuritySettings account={account} onAccountChange={updated => setAccount(current => current?.email === updated.email ? updated : current)} onSignOut={returnToSignIn} /> : account && view === 'reminders' ? <Reminders key={account.id} /> : account && view === 'drive' ? (
         <section className="bb-drive panel rounded-2xl p-5 md:p-8">
@@ -311,6 +311,10 @@ export default function Home() {
                     </div>
                   ) : (
                     <>
+                      {isPicture(item) && <button className="bb-thumb" aria-label={'Open photo '+item.name}
+                        disabled={busy} onClick={()=>setSelection({item,operation:'preview'})}>
+                        <Thumbnail src={'/api/photos/'+item.id+'/image'} />
+                      </button>}
                       {item.kind === 'folder' ? (
                         <button disabled={busy} className="w-full break-all text-left" onClick={() => navigate(query ? [item] : [...path, item])}>{item.name}</button>
                       ) : (
