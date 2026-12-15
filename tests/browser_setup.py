@@ -1,14 +1,14 @@
 """Check the static install pages inside the existing Playwright container."""
+import re
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
 
-
 def check_pages(page, base, width):
     page.set_viewport_size({"width": width, "height": 850})
-    for name in ["index", "try", "compare", "community", "hindi", "roadmap", "photos", "android", "server", "demo", "download"]:
+    for name in ["index", "test", "phone", "try", "compare", "community", "hindi", "roadmap", "photos", "android", "server", "demo", "download"]:
         page.goto(f"{base}/{name}.html")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, width)
         if name in ("index", "photos"):
@@ -54,6 +54,20 @@ def check_pages(page, base, width):
             expect(page.locator("textarea")).to_have_value("परीक्षण")
             click("Reset now")
             expect(page.locator("h1")).to_have_text("Drive")
+        if name == "test":
+            expect(page.locator("#result")).to_contain_text("Stock Android")
+            page.locator("#device").select_option("linuxphone")
+            page.locator("#arch").select_option("ARM64")
+            for field in ["docker", "disk", "port"]:
+                page.locator("#"+field).check()
+            expect(page.locator("#result")).to_contain_text("Experimental")
+            page.locator("#device").select_option("desktop")
+            expect(page.locator("#result")).to_contain_text("Ready for a trial")
+            expect(page.locator("#draft")).to_have_value(re.compile("No website quotation"))
+            page.locator("#consent").check()
+            expect(page.locator("#draft")).to_have_value(re.compile("I approve publishing"))
+            expect(page.locator("#v30")).to_contain_text("4")
+            expect(page.locator("#changes")).to_contain_text("Test commit")
         if name == "community":
             expect(page.locator("article")).to_have_count(8)
         if name == "hindi":
@@ -117,7 +131,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
         browser = playwright.chromium.launch()
         tab = browser.new_page(permissions=["clipboard-read", "clipboard-write"])
         def github(route):
-            if "releases?" in route.request.url:
+            if "/commits?" in route.request.url:
+                route.fulfill(headers={"Access-Control-Allow-Origin":"*"},json=[{"sha":"a"*40,"commit":{"message":"Test commit","committer":{"date":"2026-12-15"}}}])
+            elif "/issues?" in route.request.url:
+                route.fulfill(headers={"Access-Control-Allow-Origin":"*"},json=[{"number":30,"reactions":{"+1":4}}])
+            elif "releases?" in route.request.url:
                 route.fulfill(headers={"Access-Control-Allow-Origin":"*"},json=[{"assets":[{"name":"sample.apk","download_count":13},{"name":"SHA256SUMS","download_count":5}]}])
             elif "search/issues" in route.request.url:
                 route.fulfill(headers={"Access-Control-Allow-Origin":"*"},json={"items":[]})

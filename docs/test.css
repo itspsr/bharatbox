@@ -1,0 +1,18 @@
+.hub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:24px 0}
+.hub>div,.panel{padding:clamp(16px,3vw,32px);border:1px solid #c8d8cd;border-radius:20px;background:white;overflow-wrap:anywhere}
+.hub h2,.panel h2{font-size:clamp(24px,3vw,34px);margin:0 0 14px;line-height:1.18}
+.hub p,.panel p{font-size:17px}
+.hub .lead{background:#0b392f;color:#fff}
+.lead p{color:#ecfff4}
+.hub .btn,.panel .btn{display:inline-block}
+.hub label{display:block;margin:14px 0}
+.hub select,.hub textarea{display:block;width:100%;padding:11px;border:1px solid #96afa0;border-radius:8px;font:inherit;color:inherit;background:white}
+.hub textarea{font-size:15px;min-height:170px;margin:12px 0}
+.hub input{width:18px;height:18px;vertical-align:middle}
+.hub output{display:block;padding:14px;background:#edf7eb;border-radius:10px;margin:14px 0}
+.votes a{display:flex;justify-content:space-between;align-items:center;gap:15px;border-top:1px solid #d0ded5;padding:16px 0;text-decoration:none;font-weight:650}
+.votes span{white-space:nowrap;background:#daf8df;padding:5px 12px;border-radius:20px}
+.hub li,.panel li{margin-bottom:10px}
+.hub :focus-visible,.panel :focus-visible{outline:3px solid #dd7521;outline-offset:3px}
+@media(max-width:760px){.hub{grid-template-columns:1fr}.hub .row{gap:10px}}
+[hidden]{display:none!important}.sub code{overflow-wrap:anywhere}.sub .btn{display:inline-block}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Old phone hosting | BharatBox</title>
+<meta name="description" content="Research on Android and Linux phone hosting for BharatBox.">
+<meta name="keywords" content="BharatBox, self-hosted personal cloud, Google Drive alternative, photo backup, offline notes, file sharing, spreadsheets, Docker Compose, encrypted vault">
+<link rel="canonical" href="https://itspsr.github.io/bharatbox/phone.html">
+<link rel="icon" href="icon.svg"><meta name="theme-color" content="#0b392f">
+<meta property="og:type" content="website"><meta property="og:url" content="https://itspsr.github.io/bharatbox/phone.html">
+<meta property="og:title" content="Old phone hosting | BharatBox">
+<meta property="og:description" content="Ask a setup question, suggest an improvement or find a project to help.">
+<meta property="og:image" content="https://itspsr.github.io/bharatbox/social.png">
+<meta property="og:image:alt" content="BharatBox personal cloud with a mint green open box">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"BharatBox","url":"https://itspsr.github.io/bharatbox/phone.html","codeRepository":"https://github.com/itspsr/bharatbox","license":"https://www.gnu.org/licenses/agpl-3.0.html","programmingLanguage":["TypeScript","Dart","Python"],"description":"Open-source personal cloud storage and productivity tools for self-hosting."}
+</script>
+<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="explore.css"><link rel="stylesheet" href="test.css"></head>
+<body>
+<header><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">BharatBox</a><a href="./#features">Features</a><a href="docs.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="faq.html">FAQ</a><a href="https://github.com/itspsr/bharatbox">GitHub ↗</a><a class="btn" href="download.html">Download ↓</a></nav></header><main><section class="sub"><a href="./">← BharatBox</a><h1>Can an old phone run BharatBox?</h1>
+<p>Feasibility study · 15 December 2026 · Architecture review only. No handset has passed a hosting trial.</p>
+<div class="explore"><a href="test.html#check">Check your device</a><a href="https://github.com/itspsr/bharatbox/issues/30">Vote for a prototype ↗</a><a href="android.html">Use Android for backup</a></div>
+<div class="hub">
+<div class="lead"><h2>Stock Android</h2><p>Use the phone as a backup client today. For a future server trial, start with a temporary local photo inbox that runs while its owner keeps it open. The current APK does not serve files.</p></div>
+<div><h2>Linux on a phone</h2><p>A handset already running compatible 64-bit Linux and Docker is a candidate for the full stack. Check the exact model, working Wi-Fi, storage, charging, sleep and kernel support. No model is certified.</p></div>
+</div>
+<div class="panel"><h2>Why the current installer needs more than ARM64</h2>
+<p>The <a href="https://github.com/itspsr/bharatbox/blob/main/compose.yaml">Compose stack</a> runs a web app, API, background worker, PostgreSQL, Redis, object storage and an initializer. It binds to localhost by default. Native ARM64 image builds demonstrate CPU compatibility on Linux runners. They do not establish Android support.</p>
+<p><a href="https://docs.docker.com/engine/install/">Docker Engine support</a> depends on the host operating system. A Termux Linux userland shares the Android kernel. <a href="https://github.com/termux/proot-distro/blob/master/README.md">PRoot limitations</a> include missing container isolation and cgroup functionality. A Linux shell alone cannot supply these requirements.</p>
+<h3>Android constraints</h3>
+<ul>
+<li><a href="https://developer.android.com/training/monitoring-device-state/doze-standby">Doze</a> can suspend network access while unplugged and idle. Test screen-off and unplugged operation separately.</li>
+<li>On Android 15 and later, apps targeting API 35 or newer have a <a href="https://developer.android.com/develop/background-work/services/fgs/timeout">six-hour background dataSync foreground-service budget per 24 hours</a>. This is specific to that service type. A scheduled backup task cannot provide a continuously available listener.</li>
+<li><a href="https://developer.android.com/privacy-and-security/local-network-permission">Local network permission</a> covers incoming TCP connections for apps targeting Android 17 or later. Handle denial and revocation. Use the <a href="https://developer.android.com/about/versions/11/privacy/storage">system folder picker</a> for selected folders and handle lost access.</li>
+<li>Measure available storage, sustained transfer rate and <a href="https://developer.android.com/reference/android/os/PowerManager">thermal status</a>. Pause transfers on low storage or severe thermal pressure.</li>
+</ul></div>
+<h2>Proposed first experiment</h2>
+<p>Build a separate Android mode for a single paired device on the same Wi-Fi. Start and stop it explicitly. Offer a short-lived QR pairing session, encrypted transfers and a visible stop control. Store incoming files in a selected folder with a local SQLite index. Verify each file before marking it complete. Exclude public internet access, face processing and multi-user sync from the initial trial.</p>
+<div class="hub"><div><h2>Linux preflight</h2><p>On a device already running Linux, extract the project and run <code>sh scripts/check-host.sh</code>. This reads architecture, engine status, Compose configuration and disk space. It does not install Linux or validate uptime. Keep the initial test on localhost.</p><a href="server.html">Read setup steps →</a></div>
+<div><h2>Device test plan</h2><ol><li>Use sample data and keep independent originals. Record OS, CPU, RAM and free space.</li><li>Transfer 100 photos and a large video. Compare SHA-256 checksums before and after.</li><li>Interrupt Wi-Fi during a transfer, then restart. Check for missing, partial or repeated files.</li><li>Test low disk space, permission loss and recovery from backup.</li><li>For Linux hosting, log reachability, temperature and power use over 72 hours including sleep and reboot.</li></ol></div></div>
+<p>Proposed pass criteria include zero corrupt files, no silent partial transfers and a verified restore. A short successful session cannot establish continuous hosting reliability.</p>
+<a class="btn" href="test.html#report">Share a test result →</a></section></main><footer><div><b>Download</b><a href="server.html">Server</a><a href="android.html">Android</a><a href="ios.html">iOS</a></div><div><b>Resources</b><a href="compare.html">Compare</a><a href="community.html">Community</a><a href="hindi.html">हिन्दी</a><a href="docs.html">Documentation</a><a href="api.html">API</a><a href="data.html">Data</a><a href="faq.html">FAQ</a></div><div><b>Project</b><a href="about.html">About</a><a href="roadmap.html">Roadmap</a><a href="./#support">Donate</a><a href="https://github.com/itspsr/bharatbox">GitHub</a></div><div><b>BharatBox</b><a href="privacy.html">Privacy</a><a href="https://github.com/itspsr/bharatbox/security">Security</a><a href="https://github.com/itspsr/bharatbox/blob/main/LICENSE">License</a><a href="https://github.com/itspsr/bharatbox/blob/main/CONTRIBUTING.md">Contribute</a></div></footer>
+<script>
+for(const button of document.querySelectorAll('[data-copy]')){
+ const label=button.textContent
+ button.onclick=async()=>{
+ const el=document.getElementById(button.dataset.copy)
+ try{await navigator.clipboard.writeText(el.textContent);button.textContent='Copied ✓'}
+ catch{const range=document.createRange();range.selectNodeContents(el);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);button.textContent='Selected for manual copy'}
+ setTimeout(()=>button.textContent=label,2500)
+ }
+}
+</script></body></html>
