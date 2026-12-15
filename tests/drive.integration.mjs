@@ -332,3 +332,17 @@ test('Drive worker aborts an expired multipart upload and releases its reserved 
   assert.equal(storedMultipartCount(abandoned.id), 0);
   await request('drive/uploads?id=' + abandoned.id, { cookie: owner, status: 404 });
 });
+
+test('Video playback supports seeking and suffix ranges', async () => {
+  const cookie = await signUp();
+  const content = Buffer.from('abcdefghij');
+  const file = await upload(cookie, { name: 'clip.mp4', content });
+  const url = base+'/api/drive/files/'+file.id+'/video';
+  for (const [range, expected] of [['bytes=2-4','cde'],['bytes=-3','hij'],['bytes=6-','ghij']]) {
+    const response = await fetch(url,{headers:{Cookie:cookie,Origin:base,Range:range}});
+    assert.equal(response.status,206);
+    assert.equal(await response.text(),expected);
+  }
+  const invalid = await fetch(url,{headers:{Cookie:cookie,Origin:base,Range:'bytes=11-'}});
+  assert.equal(invalid.status,416);
+});

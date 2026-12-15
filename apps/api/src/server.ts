@@ -294,6 +294,33 @@ class BharatBoxController {
     return attachment(await storage.download(db, id, requiredId(fileId)));
   }
 
+  @Get('drive/files/:fileId/video')
+  async video(@Req() req: Request, @Param('fileId') fileId: string, @Res({ passthrough: true }) res: Response) {
+    const { id } = await account(req);
+    const file = await drive.liveItem(db, id, requiredId(fileId));
+    const types = new Map([['mp4','video/mp4'], ['m4v','video/mp4'], ['mov','video/quicktime'],
+      ['webm','video/webm'], ['3gp','video/3gpp'], ['mkv','video/x-matroska'], ['avi','video/x-msvideo']]);
+    const type = types.get(file?.name.split('.').pop()?.toLowerCase() ?? '');
+    if (!type || file?.kind !== 'file' || !file.object_key) throw new NotFoundException('Video unavailable');
+    const size = Number(file.bytes);
+    res.set({'Accept-Ranges':'bytes','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});
+    let range: string | undefined;
+    if (req.headers.range) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+      const start = match?.[1] ? Number(match[1]) : Math.max(0, size - Number(match?.[2]));
+      const end = match?.[1] && match[2] ? Math.min(Number(match[2]),size-1) : size-1;
+      if (!match || !Number.isSafeInteger(start) || start > end || start >= size) {
+        res.set('Content-Range','bytes */'+size);
+        res.status(416);
+        return;
+      }
+      range = 'bytes='+start+'-'+end;
+      res.status(206).set('Content-Range','bytes '+start+'-'+end+'/'+size);
+    }
+    const result = await storage.readObject(file.object_key,range);
+    return new StreamableFile(result.Body as Readable, { type, length:result.ContentLength });
+  }
+
   @Get('drive/files/:fileId/versions')
   async versions(@Req() req: Request, @Param('fileId') fileId: string) {
     const { id } = await account(req);

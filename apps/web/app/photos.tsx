@@ -30,6 +30,8 @@ export function Photos() {
   const [filter, setFilter] = useState('');
   const [name, setName] = useState('');
   const [link, setLink] = useState('');
+  const [movie,setMovie] = useState<Photo | null>(null);
+  const [slideshow,setSlideshow] = useState(false);
   const [selected, setSelected] = useState('');
   const [query,setQuery]=useState('');
   const [groups,setGroups]=useState<string[][]>([]);
@@ -69,6 +71,11 @@ export function Photos() {
     setZoom(false);
     setSelected(ordered[(ordered.findIndex(p=>p.id===selected)+direction+ordered.length)%ordered.length].id);
   }
+  useEffect(()=>{
+    if (!slideshow || !active || sharing || busy || ordered.length<2) return;
+    const timer = window.setTimeout(()=>step(1),5000);
+    return ()=>window.clearTimeout(timer);
+  });
   function choose(value:string){
     setFilter(value);setLink('');setQuery('');setMessage('');
   }
@@ -202,18 +209,29 @@ export function Photos() {
           if(next && buttons.length){e.preventDefault();next.focus();}
         }
       }}>
-        {list.map(p=>p.media!=="photo" ? <a key={p.id} className="bb-asset" download href={"/api/drive/files/"+p.id}><strong>{p.media==="video"?"▶ Video":"▤ Document"}</strong><span>{p.name}</span><small>Download ↓</small></a> : <button key={p.id} aria-label={p.name} title={p.name} onClick={()=>{setSelected(p.id);setZoom(false);}}>
+        {list.map(p=>p.media==="video" ? <button key={p.id} className="bb-asset" onClick={()=>setMovie(p)}><strong>▶ Play video</strong><span>{p.name}</span></button> : p.media!=="photo" ? <a key={p.id} className="bb-asset" download href={"/api/drive/files/"+p.id}><strong>▤ Document</strong><span>{p.name}</span><small>Download ↓</small></a> : <button key={p.id} aria-label={p.name} title={p.name} onClick={()=>{setSelected(p.id);setZoom(false);}}>
           <Thumbnail src={'/api/photos/'+p.id+'/image'}/>
           {p.labels.includes("favourites") && <span className="bb-heart">♥</span>}
           {p.digest && Number(counts.get(p.digest))>1 && <small>{counts.get(p.digest)} copies</small>}
         </button>)}
       </div></section>)}
+    {movie && <DriveDialog title={movie.name} onClose={()=>setMovie(null)} busy={false}>
+      <video controls playsInline preload="metadata" style={{width:'100%',maxHeight:'65vh'}} src={'/api/drive/files/'+movie.id+'/video'}/>
+      <a download href={'/api/drive/files/'+movie.id}>Download original</a>
+    </DriveDialog>}
     {active && sharing && <ShareDialog item={{...active,kind:'file',parent_id:null}} onClose={()=>setSharing(false)}/>}
-    {active && !sharing && <DriveDialog title={active.name} onClose={() => setSelected('')} busy={busy}>
+    {active && !sharing && <DriveDialog title={active.name} onClose={() => {setSlideshow(false);setSelected('');}} busy={busy}>
       <div className="bb-viewer" onKeyDown={e=>{
         if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}
       }}>
         <div className="bb-collections">
+          {ordered.length>1 && <button aria-pressed={slideshow} onClick={()=>setSlideshow(!slideshow)}>{slideshow?'Pause slideshow':'Slideshow'}</button>}
+          {filter==='duplicates' && active.digest && Number(counts.get(active.digest))>1 &&
+            <button disabled={busy} onClick={()=>{
+              setSlideshow(false);
+              if(!window.confirm('Move '+active.name+' to Trash? Other copies stay in your library.')) return;
+              void run(async()=>{await request('drive/items/'+active.id+'/trash','POST');setSelected('');});
+            }}>Move this copy to Trash</button>}
           <button onClick={()=>step(-1)}>← Previous</button><button onClick={()=>step(1)}>Next →</button>
           <button onClick={()=>setZoom(!zoom)}>{zoom?'Fit':'Zoom'}</button>
           <button disabled={busy} aria-pressed={active.labels.includes('favourites')} onClick={()=>void run(()=>request('collections/'+active.id+'/favourites','PUT',{enabled:!active.labels.includes('favourites')}))}>{active.labels.includes('favourites')?'♥ Favourite':'♡ Favourite'}</button>
