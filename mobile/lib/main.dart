@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:async';
 import 'brand.dart';
 import 'demo.dart';
@@ -177,6 +178,8 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
     try {
       await next.login(email.text,password.text,code.text.trim());
       if (!mounted) {next.client.close();return;}
+      if(Platform.isAndroid) await BackupApi.folderChannel.invokeMethod<void>('stop');
+      if(!mounted){next.client.close();return;}
       api=next;
       reset(0);
       email.clear();
@@ -203,7 +206,9 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
     api = null;
     locked = false;
     try {
-      await current.logout();
+      try {
+        if(Platform.isAndroid) await BackupApi.folderChannel.invokeMethod<void>('stop');
+      } finally {await current.logout();}
     } catch (_) {
       message = 'Signed out locally. Revoke the session in web settings.';
     }

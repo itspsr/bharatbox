@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show MethodChannel;
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
@@ -15,6 +16,11 @@ Uri serverUri(String address) {
 class FactorRequired implements Exception {}
 
 class BackupApi {
+  static const folderChannel=MethodChannel('bharatbox/folder');
+  Future<String?> scheduleFolder(String mode) {
+    if (_cookie==null) throw const FormatException();
+    return folderChannel.invokeMethod<String>('choose',{'mode':mode,'origin':base.origin,'cookie':_cookie});
+  }
   final Uri base;
   final http.Client client;
   String? _cookie;

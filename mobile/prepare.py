@@ -78,3 +78,23 @@ class MainActivity : FlutterFragmentActivity() {
     }
 }
 """)
+
+shutil.copyfile(root / "FolderWorker.kt", activity.with_name("FolderWorker.kt"))
+app_build = root / "android/app/build.gradle.kts"
+if "work-runtime-ktx" not in app_build.read_text():
+    with app_build.open("a") as f:
+        f.write('\ndependencies { implementation("androidx.work:work-runtime-ktx:2.10.1") }\n')
+if "FolderPicker" not in activity.read_text():
+    source = activity.read_text().replace("    override fun configureFlutterEngine", """
+    private val picker = FolderPicker(this)
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        if (requestCode == 7821) {
+            picker.selected(if (resultCode == RESULT_OK) data?.data else null)
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+    override fun configureFlutterEngine""").replace("        Downloads(contentResolver", """
+        picker.register(io.flutter.plugin.common.MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bharatbox/folder"))
+        Downloads(contentResolver""")
+    activity.write_text(source)

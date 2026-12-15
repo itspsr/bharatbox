@@ -1,3 +1,4 @@
+import 'package:video_player/video_player.dart';
 import 'dart:io';
 import 'package:flutter/services.dart' show MethodChannel, Clipboard, ClipboardData;
 import 'dart:typed_data';
@@ -126,6 +127,34 @@ class _WorkspaceState extends State<Workspace> {
     await refresh();
   }
 
+  Future<void> backups() async {
+    final status=await BackupApi.folderChannel.invokeMethod<String>('status');
+    if (!mounted || widget.locked()) return;
+    final choice=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Media backup'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text(status??'Off'),
+        const Text('One local folder at a time. A new selection replaces the old job. Media goes to Drive root on unmetered networks, even while locked. The active session is encrypted on this phone until stopped, expired or signed out.'),
+        ListTile(title:const Text('Automatic folder backup'),subtitle:const Text('Camera or WhatsApp Images / Video. Direct files only, including existing media.'),
+          onTap:()=>Navigator.pop(ctx,'watch')),
+        ListTile(title:const Text('Import Google Takeout'),subtitle:const Text('Choose an extracted Google Photos folder. Includes subfolders. Skips JSON and album metadata.'),
+          onTap:()=>Navigator.pop(ctx,'import')),
+      ])),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx,'stop'),child:const Text('Stop backup')),
+        TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Close')),
+      ]));
+    if (!mounted || choice==null || widget.locked()) return;
+    if (choice=='stop') {
+      await BackupApi.folderChannel.invokeMethod<void>('stop');
+      message='Backup stopped';
+    } else {
+      final mode=await widget.api.scheduleFolder(choice);
+      if (mode!=null) message='Queued · check Media backup for progress';
+    }
+  }
+
+  Map? playing;
   Future<void> save(Map row) async {
     final size=int.parse(row['bytes'].toString());
     if (Platform.isAndroid && await disk.invokeMethod<bool>('start',row['name'])==true) {
@@ -252,16 +281,17 @@ class _WorkspaceState extends State<Workspace> {
       _=>Icons.insert_drive_file_outlined
     };
     final size=int.tryParse(row['bytes'].toString())??0;
+    final clip=!directory && !widget.demo && Platform.isAndroid && ['mp4','webm','mov','m4v','3gp'].contains(ext) && size<=268435456;
     final picture=!directory && ['jpg','jpeg','webp','gif','png'].contains(ext) && size<=33554432;
     return ListTile(
-      leading:picture ? SizedBox.square(dimension:52,child:_Photo(key:ValueKey(row['id']),api:widget.api,row:row)) : CircleAvatar(child:Icon(icon)),
+      leading:picture ? SizedBox.square(dimension:52,child:_Photo(key:ValueKey(row['id']),api:widget.api,row:row)) : CircleAvatar(child:Icon(clip?Icons.play_circle_outline:icon)),
       title:Text(name,maxLines:1,overflow:TextOverflow.ellipsis),
       subtitle:directory ? null : Text(size<1024 ? '$size B' : size<1048576 ?
         '${(size/1024).toStringAsFixed(1)} KiB' : '${(size/1048576).toStringAsFixed(1)} MiB'),
-      trailing:picture ? IconButton(tooltip:'Save original',onPressed:busy ? null : ()=>run(()=>save(row)),icon:const Icon(Icons.download_outlined)) : Icon(directory ? Icons.chevron_right : Icons.download_outlined,
+      trailing:(picture || clip) ? IconButton(tooltip:'Save original',onPressed:busy ? null : ()=>run(()=>save(row)),icon:const Icon(Icons.download_outlined)) : Icon(directory ? Icons.chevron_right : Icons.download_outlined,
         semanticLabel:directory ? 'Open folder' : 'Save to device'),
       onTap:busy ? null : () {
-        if (directory) {navigate(()=>path.add(row));} else if (picture) {view(row);} else {run(()=>save(row));}
+        if (directory) {navigate(()=>path.add(row));} else if (clip) {setState(()=>playing=row);} else if (picture) {view(row);} else {run(()=>save(row));}
       });
   }
 
@@ -277,6 +307,7 @@ class _WorkspaceState extends State<Workspace> {
         ]
       ])));
     }
+    if (playing!=null) return _ClipPreview(widget.api,playing!,()=>setState(()=>playing=null));
     if (viewing!=null) return viewer(viewing!);
     final counts=<String,int>{};
     if(photos) for(final r in rows){
@@ -303,6 +334,7 @@ class _WorkspaceState extends State<Workspace> {
           Padding(padding:const EdgeInsets.all(10),child:Image.asset('assets/brand.png')),
         title:Text(photos ? (shelves[shelf]??(shelf=='collections'?'Collections':'Photos')) : nested ? path.last['name'] : 'My Drive',overflow:TextOverflow.ellipsis),
         actions:[
+          if (!widget.demo && Platform.isAndroid) IconButton(onPressed:busy?null:()=>run(backups),icon:const Icon(Icons.backup_outlined),tooltip:'Media backup'),
           if (!photos) IconButton(onPressed:busy ? null : ()=>setState(()=>creating=!creating),
             icon:const Icon(Icons.create_new_folder_outlined),tooltip:'New folder'),
           IconButton(onPressed:busy ? null : ()=>run(refresh),icon:const Icon(Icons.refresh),tooltip:'Refresh'),
@@ -410,4 +442,69 @@ class _PhotoState extends State<_Photo> {
       return Image.memory(snapshot.data!,fit:widget.large ? BoxFit.contain : BoxFit.cover,cacheWidth:widget.large ? 1440 : 360,
         semanticLabel:widget.row['name'],errorBuilder:(_,error,stack)=>const Icon(Icons.broken_image_outlined));
     }));
+}
+
+class _ClipPreview extends StatefulWidget {
+  final BackupApi api;
+  final Map row;
+  final VoidCallback close;
+  const _ClipPreview(this.api,this.row,this.close);
+  @override
+  State<_ClipPreview> createState()=>_ClipPreviewState();
+}
+
+class _ClipPreviewState extends State<_ClipPreview> {
+  VideoPlayerController? player;
+  Directory? cache;
+  bool error=false;
+
+  @override
+  void initState(){
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final size=int.parse(widget.row['bytes'].toString());
+      if(size>268435456) throw const FormatException();
+      final dir=await Directory.systemTemp.createTemp('bb-preview-');
+      if(!mounted){await dir.delete();return;}
+      cache=dir;
+      final file=File('${dir.path}/preview');
+      final output=await file.open(mode:FileMode.write);
+      try {
+        await widget.api.streamFile(widget.row['id'],(data) async {
+          if(!mounted) throw const FormatException();
+          await output.writeFrom(data);
+        },expected:size);
+      } finally {await output.close();}
+      if(!mounted)return;
+      final controller=VideoPlayerController.file(file);
+      player=controller;
+      await controller.initialize();
+      if(mounted)setState((){});
+    } catch(_){if(mounted)setState(()=>error=true);}
+  }
+
+  @override
+  void dispose(){
+    player?.dispose();
+    cache?.delete(recursive:true).catchError((_)=>Directory.systemTemp);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context){
+    final c=player;
+    return Scaffold(appBar:AppBar(leading:BackButton(onPressed:widget.close),title:Text(widget.row['name'],overflow:TextOverflow.ellipsis)),
+      body:Center(child:error ? const Text('Preview unavailable. Save the original to play it.') :
+        c==null || !c.value.isInitialized ? const Text('Loading video into temporary storage…') :
+        Column(children:[
+          Expanded(child:Center(child:AspectRatio(aspectRatio:c.value.aspectRatio,child:VideoPlayer(c)))),
+          VideoProgressIndicator(c,allowScrubbing:true),
+          SafeArea(child:ValueListenableBuilder<VideoPlayerValue>(valueListenable:c,builder:(_,value,child)=>
+            IconButton(icon:Icon(value.isPlaying?Icons.pause:Icons.play_arrow),onPressed:value.isPlaying?c.pause:c.play))),
+        ])));
+  }
 }
