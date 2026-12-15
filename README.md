@@ -266,13 +266,11 @@ With Compose running, run `node --test tests/*.integration.mjs`. Install Python 
 
 ## Contributors
 
-<a href="https://github.com/rishav-raj-genx"><img src="https://github.com/rishav-raj-genx.png?size=128" alt="" width="64" height="64"></a>
-
-**[@rishav-raj-genx](https://github.com/rishav-raj-genx)** clarified [Android setup in PR #21](https://github.com/itspsr/bharatbox/pull/21), including where uploads go and which files remain after exiting the demo.
-
-<a href="https://github.com/suirindo"><img src="https://github.com/suirindo.png?size=128" alt="" width="64" height="64"></a>
-
-**[@suirindo](https://github.com/suirindo)** proposed a [Sheets CSV regression test in PR #22](https://github.com/itspsr/bharatbox/pull/22) covering Hindi text, quoted fields, line breaks and a trailing empty cell.
+| Contributor | Contribution | Details |
+| --- | --- | --- |
+| <img src="https://github.com/itspsr.png?size=80" alt="" width="36" height="36"> [@itspsr](https://github.com/itspsr) | Founder and maintainer | [Project history](https://github.com/itspsr/bharatbox/commits/main/?author=itspsr) |
+| <img src="https://github.com/rishav-raj-genx.png?size=80" alt="" width="36" height="36"> [@rishav-raj-genx](https://github.com/rishav-raj-genx) | Documented Android demo storage and personal server setup | [Merged PR #21](https://github.com/itspsr/bharatbox/pull/21) |
+| <img src="https://github.com/suirindo.png?size=80" alt="" width="36" height="36"> [@suirindo](https://github.com/suirindo) | Proposed a Sheets CSV test for Hindi text, quotes, line breaks and empty cells | [PR #22](https://github.com/itspsr/bharatbox/pull/22) |
 
 ## Donations
 
