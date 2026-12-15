@@ -45,9 +45,22 @@ jobs:
                   gradlePluginPortal()
               }
           }
+          settingsEvaluated { settings ->
+              settings.dependencyResolutionManagement.repositories.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).all { repository ->
+                  if (repository.url?.host == 'repo.maven.apache.org') {
+                      repository.setUrl(centralMirror)
+                  }
+              }
+          }
           beforeProject { project ->
+              if (project.name == 'gradle') {
+                  project.repositories.google()
+                  project.repositories.maven { url = centralMirror }
+              }
               project.buildscript.repositories.google()
               project.buildscript.repositories.maven { url = centralMirror }
+          }
+          afterProject { project ->
               project.repositories.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).configureEach { repository ->
                   if (repository.url?.host == 'repo.maven.apache.org') {
                       repository.url = project.uri(centralMirror)
