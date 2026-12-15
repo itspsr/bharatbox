@@ -51,6 +51,8 @@ Demo files never transfer to your server. **Files** uploads to the current folde
 
 ## Features
 
+![Share a photo album — Index photos, Create an album, Share a link](docs/guide-album.svg)
+
 | Workspace | What you can do | Worth knowing |
 | --- | --- | --- |
 | **Drive** | Drag in files, resume uploads, search folders, restore versions and recover deleted items. | Set a password and expiry on a share link. Revoke it when you’re done. |
@@ -60,12 +62,9 @@ Demo files never transfer to your server. **Files** uploads to the current folde
 | **Sheets** | Use formulas, multiple worksheets, bar charts and CSV or XLSX import and export. | Keep originals of complex Excel workbooks. |
 | **Vault** | Encrypt files in your browser and unlock them with a passphrase or recovery key. | Up to 32 MiB per file. Store the recovery key separately. |
 
-<details>
-<summary>Earlier Drive interface · Chromium screenshot</summary>
-
 ![Drive before the navigation redesign](docs/drive-preview.png)
 
-</details>
+*Earlier Drive interface, before the navigation redesign.*
 
 ## Try the local demo
 
@@ -93,6 +92,8 @@ Open that HTTPS address on the computer, sign in with the terminal credentials a
 In the server folder, set `DEFAULT_QUOTA_GIB=100` in your local `.env` before starting Compose to allow 100 GiB per new account. The default is 1 GiB. Use a positive whole number. Changing this setting applies to new users after recreating the API. Administrators can change existing limits in **Storage quotas**. Allow room for versions, pending uploads and backups. Quotas do not allocate physical disk space. Maximum upload size is 10,000 × 8 MiB per file, subject to quota and storage capacity.
 
 ## Local setup
+
+![Connect your phone — Start the server, Set up HTTPS, Scan the QR code](docs/guide-phone.svg)
 
 **Laptop or desktop = server. Phone = client.** Keep the computer awake and connected while using the app. Android and iOS do not run this Docker stack directly. A phone can manage an existing server through an SSH client or use the web workspace in a browser.
 
@@ -202,6 +203,8 @@ Next.js and Tailwind serve the web UI and proxy same-origin API requests to Nest
 See the [deployment architecture](docs/architecture.md) for volume and upgrade details. The [API documentation](http://localhost:8080/api/docs) is available when BharatBox is running. See [project status](STATUS.md), [decisions](DECISIONS.md), [bugs](BUGS.md), and [blockers](BLOCKERS.md).
 
 ## Security and administration
+
+![Protect your Vault files — 32 MiB per file, Encrypt in browser, Store key separately](docs/guide-vault.svg)
 
 Enable TOTP two-factor authentication under **Security settings**. Save the single-use recovery codes and review active sessions. Use **Load latest activity** to inspect the last 100 account changes, including automated updates. Activity records contain categories and timestamps and exclude document text and session tokens.
 
