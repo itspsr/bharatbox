@@ -21,33 +21,6 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 > [!IMPORTANT]
 > **Development preview.** Start with sample files, keep independent backups and [test recovery](docs/backup.md). Review [verified features and limitations](STATUS.md) before migrating data.
 
-## Web and mobile web
-
-<table>
-<tr><th>Desktop · Light</th><th>Mobile browser · Dark</th></tr>
-<tr><td width="76%"><img src="docs/sign-in.jpg" alt="BharatBox desktop sign-in with the layered green box illustration"></td><td width="24%"><img src="docs/mobile-sign-in.jpg" alt="BharatBox sign-in in a mobile browser using dark mode"></td></tr>
-</table>
-
-[Quick start](#local-setup) · [Workspace guide](#workspace-guide) · [Architecture](#architecture) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Support](#donations)
-
-## Features
-
-| Workspace | What you can do | Worth knowing |
-| --- | --- | --- |
-| **Drive** | Drag in files, resume uploads, search folders, restore versions and recover deleted items. | Set a password and expiry on a share link. Revoke it when you’re done. |
-| **Photos** | Browse a timeline, inspect EXIF data, find duplicates and share albums. | Index images first. Location links open OpenStreetMap. |
-| **Notes** | Pin checklists, format paragraphs, tag entries and search your notes. | Open the workspace before going offline. Reconnect to sync edits. |
-| **Reminders** | Set one-time, daily or weekly reminders and review your inbox. | External push delivery still needs a device test. |
-| **Sheets** | Use formulas, multiple worksheets, bar charts and CSV or XLSX import and export. | Keep originals of complex Excel workbooks. |
-| **Vault** | Encrypt files in your browser and unlock them with a passphrase or recovery key. | Up to 32 MiB per file. Store the recovery key separately. |
-
-<details>
-<summary>Earlier Drive interface · Chromium screenshot</summary>
-
-![Drive before the navigation redesign](docs/drive-preview.png)
-
-</details>
-
 ## Quick start
 
 <img src="docs/box.gif" alt="BharatBox layered logo" width="100" align="right">
@@ -60,19 +33,38 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 
 <a id="try-android-without-a-server"></a>
 
-Choose **Try demo** to explore on the phone. Connect a personal server to keep uploads across sessions.
+| Mode | Storage | When you leave |
+| --- | --- | --- |
+| **Try demo** | Phone memory, 12 MiB per file and 36 MiB total | **Exit demo** clears the workspace. Originals and saved downloads remain. |
+| **Personal server** | Your server’s storage and account quota | Uploaded files remain after sign-out. |
 
-| Android setup | On-device demo | Personal server |
-|---|---|---|
-| Best for | Practising sign-in, folders, uploads and photos with sample files | Accessing your own persistent Drive and photos |
-| Demo data | Starts empty; add sample files and folders yourself. Practice credentials and a rotating code are provided. | Your server account's existing files; no demo account or sample data is created. |
-| Persistence | Files and session exist only in app memory and clear when you leave the demo. Downloads saved to the device remain. | Files stay on the server after sign-out; the phone's session stays in memory and locks in the background. |
-| Server prerequisites | None; the demo uses an in-process client without a server connection. | An updated BharatBox server reachable at its trusted HTTPS origin, your account credentials and device biometrics. Supply TOTP or a recovery code when prompted. See [phone setup](#connect-a-phone-to-your-computer). |
-| Where uploads go | Into temporary demo memory, up to 12 MiB per file and 36 MiB total; no remote account or backup is created. | On the **Files** tab, both **Upload files** and **Add photos** save to the current folder. On the **Photos** tab, **Add photos** saves to the Drive root. Keep the app open during transfers. |
+Demo files never transfer to your server. **Files** uploads to the current folder. **Photos** saves to the root. [Android walkthrough](https://itspsr.github.io/bharatbox/android.html#practice) · [Mobile build guide](mobile/README.md)
 
-Tap the logout icon or press Back. After demo sign-in, confirm **Exit demo** to clear the workspace or choose **Stay** to continue. This disposes of the demo client and clears its in-memory files; it does not delete the original files you selected or downloads already saved on the phone. Enter or scan your own HTTPS server only after leaving the demo. Demo files are not transferred to it. Use sample files for practice and keep real originals until you have verified a backup.
+## Web and mobile web
 
-[Download the Android test app](https://itspsr.github.io/bharatbox/android.html). Tap **Try demo → Use current code → Verify demo sign-in**. The app fills in `demo@bharatbox.test` and a new password. The six-digit practice code rotates every 30 seconds. Both factors appear on the same screen for demonstration only. Try folders, multi-file uploads, search and the photo grid with sample files up to 12 MiB each and 36 MiB total. Exit to clear the in-memory session. Downloads saved to your device remain. No remote account or backup is created.
+<table>
+<tr><th>Desktop · Light</th><th>Mobile browser · Dark</th></tr>
+<tr><td width="76%"><img src="docs/sign-in.jpg" alt="BharatBox desktop sign-in with the layered green box illustration"></td><td width="24%"><img src="docs/mobile-sign-in.jpg" alt="BharatBox sign-in in a mobile browser using dark mode"></td></tr>
+</table>
+
+[Quick start](#local-setup) · [Workspace guide](#workspace-guide) · [Architecture](#architecture) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Support](#donations)
+
+## Features
+
+![Share a photo album — Index photos, Create an album, Share a link](docs/guide-album.svg)
+
+| Workspace | What you can do | Worth knowing |
+| --- | --- | --- |
+| **Drive** | Drag in files, resume uploads, search folders, restore versions and recover deleted items. | Set a password and expiry on a share link. Revoke it when you’re done. |
+| **Photos** | Browse a timeline, inspect EXIF data, find duplicates and share albums. | Index images first. Location links open OpenStreetMap. |
+| **Notes** | Pin checklists, format paragraphs, tag entries and search your notes. | Open the workspace before going offline. Reconnect to sync edits. |
+| **Reminders** | Set one-time, daily or weekly reminders and review your inbox. | External push delivery still needs a device test. |
+| **Sheets** | Use formulas, multiple worksheets, bar charts and CSV or XLSX import and export. | Keep originals of complex Excel workbooks. |
+| **Vault** | Encrypt files in your browser and unlock them with a passphrase or recovery key. | Up to 32 MiB per file. Store the recovery key separately. |
+
+![Drive before the navigation redesign](docs/drive-preview.png)
+
+*Earlier Drive interface, before the navigation redesign.*
 
 ## Try the local demo
 
@@ -100,6 +92,8 @@ Open that HTTPS address on the computer, sign in with the terminal credentials a
 In the server folder, set `DEFAULT_QUOTA_GIB=100` in your local `.env` before starting Compose to allow 100 GiB per new account. The default is 1 GiB. Use a positive whole number. Changing this setting applies to new users after recreating the API. Administrators can change existing limits in **Storage quotas**. Allow room for versions, pending uploads and backups. Quotas do not allocate physical disk space. Maximum upload size is 10,000 × 8 MiB per file, subject to quota and storage capacity.
 
 ## Local setup
+
+![Connect your phone — Start the server, Set up HTTPS, Scan the QR code](docs/guide-phone.svg)
 
 **Laptop or desktop = server. Phone = client.** Keep the computer awake and connected while using the app. Android and iOS do not run this Docker stack directly. A phone can manage an existing server through an SSH client or use the web workspace in a browser.
 
@@ -136,6 +130,9 @@ Use a test account to create a private folder and upload a sample file. Sign out
 Try **Version history** next. Upload a revised copy, restore the first version and download it to confirm the contents.
 
 ## Workspace guide
+
+<details>
+<summary>Show detailed instructions for all six tools</summary>
 
 Choose a guide to see the steps and limits for each tool.
 
@@ -189,6 +186,8 @@ Open **Vault**, download a recovery key and store it separately. Select that key
 
 </details>
 
+</details>
+
 ## Mobile and language support
 
 The [Flutter app](mobile/README.md) supports folder browsing, multi-file uploads, folder search, a photo grid and streaming downloads on Android 10+ (32 MiB limit on older Android). Keep the app open during transfer. Android debug builds run in CI. Physical-device biometrics, iOS and automatic background backup remain unverified.
@@ -204,6 +203,8 @@ Next.js and Tailwind serve the web UI and proxy same-origin API requests to Nest
 See the [deployment architecture](docs/architecture.md) for volume and upgrade details. The [API documentation](http://localhost:8080/api/docs) is available when BharatBox is running. See [project status](STATUS.md), [decisions](DECISIONS.md), [bugs](BUGS.md), and [blockers](BLOCKERS.md).
 
 ## Security and administration
+
+![Protect your Vault files — 32 MiB per file, Encrypt in browser, Store key separately](docs/guide-vault.svg)
 
 Enable TOTP two-factor authentication under **Security settings**. Save the single-use recovery codes and review active sessions. Use **Load latest activity** to inspect the last 100 account changes, including automated updates. Activity records contain categories and timestamps and exclude document text and session tokens.
 
@@ -237,12 +238,6 @@ npm test
 With Compose running, run `node --test tests/*.integration.mjs`. Install Python Playwright and Chromium to run `python tests/browser.py`.
 
 [Contributing guide](CONTRIBUTING.md) · [Good first issues](https://github.com/itspsr/bharatbox/labels/good%20first%20issue) · [Report an issue](https://github.com/itspsr/bharatbox/issues) · [AGPL-3.0-only license](LICENSE)
-
-## Project keywords
-
-`self-hosted cloud` · `personal cloud storage` · `Google Drive alternative` · `photo backup` · `offline notes` · `recurring reminders` · `online spreadsheets` · `encrypted vault` · `Next.js` · `NestJS` · `Flutter` · `Univer` · `PostgreSQL` · `MinIO` · `Docker Compose`
-
-[Local setup](#local-setup) · [Explore more projects by Pratik Kumar](https://itspsr.github.io/projects.html#start-here)
 
 ## Contributors
 

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 236" role="img" aria-labelledby="title">
+<title id="title">Connect your phone — Start the server → Set up HTTPS → Scan the QR code</title>
+<rect width="960" height="236" rx="24" fill="#0b392f"/>
+<text x="36" y="42" font-family="sans-serif" font-weight="bold" font-size="24" fill="#a3e6c6">Connect your phone</text>
+<g transform="translate(160 119)">
+<circle r="51" fill="#c2f6dc"/>
+<path transform="translate(-36 -36)" d="M5 8h62v43H5z M36 51v12 M21 63h30 M22 25l7 6-7 6 M37 37h11" stroke="#0b392f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text y="89" font-family="sans-serif" text-anchor="middle" font-size="23" fill="white">Start the server</text>
+<path d="M90 0h140m-12-12 12 12-12 12" fill="none" stroke="#84ccae" stroke-width="4"/>
+</g>
+<g transform="translate(480 119)">
+<circle r="51" fill="#fff0bc"/>
+<path transform="translate(-36 -36)" d="M14 31h44v34H14z M22 31V19a14 14 0 0 1 28 0v12 M36 45v7" stroke="#0b392f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text y="89" font-family="sans-serif" text-anchor="middle" font-size="23" fill="white">Set up HTTPS</text>
+<path d="M90 0h140m-12-12 12 12-12 12" fill="none" stroke="#84ccae" stroke-width="4"/>
+</g>
+<g transform="translate(800 119)">
+<circle r="51" fill="#c8e9ff"/>
+<path transform="translate(-36 -36)" d="M18 4h36v64H18z M31 59h10 M26 19h6v6h-6z M40 19h6v6h-6z M26 33h6v6h-6z M40 33v6h6" stroke="#0b392f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text y="89" font-family="sans-serif" text-anchor="middle" font-size="23" fill="white">Scan the QR code</text>
+
+</g>
+</svg>
