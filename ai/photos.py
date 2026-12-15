@@ -1,5 +1,6 @@
 """Optional local inference. No models are downloaded or retained by this script."""
 import argparse
+import json
 import getpass
 import math
 import os
@@ -20,6 +21,12 @@ def group(groups, vector, photo, threshold=0.45):
         groups.append((unit, {photo}))
 
 
+def export_people(path, groups):
+    matches = [sorted({photo for photo, _ in members}) for _, members in groups]
+    with open(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'w') as output:
+        json.dump({'groups': [ids for ids in matches if len(ids) > 1]}, output)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--origin', default='http://localhost:8080')
@@ -27,7 +34,10 @@ def main():
     parser.add_argument('--clip', help='Local CLIP model and processor directory')
     parser.add_argument('--query')
     parser.add_argument('--faces', nargs=2, metavar=('YUNET', 'SFACE'))
+    parser.add_argument('--people', help='Create a private JSON file for the Photos > People view')
     opts = parser.parse_args()
+    if opts.people and not opts.faces:
+        parser.error('--people requires --faces')
     url = urlsplit(opts.origin)
     if (not url.hostname or url.username or url.path or url.query or url.fragment or
             (url.scheme != 'https' and opts.origin != 'http://localhost:8080')):
@@ -82,6 +92,8 @@ def main():
                             group(groups, recognizer.feature(crop).flatten().tolist(), label)
         finally:
             call('DELETE', 'auth/session')
+    if opts.people:
+        export_people(opts.people, groups)
     for score, label in sorted(results, reverse=True)[:20]:
         print(round(score, 2), label)
     for index, (_, members) in enumerate(groups, 1):

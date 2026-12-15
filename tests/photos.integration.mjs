@@ -64,7 +64,16 @@ test('Private indexing, duplicate detection, scoped album previews and revocatio
   const path = 'albums/' + album.id;
   await request(path + '/photos/' + file.id, { method:'PUT', cookie:other, status:404 });
   await request(path + '/photos/' + file.id, { method:'PUT', cookie, status:204 });
-  const body = await (await request(path + '/share',{ method:'POST', cookie, status:201 })).json();
+  const reader = await (await request('account',{cookie:other})).json();
+  const image = 'incoming/'+album.id+'/'+file.id;
+  await request(image,{cookie:other,status:404});
+  await request(path+'/readers',{cookie,method:'POST',body:{email:reader.email},status:204});
+  assert.deepEqual((await (await request('incoming',{cookie:other})).json())[0].ids,[file.id]);
+  await request(image,{cookie:other});
+  await request(path+'/readers/'+reader.id,{cookie,method:'DELETE',status:204});
+  await request(image,{cookie:other,status:404});
+  await request(path+'/share',{method:'POST',cookie,body:{days:0},status:400});
+  const body = await (await request(path + '/share',{ method:'POST', cookie, body:{days:7}, status:201 })).json();
   const open = (image, status = 200) => request('public/albums' + (image ? '?image=' + image : ''), { method:'POST', body, status });
   assert.deepEqual(await (await open()).json(), { name:'Trip', ids:[file.id] });
   const jpg = await open(file.id);

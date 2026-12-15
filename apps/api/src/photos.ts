@@ -56,7 +56,7 @@ async function thumbnail(owner: string, id: string) {
 
 async function sharedAlbum(raw: unknown) {
   if (typeof raw !== 'string' || !/^[\w-]{43}$/.test(raw)) unavailable();
-  const { rows } = await db.query('SELECT id, owner_id, name FROM albums WHERE share_hash=$1', [digest(raw)]);
+  const { rows } = await db.query('SELECT id, owner_id, name FROM albums WHERE share_hash=$1 AND (link_until IS NULL OR link_until>now())', [digest(raw)]);
   if (!rows.length) unavailable();
   return rows[0];
 }
@@ -88,7 +88,7 @@ export class PhotosController {
 
   @Get('albums')
   async albums(@Req() req: Request) {
-    return (await db.query('SELECT id, name, share_hash IS NOT NULL AS shared FROM albums WHERE owner_id=$1 ORDER BY name', [(await account(req)).id])).rows;
+    return (await db.query('SELECT id, name, share_hash IS NOT NULL AND (link_until IS NULL OR link_until>now()) AS shared, link_until AS "expiresAt" FROM albums WHERE owner_id=$1 ORDER BY name', [(await account(req)).id])).rows;
   }
 
   @Post('albums')
@@ -124,11 +124,56 @@ export class PhotosController {
     await db.query('DELETE FROM albums WHERE owner_id=$1 AND id=$2', [owner, requiredId(id)]);
   }
 
+  @Get('albums/:id/readers')
+  async readers(@Req() req: Request, @Param('id') id: string) {
+    const owner = (await account(req)).id;
+    return (await db.query(`SELECT u.id,u.email FROM album_readers r JOIN albums a ON a.id=r.album_id
+      JOIN users u ON u.id=r.reader_id WHERE a.owner_id=$1 AND a.id=$2 ORDER BY u.email`,[owner,requiredId(id)])).rows;
+  }
+
+  @Post('albums/:id/readers')
+  @HttpCode(204)
+  async invite(@Req() req: Request, @Param('id') id: string, @Body() body: { email?: string }) {
+    const owner = (await account(req)).id;
+    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+    if (!email || email.length>320) throw new BadRequestException('Enter an email');
+    await db.query(`INSERT INTO album_readers(album_id,reader_id)
+      SELECT a.id,u.id FROM albums a JOIN users u ON u.email=$3
+      WHERE a.owner_id=$1 AND a.id=$2 AND u.id<>a.owner_id ON CONFLICT DO NOTHING`,[owner,requiredId(id),email]);
+  }
+
+  @Delete('albums/:id/readers/:reader')
+  @HttpCode(204)
+  async uninvite(@Req() req: Request, @Param('id') id: string, @Param('reader') reader: string) {
+    const owner = (await account(req)).id;
+    await db.query(`DELETE FROM album_readers r USING albums a WHERE a.id=r.album_id
+      AND a.owner_id=$1 AND a.id=$2 AND r.reader_id=$3`,[owner,requiredId(id),requiredId(reader)]);
+  }
+
+  @Get('incoming')
+  async incoming(@Req() req: Request) {
+    return (await db.query(`SELECT a.id,a.name,u.email,
+      ARRAY(SELECT ap.item_id FROM album_photos ap WHERE ap.album_id=a.id ORDER BY ap.item_id) AS ids
+      FROM album_readers r JOIN albums a ON a.id=r.album_id JOIN users u ON u.id=a.owner_id
+      WHERE r.reader_id=$1 ORDER BY a.name`,[(await account(req)).id])).rows;
+  }
+
+  @Get('incoming/:id/:file')
+  async received(@Req() req: Request, @Param('id') id: string, @Param('file') file: string) {
+    const reader = (await account(req)).id;
+    const result = await db.query(`SELECT p.owner_id FROM album_readers r JOIN album_photos p ON p.album_id=r.album_id
+      WHERE r.reader_id=$1 AND r.album_id=$2 AND p.item_id=$3`,[reader,requiredId(id),requiredId(file)]);
+    if (!result.rowCount) unavailable();
+    return thumbnail(result.rows[0].owner_id,file);
+  }
+
   @Post('albums/:id/share')
-  async share(@Req() req: Request, @Param('id') id: string) {
+  async share(@Req() req: Request, @Param('id') id: string, @Body() body: { days?: number }) {
+    const days = body?.days;
+    if (days !== undefined && ![1,7,30].includes(days)) throw new BadRequestException('Invalid expiry');
     const owner = (await account(req)).id;
     const raw = token();
-    const result = await db.query('UPDATE albums SET share_hash=$1 WHERE owner_id=$2 AND id=$3',[digest(raw),owner,requiredId(id)]);
+    const result = await db.query('UPDATE albums SET share_hash=$1,link_until=$4 WHERE owner_id=$2 AND id=$3',[digest(raw),owner,requiredId(id),days ? new Date(Date.now()+days*86400000) : null]);
     if (!result.rowCount) unavailable();
     return { token:raw };
   }
@@ -137,7 +182,7 @@ export class PhotosController {
   @HttpCode(204)
   async revoke(@Req() req: Request, @Param('id') id: string) {
     const owner = (await account(req)).id;
-    await db.query('UPDATE albums SET share_hash=NULL WHERE owner_id=$1 AND id=$2',[owner,requiredId(id)]);
+    await db.query('UPDATE albums SET share_hash=NULL,link_until=NULL WHERE owner_id=$1 AND id=$2',[owner,requiredId(id)]);
   }
 
   @Post('public/albums')
