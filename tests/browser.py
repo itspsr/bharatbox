@@ -148,9 +148,6 @@ with sync_playwright() as playwright:
         page.keyboard.press("Escape")
         page.reload()
         expect(page.get_by_role("button", name="Documents", exact=True)).to_be_visible()
-        if width == 1280 and os.getenv("CAPTURE_TOUR"):
-            from gallery_tour import capture
-            capture(page, base)
         page.get_by_role("button", name="Sign out").click()
         expect(page.get_by_role("heading", name="Sign in")).to_be_visible()
         context.close()

@@ -38,11 +38,7 @@ jobs:
       - name: Run Chromium end-to-end tests
         if: ${{ !cancelled() && steps.api.outcome == 'success' }}
         run: |
-          mkdir -p captures
-          node -e 'const sharp=require("sharp"); for(let n=0;n<9;n++)sharp("tests/tour.jpg").extract({left:(n%3)*418+8,top:Math.floor(n/3)*418+8,width:402,height:402}).jpeg({quality:90}).toFile("tests/sample-"+n+".jpg")'
           docker run --rm --init --ipc=host --network=host \
-            --mount "type=bind,source=$PWD/captures,target=/captures" \
-            --env CAPTURE_TOUR=1 \
             --env PLAYWRIGHT_VERSION \
             --mount "type=bind,source=$PWD/tests,target=/tests,readonly" \
             --mount "type=bind,source=$PWD/docs,target=/docs,readonly" \
@@ -50,30 +46,6 @@ jobs:
             sh -ec 'python -m pip install --disable-pip-version-check "playwright==$PLAYWRIGHT_VERSION"
             python /tests/browser.py
             exec python /tests/browser_setup.py'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: gallery-tour
-          path: captures/*.jpg
-          if-no-files-found: error
       - run: node --test tests/restore.mjs
       - if: failure()
         run: docker compose logs
-
-  screenshots:
-    needs: verification
-    if: github.event_name == 'push' && github.repository == 'itspsr/bharatbox' && github.ref == 'refs/heads/feature/album-collections'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: gallery-tour
-          path: docs/tour
-      - run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/tour/{drive-grid,collections,collections-mobile,people,photo-viewer,sharing,timeline}.jpg
-          git commit -m 'Capture the BharatBox workspace with synthetic sample images'
-          git push origin HEAD:refs/heads/feature/album-collections

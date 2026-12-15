@@ -131,7 +131,7 @@ class DemoClient extends http.BaseClient {
       photo = _data.takeBytes();
       final id = rows.length.toString();
       files[id] = photo!;
-      rows.add({'id':id,'name':pending['name'],'kind':'file','bytes':_size,'parent_id':pending['parent']});
+      rows.add({'id':id,'digest':sha256.convert(photo!).toString(),'name':pending['name'],'kind':'file','bytes':_size,'parent_id':pending['parent']});
       _size = 0;
       return reply(200);
     }

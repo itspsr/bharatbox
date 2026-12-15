@@ -11,6 +11,15 @@ def check_pages(page, base, width):
     for name in ["index", "roadmap", "photos", "android", "server", "demo", "download"]:
         page.goto(f"{base}/{name}.html")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, width)
+        if name in ("index", "photos"):
+            selector, image = ("[data-shot]", "#preview img") if name == "index" else ("[data-view]", "#tour img")
+            choices = page.locator(selector)
+            expect(choices).to_have_count(7)
+            for choice in choices.all():
+                choice.click()
+                path = choice.get_attribute("data-shot" if name == "index" else "data-view")
+                expect(page.locator(image)).to_have_attribute("src",path)
+                page.locator(image).evaluate("img => {img.loading='eager';return img.decode()}")
         if name == "roadmap":
             expect(page.get_by_role("heading", name="Roadmap")).to_be_visible()
         if name == "photos":

@@ -49,12 +49,24 @@ Demo files never transfer to your server. **Files** uploads to the current folde
 - **Share originals** — **Share original** offers a password and expiry. Recipients can download embedded metadata, including location.
 - **People** — Import local matches with consent. Groups clear when you leave Photos. Review matches before sharing.
 
-## Web and mobile web
+## Collections
+
+Open **Photos → Collections**. Recently saved sorts by upload date. Mark favourites in the viewer and browse videos or documents from Drive. Index photos for duplicates and vertical portraits. Selfies use filename hints. You can also label photos manually.
 
 <table>
-<tr><th>Desktop · Light</th><th>Mobile browser · Dark</th></tr>
-<tr><td width="76%"><img src="docs/sign-in.jpg" alt="BharatBox desktop sign-in with the layered green box illustration"></td><td width="24%"><img src="docs/mobile-sign-in.jpg" alt="BharatBox sign-in in a mobile browser using dark mode"></td></tr>
+<tr><th>Desktop</th><th>Mobile web</th></tr>
+<tr><td width="78%"><img src="docs/tour/collections.jpg" alt="BharatBox Collections with photo covers, counts and a personal album"></td><td width="22%"><img src="docs/tour/collections-mobile.jpg" alt="Two-column Collections on a phone"></td></tr>
 </table>
+
+| Drive previews | Photo viewer |
+| --- | --- |
+| ![Drive thumbnails](docs/tour/drive-grid.jpg) | ![Zoom, sharing and favourite controls](docs/tour/photo-viewer.jpg) |
+| **Partner sharing** | **People** |
+| ![Album sharing and expiry controls](docs/tour/sharing.jpg) | ![Imported group of sample photos](docs/tour/people.jpg) |
+
+[Full timeline](docs/tour/timeline.jpg) · [Interactive screenshot tour](https://itspsr.github.io/bharatbox/photos.html#tour)
+
+*Chromium screenshots use synthetic sample photos and an example group. People requires a separate local model.*
 
 [Quick start](#local-setup) · [Workspace guide](#workspace-guide) · [Architecture](#architecture) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Support](#donations)
 
@@ -71,9 +83,7 @@ Demo files never transfer to your server. **Files** uploads to the current folde
 | **Sheets** | Use formulas, multiple worksheets, bar charts and CSV or XLSX import and export. | Keep originals of complex Excel workbooks. |
 | **Vault** | Encrypt files in your browser and unlock them with a passphrase or recovery key. | Up to 32 MiB per file. Store the recovery key separately. |
 
-![Drive before the navigation redesign](docs/drive-preview.png)
 
-*Earlier Drive interface, before the navigation redesign.*
 
 ## Try the local demo
 
