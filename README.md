@@ -25,7 +25,7 @@ BharatBox is an open-source personal cloud for your own server. Share a folder鈥
 
 <img src="docs/box.gif" alt="BharatBox layered logo" width="100" align="right">
 
-- **Explore on Android** 路 [Get Beta 7](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
+- **Explore on Android** 路 [Get Beta 8](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
 - **Host on your computer** 路 Start Docker with Compose v2, [download the ZIP](https://github.com/itspsr/bharatbox/archive/refs/heads/main.zip) and extract it to a permanent folder. In the folder containing `compose.yaml`, run `docker compose up -d --build --wait`. Open [localhost:8080](http://localhost:8080). For easier updates, use the [Git installation](#local-setup).
 - **Connect your phone** 路 Follow the [private HTTPS guide](https://itspsr.github.io/bharatbox/server.html). Scan the server QR or enter the hostname. Tap **Where do I get a server?** for in-app help.
 
