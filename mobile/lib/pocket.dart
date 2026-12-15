@@ -95,6 +95,87 @@ Future<void> sendPocket(PocketPair pair, String name, Uint8List bytes) async {
   }
 }
 
+Future<void> cleanPocketTemps(Directory directory) async {
+  final cutoff=DateTime.now().subtract(const Duration(hours:1));
+  await for(final entry in directory.list(followLinks:false)){
+    if(entry is! File || !RegExp(r'^\.[a-zA-Z0-9_-]{12}\.part
+  final Directory directory;
+  final void Function(String) notify;
+  final Future<bool> Function()? ready;
+  PocketInbox(this.directory,this.notify,{this.ready});
+  ServerSocket? _server;
+  Socket? _client;
+  Timer? _expiry;
+  bool get running => _server != null;
+  Future<PocketPair> start(InternetAddress address,{Duration duration=const Duration(minutes:5)}) async {
+    await stop();
+    await directory.create(recursive:true);
+    final server = await ServerSocket.bind(address,0,backlog:2);
+    _server=server;
+    final pair=PocketPair(address.address,server.port,_bytes(32));
+    _expiry=Timer(duration,(){
+      stop();
+      notify('Pairing expired. Start again.');
+    });
+    server.listen((socket) async {
+      if (_server != server || _client != null) {socket.destroy();return;}
+      _client=socket;
+      File? temp;
+      bool committed=false;
+      try {
+        final wire=await _read(socket,pocketLimit+209).timeout(const Duration(seconds:60));
+        final data=await _decrypt(pair,wire,1);
+        final end=data.indexOf(0);
+        if (end<1 || data.length-end-1>pocketLimit || end==data.length-1) throw const FormatException();
+        final name=_safeName(utf8.decode(data.sublist(0,end)));
+        if (ready!=null && !await ready!()) throw StateError('Storage or power');
+        if (_server!=server) return;
+        final tag=base64Url.encode(_bytes(9));
+        temp=File('${directory.path}/.$tag.part');
+        await temp.writeAsBytes(data.sublist(end+1),flush:true);
+        if (_server!=server) return;
+        final target=File('${directory.path}/${tag}_$name');
+        if (await target.exists() || _server!=server) throw StateError('Unavailable');
+        temp.renameSync(target.path);
+        committed=true;
+        final receipt=await _encrypt(pair,hashes.sha256.convert(wire).bytes,2);
+        await _write(socket,receipt);
+        await socket.close();
+      } catch (_) {
+        if (!committed && _server==server) notify('Transfer failed. Check pairing, battery and free space.');
+      } finally {
+        if (temp!=null && await temp.exists()) {
+          try {await temp.delete();} catch (_) {}
+        }
+        socket.destroy();
+        if (_client==socket) _client=null;
+        if (committed && _server==server) {
+          await stop();
+          notify('Saved to Pocket inbox. Receiver stopped.');
+        }
+      }
+    },onError:(Object error){
+      if (_server==server) {stop();notify('Receiver stopped. Check Wi-Fi.');}
+    });
+    return pair;
+  }
+
+  Future<void> stop() async {
+    _expiry?.cancel();
+    final server=_server;
+    _server=null;
+    _client?.destroy();
+    _client=null;
+    await server?.close();
+  }
+}
+).hasMatch(entry.uri.pathSegments.last))continue;
+    try{
+      if((await entry.lastModified()).isBefore(cutoff))await entry.delete();
+    }on FileSystemException{continue;}
+  }
+}
+
 class PocketInbox {
   final Directory directory;
   final void Function(String) notify;

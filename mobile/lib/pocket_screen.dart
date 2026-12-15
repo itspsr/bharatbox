@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:material_ui/material_ui.dart';
@@ -29,6 +30,8 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     run(() async {
       final root=await getApplicationDocumentsDirectory();
       final dir=await Directory('${root.path}/pocket').create(recursive:true);
+      await cleanPocketTemps(dir);
+      if(!mounted)return;
       inbox=PocketInbox(dir,(text){
         if(!mounted)return;
         setState((){
@@ -119,7 +122,11 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
         FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Send'))]));
     if(!mounted || confirmed!=true)return;
     setState(()=>message='Sending… Keep both apps open.');
-    await sendPocket(target,name,await file.readAsBytes());
+    final bytes=await file.openRead(0,length+1).fold<BytesBuilder>(
+        BytesBuilder(copy:false),(buffer,chunk)=>buffer..add(chunk));
+    if(!mounted)return;
+    if(bytes.length!=length){message='File changed. Select it again.';return;}
+    await sendPocket(target,name,bytes.takeBytes());
     message='Receiver confirmed storage.';
   }
 

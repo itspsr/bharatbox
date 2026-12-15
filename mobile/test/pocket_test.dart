@@ -4,6 +4,19 @@ import 'package:bharatbox/pocket.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main(){
+  test('Clean up only stale interrupted transfers',() async {
+    final dir=await Directory.systemTemp.createTemp('pocket-clean');
+    try{
+      final old=await File('${dir.path}/.abcd1234ABCD.part').create();
+      await old.setLastModified(DateTime.now().subtract(const Duration(hours:2)));
+      final active=await File('${dir.path}/.abcd1234EFGH.part').create();
+      final original=await File('${dir.path}/holiday.jpg').create();
+      await cleanPocketTemps(dir);
+      expect(old.existsSync(),false);
+      expect(active.existsSync(),true);
+      expect(original.existsSync(),true);
+    }finally{await dir.delete(recursive:true);}
+  });
   test('Pairing is limited to private IPv4 addresses',(){
     final key=List<int>.filled(32,1);
     final code=PocketPair('192.168.1.5',34567,key).code;

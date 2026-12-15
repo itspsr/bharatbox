@@ -1,9 +1,9 @@
 name: Flutter
 on:
   push:
-    paths: ['mobile/**', '.github/workflows/mobile.yml']
+    paths: ['mobile/**', '!mobile/**/*.md', '.github/workflows/mobile.yml']
   pull_request:
-    paths: ['mobile/**', '.github/workflows/mobile.yml']
+    paths: ['mobile/**', '!mobile/**/*.md', '.github/workflows/mobile.yml']
 permissions:
   contents: read
 jobs:
@@ -22,6 +22,7 @@ jobs:
         with:
           flutter-version: '3.50.3'
           channel: stable
+      - run: python3 -m unittest test_sign
       - run: python3 prepare.py
       - run: flutter pub get
       - run: flutter analyze
@@ -39,11 +40,13 @@ jobs:
           def centralMirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
           beforeSettings { settings ->
               settings.pluginManagement.repositories {
+                  google()
                   maven { url = centralMirror }
                   gradlePluginPortal()
               }
           }
           beforeProject { project ->
+              project.buildscript.repositories.google()
               project.buildscript.repositories.maven { url = centralMirror }
               project.repositories.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).configureEach { repository ->
                   if (repository.url?.host == 'repo.maven.apache.org') {
@@ -52,7 +55,7 @@ jobs:
               }
           }
           GRADLE
-            flutter build apk --debug
+            flutter build apk --debug || { sleep 30; flutter build apk --debug; }
           fi
       - name: Verify Android test package
         run: |
