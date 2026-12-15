@@ -1,6 +1,6 @@
 services:
   initialize:
-    image: node:24-bookworm-slim
+    image: node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
     volumes:
     - /DATA/AppData/$AppID/db-credentials:/run/bharatbox/db
     - /DATA/AppData/$AppID/storage-credentials:/run/bharatbox/storage
@@ -27,7 +27,7 @@ services:
       \ publicKey, privateKey }), { mode: 0o400 });\n  chownSync(temporary, 1000, 1000);\n  renameSync(temporary,\
       \ pushPath);\n}\n"
   db:
-    image: postgres:17
+    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
     environment:
       POSTGRES_USER: bharatbox
       POSTGRES_DB: bharatbox
@@ -79,7 +79,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-    image: ghcr.io/itspsr/bharatbox-storage:preview-78301f6
+    image: ghcr.io/itspsr/bharatbox-storage:preview-78301f6@sha256:14decdf8772b883c679056629a71d0e8a1ebcb246889dd457f043d8df62ca94c
     restart: unless-stopped
   api:
     entrypoint:
@@ -115,7 +115,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-    image: ghcr.io/itspsr/bharatbox-app:preview-78301f6
+    image: ghcr.io/itspsr/bharatbox-app:preview-78301f6@sha256:c34a0ab0599b1cba275462ffafa56a2e2516ac23c06ce87b48a589f6f25f0f4c
     restart: unless-stopped
     x-casaos:
       envs:
@@ -123,7 +123,7 @@ services:
         description:
           en_US: Exact browser origin, including scheme and port. Example http://192.168.1.20:18480
   redis:
-    image: redis:8-alpine
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     command:
     - redis-server
     - --appendonly
@@ -181,7 +181,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-    image: ghcr.io/itspsr/bharatbox-app:preview-78301f6
+    image: ghcr.io/itspsr/bharatbox-app:preview-78301f6@sha256:c34a0ab0599b1cba275462ffafa56a2e2516ac23c06ce87b48a589f6f25f0f4c
   web:
     command: npm run web -- --hostname 0.0.0.0 --port 8080
     ports:
@@ -200,7 +200,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-    image: ghcr.io/itspsr/bharatbox-app:preview-78301f6
+    image: ghcr.io/itspsr/bharatbox-app:preview-78301f6@sha256:c34a0ab0599b1cba275462ffafa56a2e2516ac23c06ce87b48a589f6f25f0f4c
     restart: unless-stopped
 networks:
   jobs:

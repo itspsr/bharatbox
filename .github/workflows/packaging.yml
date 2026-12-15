@@ -39,7 +39,10 @@ jobs:
           cp -r ../integrations/casaos/Apps/BharatBox Apps/
           export AppID=bharatbox
           python .github/actions/validate-compose/scripts/validate_compose.py --app-path BharatBox --report-json /tmp/report.json
-          bash scripts/build_dist.sh
+          mkdir -p /tmp/store/Apps
+          cp -r Apps/BharatBox /tmp/store/Apps/
+          cp store-config.json supported-languages.json /tmp/store/
+          SOURCE_DIR=/tmp/store bash scripts/build_dist.sh
           test -s dist/index.json
           test -s dist/apps/io.github.itspsr.bharatbox/docker-compose.yml
       - uses: actions/checkout@v4
@@ -69,13 +72,6 @@ jobs:
         run: |
           pip install PyYAML
           export TEST_ORIGIN=http://127.0.0.1:18480 PUBLIC_ORIGIN=http://127.0.0.1:18480 AppID=bharatbox APP_DATA_DIR="$RUNNER_TEMP/umbrel" DEVICE_DOMAIN_NAME=127.0.0.1 APP_PROXY_PORT=18480 BB_PORT=18480 BB_DOMAIN=test.invalid BB_DATA="$RUNNER_TEMP/yuno"
-          for target in app storage; do
-            image=ghcr.io/itspsr/bharatbox-$target:preview-78301f6
-            if ! docker pull "$image"; then
-              echo "::warning::Using a local $target build for gateway tests"
-              docker build --target "$target" -t "$image" .
-            fi
-          done
           for platform in casaos umbrel yunohost; do
             export COMPOSE_PROJECT_NAME="check-$platform" COMPOSE_FILE="$RUNNER_TEMP/$platform.yaml"
             python integrations/check-stack.py "$platform" "$COMPOSE_FILE"
