@@ -39,9 +39,9 @@ dialog::backdrop{background:#000d}dialog img{width:100%;height:65vh;object-fit:c
 <span class="tag">BharatBox / Photos</span>
 <h1>Your photos, <strong>up close.</strong></h1>
 <p>Try the gallery with up to 24 sample images. This page keeps them in your browser. No uploads or account required.</p>
-<div class="row"><label class="pick">Choose photos<input type="file" id="files" multiple accept="image/png,image/jpeg,image/webp,image/gif"></label>
+<div class="row"><button id="sample">Load sample album</button><label class="pick">Choose photos<input type="file" id="files" multiple accept="image/png,image/jpeg,image/webp,image/gif"></label>
 <button id="clear" hidden>Clear gallery</button><a href="server.html">Set up BharatBox →</a></div>
-<p role="status" id="notice"></p><div id="tray"></div>
+<p>Sample images are AI-generated. Open a photo and use ← or → to browse.</p><p role="status" id="notice"></p><div id="tray"></div>
 <dialog aria-label="Photo viewer"><img id="photo" alt=""><div class="row"><button id="back">Previous</button><button id="next">Next</button><button id="close">Close</button><span id="name"></span></div></dialog>
 <div id="tour"><span class="tag">Workspace tour</span><h2>Seven ways to browse.</h2>
 <p>Recently saved, Favourites, Selfies, Videos, Portraits, Duplicates and Documents. Open a photo to mark favourites and add labels. Index images for exact duplicates and vertical portraits.</p>
@@ -83,14 +83,38 @@ function show(n){
  el('name').textContent=(index+1)+' / '+entries.length+' · '+item.name
  if(!viewer.open)viewer.showModal()
 }
+let generation=0
 el('files').onchange=e=>{
+ generation++
  const files=Array.from(e.target.files)
+ e.target.value=''
+ render(files)
+}
+async function sampleAlbum(){
+ const current=++generation
+ el('notice').textContent='Loading sample photos…'
+ try{
+  const source=new Image()
+  source.src='sample.jpg'
+  await source.decode()
+  const names=['Himalayas','Hike','Goa','Jaipur','Portrait','Lake','Notes','Milo','Lanterns']
+  const files=names.map((name,i)=>{
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=402
+    canvas.getContext('2d').drawImage(source,(i%3)*418+8,Math.floor(i/3)*418+8,402,402,0,0,402,402)
+    return {name,type:'image/jpeg',size:0,url:canvas.toDataURL('image/jpeg',0.9)}
+  })
+  if(current===generation)render(files)
+ }catch{if(current===generation)el('notice').textContent='Sample unavailable. Try a local photo.'}
+}
+el('sample').onclick=sampleAlbum
+if(location.hash==='#sample')sampleAlbum()
+function render(files){
  if(!files.length)return
  reset()
- e.target.value=''
  for(const f of files){
   if(entries.length>=24||f.size>33554432||!['image/jpeg','image/png','image/webp','image/gif'].includes(f.type))continue
-  const url=URL.createObjectURL(f),n=entries.length
+  const url=f.url||URL.createObjectURL(f),n=entries.length
   entries.push({url,name:f.name})
   const button=document.createElement('button'),image=new Image()
   image.alt=f.name
@@ -103,7 +127,7 @@ el('files').onchange=e=>{
  el('clear').hidden=!entries.length
  el('notice').textContent=entries.length+' selected'+(entries.length<files.length?' · Limit 24 JPEG, PNG, WebP or GIF files up to 32 MiB each.':'')
 }
-el('clear').onclick=reset
+el('clear').onclick=()=>{generation++;reset()}
 el('close').onclick=()=>viewer.close()
 el('back').onclick=()=>show(index-1)
 el('next').onclick=()=>show(index+1)

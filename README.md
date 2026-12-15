@@ -23,6 +23,8 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 
 ## Quick start
 
+[Try sample photos](https://itspsr.github.io/bharatbox/photos.html#sample) · [30-second tour](https://itspsr.github.io/bharatbox/#watch) · [Compare costs](https://itspsr.github.io/bharatbox/compare.html) · [हिन्दी गाइड](https://itspsr.github.io/bharatbox/hindi.html) · [Community](https://itspsr.github.io/bharatbox/community.html)
+
 <img src="docs/box.gif" alt="BharatBox layered logo" width="100" align="right">
 
 - **Explore on Android** · [Get Beta 9](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
