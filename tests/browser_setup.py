@@ -8,9 +8,19 @@ from playwright.sync_api import expect, sync_playwright
 
 def check_pages(page, base, width):
     page.set_viewport_size({"width": width, "height": 850})
-    for name in ["index", "android", "server", "demo", "download"]:
+    for name in ["index", "roadmap", "android", "server", "demo", "download"]:
         page.goto(f"{base}/{name}.html")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, width)
+        if name == "index":
+            menu = page.locator(".menu")
+            if width <= 900:
+                menu.click()
+                expect(page.locator("#links")).to_be_visible()
+                page.keyboard.press("Escape")
+                expect(page.locator("#links")).to_be_hidden()
+                expect(menu).to_be_focused()
+            page.locator('.hero a[href="#setup"]').click()
+            expect(page.locator("#setup")).to_be_in_viewport()
         if name in ("android", "server"):
             for mode, ext in [("reduce", "png"), ("no-preference", "gif")]:
                 page.emulate_media(reduced_motion=mode)
