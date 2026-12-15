@@ -1,0 +1,86 @@
+name: Platform package checks
+on:
+  push:
+    branches: [packaging/platforms]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  manifests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: pip install PyYAML jsonschema
+      - uses: actions/checkout@v4
+        with:
+          repository: YunoHost/apps
+          ref: 529b3e3d22d1187a75609106fb688450bb5d7533
+          path: upstream-yuno
+          persist-credentials: false
+      - name: YunoHost schema and hooks
+        run: |
+          python -c 'import json,jsonschema,tomllib;jsonschema.validate(tomllib.load(open("integrations/yunohost/manifest.toml","rb")),json.load(open("upstream-yuno/schemas/manifest.v2.schema.json")))'
+          for script in integrations/yunohost/scripts/*; do bash -n "$script"; done
+          BB_DATA=/tmp/bb BB_DOMAIN=test.invalid BB_PORT=18480 docker compose -f integrations/yunohost/conf/compose.yaml config -q
+      - uses: actions/checkout@v4
+        with:
+          repository: IceWhaleTech/CasaOS-AppStore
+          ref: 00d7a65411ac33e7105883c4b9fa78704527e8cf
+          path: upstream-casa
+          persist-credentials: false
+      - name: CasaOS validation and store build
+        run: |
+          cd upstream-casa
+          cp -r ../integrations/casaos/Apps/BharatBox Apps/
+          export AppID=bharatbox
+          python .github/actions/validate-compose/scripts/validate_compose.py --app-path BharatBox --report-json /tmp/report.json
+          bash scripts/build_dist.sh
+          test -s dist/index.json
+          test -s dist/apps/io.github.itspsr.bharatbox/docker-compose.yml
+      - uses: actions/checkout@v4
+        if: always()
+        with:
+          repository: getumbrel/umbrel-apps
+          ref: 9bca4abcde8b5a3f882fc427ced6dd0d6cc561d4
+          path: upstream-umbrel
+          persist-credentials: false
+      - name: Umbrel linter
+        if: always()
+        run: |
+          cd upstream-umbrel
+          cp -r ../integrations/umbrel/itspsr-bharatbox .
+          npm install --ignore-scripts
+          npm run lint:apps -- itspsr-bharatbox --check-images
+  runtime:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test persistence behind simulated gateways
+        run: |
+          pip install PyYAML
+          export TEST_ORIGIN=http://127.0.0.1:18480 PUBLIC_ORIGIN=http://127.0.0.1:18480 AppID=bharatbox APP_DATA_DIR="$RUNNER_TEMP/umbrel" DEVICE_DOMAIN_NAME=127.0.0.1 APP_PROXY_PORT=18480 BB_PORT=18480 BB_DOMAIN=test.invalid BB_DATA="$RUNNER_TEMP/yuno"
+          for target in app storage; do
+            image=ghcr.io/itspsr/bharatbox-$target:preview-78301f6
+            if ! docker pull "$image"; then
+              echo "::warning::Using a local $target build for gateway tests"
+              docker build --target "$target" -t "$image" .
+            fi
+          done
+          for platform in casaos umbrel yunohost; do
+            export COMPOSE_PROJECT_NAME="check-$platform" COMPOSE_FILE="$RUNNER_TEMP/$platform.yaml"
+            python integrations/check-stack.py "$platform" "$COMPOSE_FILE"
+            docker compose config -q
+            docker compose up --wait --wait-timeout 240
+            node --test tests/compose-persistence.mjs
+            docker compose down
+          done
