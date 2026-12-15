@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as hashes;
 import 'package:cryptography/cryptography.dart';
 
-const pocketLimit = 8 * 1024 * 1024;
+const pocketLimit = 512 * 1024 * 1024;
 final _cipher = AesGcm.with256bits();
 final _random = Random.secure();
 List<int> _bytes(int count) => List.generate(count, (_) => _random.nextInt(256));
@@ -24,10 +24,10 @@ class PocketPair {
   final int port;
   final List<int> key;
   PocketPair(this.host, this.port, this.key);
-  String get code => 'bb-pocket:1:$host:$port:${base64Url.encode(key)}';
+  String get code => 'bb-pocket:2:$host:$port:${base64Url.encode(key)}';
   static PocketPair parse(String code) {
     final parts = code.split(':');
-    if (parts.length != 5 || parts[0] != 'bb-pocket' || parts[1] != '1' ||
+    if (parts.length != 5 || parts[0] != 'bb-pocket' || parts[1] != '2' ||
         !localAddress(parts[2]) || parts[4].length != 44) throw const FormatException();
     final port = int.parse(parts[3]);
     final key = base64Url.decode(parts[4]);
@@ -45,24 +45,6 @@ String _safeName(String name) {
   return name;
 }
 
-Future<Uint8List> _read(Socket socket, int cap) async {
-  final buffer = BytesBuilder(copy:false);
-  int? expected;
-  await for (final block in socket.timeout(const Duration(seconds:15))) {
-    if (buffer.length + block.length > cap + 4) throw const FormatException();
-    buffer.add(block);
-    if (expected == null && buffer.length >= 4) {
-      expected = ByteData.sublistView(buffer.toBytes()).getUint32(0);
-      if (expected < 28 || expected > cap) throw const FormatException();
-    }
-    if (expected != null && buffer.length >= expected + 4) {
-      if (buffer.length != expected + 4) throw const FormatException();
-      return Uint8List.sublistView(buffer.takeBytes(),4);
-    }
-  }
-  throw const FormatException('Interrupted');
-}
-
 Future<void> _write(Socket socket, List<int> data) async {
   socket.add((ByteData(4)..setUint32(0,data.length)).buffer.asUint8List());
   socket.add(data);
@@ -71,37 +53,102 @@ Future<void> _write(Socket socket, List<int> data) async {
 
 Future<List<int>> _encrypt(PocketPair pair, List<int> data, int purpose) async {
   final box = await _cipher.encrypt(data,secretKey:SecretKey(pair.key),
-      nonce:_bytes(12),aad:[1,purpose]);
+      nonce:_bytes(12),aad:[2,purpose]);
   return box.concatenation();
 }
 
 Future<List<int>> _decrypt(PocketPair pair, List<int> data, int purpose) =>
     _cipher.decrypt(SecretBox.fromConcatenation(data,nonceLength:12,macLength:16),
-      secretKey:SecretKey(pair.key),aad:[1,purpose]);
-
-Future<void> sendPocket(PocketPair pair, String name, Uint8List bytes) async {
-  if (bytes.isEmpty || bytes.length > pocketLimit) throw const FormatException();
-  final plain = (BytesBuilder(copy:false)..add(utf8.encode(_safeName(name)))..addByte(0)..add(bytes)).takeBytes();
-  final wire = await _encrypt(pair,plain,1);
-  final socket = await Socket.connect(InternetAddress(pair.host),pair.port,timeout:const Duration(seconds:8));
-  try {
-    await _write(socket,wire);
-    final reply = await _decrypt(pair,await _read(socket,60),2);
-    if (base64.encode(reply) != base64.encode(hashes.sha256.convert(wire).bytes)) {
-      throw const FormatException('Missing receipt');
-    }
-  } finally {
-    socket.destroy();
-  }
-}
+      secretKey:SecretKey(pair.key),aad:[2,purpose]);
 
 Future<void> cleanPocketTemps(Directory directory) async {
   final cutoff=DateTime.now().subtract(const Duration(hours:1));
   await for(final entry in directory.list(followLinks:false)){
-    if(entry is! File || !RegExp(r'^\.[a-zA-Z0-9_-]{12}\.part$').hasMatch(entry.uri.pathSegments.last))continue;
+    if(entry is! File || !RegExp(r'^\.(?:[a-zA-Z0-9_-]{12}|[a-f0-9]{64})\.part$').hasMatch(entry.uri.pathSegments.last))continue;
     try{
       if((await entry.lastModified()).isBefore(cutoff))await entry.delete();
     }on FileSystemException{continue;}
+  }
+}
+
+const pocketChunk = 512 * 1024;
+
+Stream<Uint8List> _frames(Socket socket) async* {
+  final header=Uint8List(4);
+  int at=0;
+  Uint8List? frame;
+  await for(final block in socket.timeout(const Duration(seconds:90))){
+    var pos=0;
+    while(pos<block.length){
+      final dst=frame??header;
+      final n=min(dst.length-at,block.length-pos);
+      dst.setRange(at,at+n,block,pos);
+      pos+=n;
+      at+=n;
+      if(at!=dst.length)continue;
+      at=0;
+      if(frame==null){
+        final length=ByteData.sublistView(header).getUint32(0);
+        if(length<28 || length>pocketChunk+1024)throw const FormatException();
+        frame=Uint8List(length);
+      }else{
+        yield frame;
+        frame=null;
+      }
+    }
+  }
+}
+
+class _Channel {
+  final Socket socket;
+  final PocketPair pair;
+  final StreamIterator<Uint8List> frames;
+  _Channel(this.socket,this.pair):frames=StreamIterator(_frames(socket));
+  Future<List<int>> read(int kind) async {
+    if(!await frames.moveNext().timeout(const Duration(seconds:100)))throw const FormatException('Disconnected');
+    return _decrypt(pair,frames.current,kind);
+  }
+  Future<void> send(int kind,List<int> body) async =>
+      _write(socket,await _encrypt(pair,body,kind));
+  Future<void> close() async {
+    socket.destroy();
+    await frames.cancel();
+  }
+}
+
+Future<void> sendPocketFile(PocketPair pair,String name,File source,
+    {void Function(int,int)? progress}) async {
+  final size=await source.length();
+  if(size<1 || size>pocketLimit)throw const FormatException();
+  final digest=(await hashes.sha256.bind(source.openRead()).single).toString();
+  final stream=await source.open();
+  _Channel? channel;
+  try{
+    final socket=await Socket.connect(InternetAddress(pair.host),pair.port,timeout:const Duration(seconds:10));
+    channel=_Channel(socket,pair);
+    final challenge=base64Url.encode(_bytes(18));
+    await channel.send(1,utf8.encode(jsonEncode([_safeName(name),size,digest,challenge])));
+    var offset=-1;
+    while(true){
+      final response=jsonDecode(utf8.decode(await channel.read(2))) as List;
+      final next=response[1] as int;
+      if(response.first!=challenge || next<0 || next>size ||
+          (offset>=0 && next!=min(size,offset+pocketChunk)))throw const FormatException();
+      progress?.call(next,size);
+      if(next==size)return;
+      offset=next;
+      await stream.setPosition(offset);
+      final bytes=await stream.read(min(size-offset,pocketChunk));
+      if(bytes.length!=min(size-offset,pocketChunk))throw const FormatException('File changed');
+      final packet=BytesBuilder(copy:false)
+        ..add(utf8.encode(challenge))
+        ..add((ByteData(4)..setUint32(0,offset)).buffer.asUint8List())
+        ..add(bytes);
+      await channel.send(3,packet.takeBytes());
+    }
+  }finally{
+    await stream.close();
+    await channel?.close();
   }
 }
 
@@ -109,70 +156,128 @@ class PocketInbox {
   final Directory directory;
   final void Function(String) notify;
   final Future<bool> Function()? ready;
-  PocketInbox(this.directory,this.notify,{this.ready});
+  final void Function(int,int)? progress;
+  PocketInbox(this.directory,this.notify,{this.ready,this.progress});
   ServerSocket? _server;
   Socket? _client;
+  HttpServer? _web;
+  String? dashboard;
+  int received=0,total=0;
   Timer? _expiry;
-  bool get running => _server != null;
-  Future<PocketPair> start(InternetAddress address,{Duration duration=const Duration(minutes:5)}) async {
+  bool get running=>_server!=null;
+
+  Future<void> _status(InternetAddress address) async {
+    final web=await HttpServer.bind(address,0);
+    _web=web;
+    final path='/'+base64Url.encode(_bytes(12));
+    dashboard='http://${address.address}:${web.port}$path';
+    web.listen((req) async {
+      final out=req.response;
+      try{
+        out.headers.set('Cache-Control','no-store');
+        out.headers.set('Referrer-Policy','no-referrer');
+        if(req.method!='GET'||req.uri.path!=path){out.statusCode=404;return;}
+        final percent=total==0?0:received*100~/total;
+        out.headers.contentType=ContentType.html;
+        out.write("""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pocket Server · BharatBox</title><style>
+body{background:#0a2620;color:#f6fff9;font:18px system-ui;margin:12vh auto;padding:24px;max-width:590px}
+main{padding:28px;background:#123f35;border-radius:24px}b{color:#a1f0c1}h1{font-size:36px}
+progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style>
+<main><b>BHARATBOX / POCKET 2.0</b><h1>${total==0?'Waiting for sender':'Transfer · $percent%'}</h1>
+<progress value="$percent" max="100"></progress>
+<p>${(received/1048576).toStringAsFixed(1)} / ${(total/1048576).toStringAsFixed(1)} MiB</p>
+<small>Read-only · Refreshes every 3 seconds. Confirm final storage on the phone.</small></main>
+<script>setInterval(async()=>{try{const r=await fetch(location.href,{cache:'no-store'});if(!r.ok)throw Error();const view=new DOMParser().parseFromString(await r.text(),'text/html');for(const tag of ['h1','p'])document.querySelector(tag).textContent=view.querySelector(tag).textContent;document.querySelector('progress').value=view.querySelector('progress').value}catch{document.querySelector('small').textContent='Session closed or offline. Check the receiving phone.'}},3000)</script>""");
+      }finally{try{await out.close();}on IOException{out.done.ignore();}}
+    });
+  }
+
+  Future<PocketPair> start(InternetAddress address,{Duration duration=const Duration(minutes:30),bool web=false}) async {
     await stop();
     await directory.create(recursive:true);
-    final server = await ServerSocket.bind(address,0,backlog:2);
+    final server=await ServerSocket.bind(address,0,backlog:2);
     _server=server;
+    received=total=0;
+    if(web){
+      try{await _status(address);}catch(_){await stop();rethrow;}
+    }
     final pair=PocketPair(address.address,server.port,_bytes(32));
-    _expiry=Timer(duration,(){
-      stop();
-      notify('Pairing expired. Start again.');
-    });
+    _expiry=Timer(duration,(){stop();notify('Pairing expired. Start again.');});
     server.listen((socket) async {
-      if (_server != server || _client != null) {socket.destroy();return;}
+      if(_server!=server || _client!=null){socket.destroy();return;}
       _client=socket;
-      File? temp;
+      final channel=_Channel(socket,pair);
       bool committed=false;
-      try {
-        final wire=await _read(socket,pocketLimit+209).timeout(const Duration(seconds:60));
-        final data=await _decrypt(pair,wire,1);
-        final end=data.indexOf(0);
-        if (end<1 || data.length-end-1>pocketLimit || end==data.length-1) throw const FormatException();
-        final name=_safeName(utf8.decode(data.sublist(0,end)));
-        if (ready!=null && !await ready!()) throw StateError('Storage or power');
-        if (_server!=server) return;
+      bool active()=>_server==server && _client==socket;
+      try{
+        final header=jsonDecode(utf8.decode(await channel.read(1))) as List;
+        final name=_safeName(header[0] as String);
+        final size=header[1] as int;
+        final digest=header[2] as String;
+        final challenge=header[3] as String;
+        if(size<1 || size>pocketLimit || !RegExp(r'^[0-9a-f]{64}$').hasMatch(digest) ||
+           utf8.encode(challenge).length!=24)throw const FormatException();
+        if(ready!=null && !await ready!())throw StateError('Storage or power');
+        if(!active())return;
+        final temp=File('${directory.path}/.$digest.part');
+        var offset=await temp.exists()?await temp.length():0;
+        if(offset>size || (offset!=size && offset%pocketChunk!=0)){
+          await temp.delete();
+          offset=0;
+        }
+        total=size;
+        received=offset;
+        while(offset<size){
+          if(!active())return;
+          await channel.send(2,utf8.encode(jsonEncode([challenge,offset])));
+          final packet=Uint8List.fromList(await channel.read(3));
+          if(packet.length!=28+min(pocketChunk,size-offset) ||
+              utf8.decode(packet.sublist(0,24))!=challenge ||
+              ByteData.sublistView(packet).getUint32(24)!=offset)throw const FormatException();
+          if(offset%(8*pocketChunk)==0 && ready!=null && !await ready!())throw StateError('Paused');
+          if(!active())return;
+          await temp.writeAsBytes(Uint8List.sublistView(packet,28),mode:FileMode.append,flush:true);
+          offset+=packet.length-28;
+          if(!active())return;
+          received=offset;
+          progress?.call(offset,size);
+        }
+        final actual=await hashes.sha256.bind(temp.openRead()).single;
+        if(!active())return;
+        if(actual.toString()!=digest){await temp.delete();throw const FormatException('Checksum mismatch');}
         final tag=base64Url.encode(_bytes(9));
-        temp=File('${directory.path}/.$tag.part');
-        await temp.writeAsBytes(data.sublist(end+1),flush:true);
-        if (_server!=server) return;
         final target=File('${directory.path}/${tag}_$name');
-        if (await target.exists() || _server!=server) throw StateError('Unavailable');
+        if(target.existsSync())throw StateError('Unavailable');
         temp.renameSync(target.path);
         committed=true;
-        final receipt=await _encrypt(pair,hashes.sha256.convert(wire).bytes,2);
-        await _write(socket,receipt);
+        await channel.send(2,utf8.encode(jsonEncode([challenge,size])));
         await socket.close();
-      } catch (_) {
-        if (!committed && _server==server) notify('Transfer failed. Check pairing, battery and free space.');
-      } finally {
-        if (temp!=null && await temp.exists()) {
-          try {await temp.delete();} catch (_) {}
-        }
-        socket.destroy();
-        if (_client==socket) _client=null;
-        if (committed && _server==server) {
+      }catch(_){
+        if(active()&&!committed)notify('Paused. Select the same file and scan again to resume.');
+      }finally{
+        if(_client==socket)_client=null;
+        if(committed && _server==server){
           await stop();
-          notify('Saved to Pocket inbox. Receiver stopped.');
+          notify('Checksum verified · saved to Pocket inbox');
         }
+        await channel.close();
       }
     },onError:(Object error){
-      if (_server==server) {stop();notify('Receiver stopped. Check Wi-Fi.');}
+      if(_server==server){stop();notify('Receiver stopped. Check Wi-Fi.');}
     });
     return pair;
   }
 
   Future<void> stop() async {
     _expiry?.cancel();
-    final server=_server;
+    final server=_server,web=_web;
     _server=null;
+    _web=null;
+    dashboard=null;
     _client?.destroy();
     _client=null;
+    await web?.close(force:true);
     await server?.close();
   }
 }

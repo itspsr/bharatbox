@@ -20,7 +20,14 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
   PocketPair? pair;
   List<File> files=[];
   String message='';
-  bool busy=false;
+  bool busy=false,background=false,web=false;
+  double? fraction;
+  Future<void> endService() async {
+    try{await device.invokeMethod<bool>('background',false);}catch(_){}
+  }
+  void progress(int offset,int size){
+    if(mounted)setState(()=>fraction=offset/size);
+  }
   int generation=0;
 
   @override
@@ -36,10 +43,10 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
         if(!mounted)return;
         setState((){
           message=text;
-          if(!inbox!.running)pair=null;
+          if(!inbox!.running){pair=null;fraction=null;endService();}
         });
         listFiles();
-      },ready:() async=>await device.invokeMethod<bool>('ready')==true);
+      },progress:progress,ready:() async=>await device.invokeMethod<bool>('ready')==true);
       await listFiles();
     });
   }
@@ -54,14 +61,15 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
   void didChangeAppLifecycleState(AppLifecycleState state){
     if(state==AppLifecycleState.paused || state==AppLifecycleState.hidden){
       generation++;
-      if(pair!=null)stop();
+      if(pair!=null&&!background)stop();
     }
   }
 
   void stop(){
     generation++;
     inbox?.stop();
-    setState((){pair=null;message='Receiver stopped';});
+    endService();
+    setState((){pair=null;fraction=null;message='Receiver stopped';});
   }
 
   @override
@@ -69,6 +77,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     generation++;
     WidgetsBinding.instance.removeObserver(this);
     inbox?.stop();
+    endService();
     super.dispose();
   }
 
@@ -92,8 +101,13 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
       return;
     }
     if(!mounted || ticket!=generation)return;
-    final newPair=await inbox!.start(InternetAddress(ip));
-    if(!mounted || ticket!=generation){await inbox!.stop();return;}
+    final newPair=await inbox!.start(InternetAddress(ip),web:web);
+    if(background){
+      try{await device.invokeMethod<bool>('background',true);}
+      catch(_){await inbox!.stop();message='Background receiver unavailable. Try with the switch off.';return;}
+    }
+    if(!mounted || ticket!=generation){await inbox!.stop();await endService();return;}
+    fraction=null;
     pair=newPair;
   }
 
@@ -111,7 +125,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
       file=existing;
     }
     final length=await file.length();
-    if(length<1 || length>pocketLimit){message='Choose a non-empty file up to 8 MiB.';return;}
+    if(length<1 || length>pocketLimit){message='Choose a non-empty file up to 512 MiB.';return;}
     if(!mounted)return;
     final target=await Navigator.push<PocketPair>(context,
         MaterialPageRoute(builder:(_)=>const _PairCamera()));
@@ -121,16 +135,28 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
         FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Send'))]));
     if(!mounted || confirmed!=true)return;
-    setState(()=>message='Sending… Keep both apps open.');
-    final bytes=await file.openRead(0,length+1).fold<BytesBuilder>(
-        BytesBuilder(copy:false),(buffer,chunk)=>buffer..add(chunk));
-    if(!mounted)return;
-    if(bytes.length!=length){message='File changed. Select it again.';return;}
-    await sendPocket(target,name,bytes.takeBytes());
-    message='Receiver confirmed storage.';
+    setState(()=>message='Checking file and resuming… Keep sender open.');
+    try{
+      await sendPocketFile(target,name,file,progress:progress);
+      message='Receiver confirmed storage.';
+    }catch(_){
+      message='Check the inbox. To resume, select the same file and scan again.';
+    }finally{fraction=null;}
   }
 
   Future<void> exportCopy(File file) async {
+    const downloads=MethodChannel('bharatbox/download');
+    if(await downloads.invokeMethod<bool>('start',display(file))==true){
+      try{
+        await for(final chunk in file.openRead()){
+          await downloads.invokeMethod<bool>('append',Uint8List.fromList(chunk));
+        }
+        await downloads.invokeMethod<bool>('finish');
+        message='Saved to Downloads';
+      }catch(_){await downloads.invokeMethod<bool>('abort');rethrow;}
+      return;
+    }
+    if(await file.length()>8*1024*1024){message='Export above 8 MiB requires Android 10+. You can resend instead.';return;}
     final path=await FilePicker.platform.saveFile(fileName:display(file),bytes:await file.readAsBytes());
     message=path==null?'Export cancelled':'Copy saved';
   }
@@ -145,25 +171,31 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Pocket Server')),
+    appBar:AppBar(title:const Text('Pocket Server 2.0')),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
+      if(pair==null)...[
+        SwitchListTile(value:background,onChanged:busy?null:(v)=>setState(()=>background=v),title:const Text('Background receiver'),subtitle:const Text('Experimental · up to 30 minutes with Android foreground service')),
+        SwitchListTile(value:web,onChanged:busy?null:(v)=>setState(()=>web=v),title:const Text('Browser dashboard'),subtitle:const Text('Progress only over local HTTP. Use trusted Wi-Fi.')),
+      ],
       Card(color:const Color(0xff103c34),child:Padding(padding:const EdgeInsets.all(20),child:Column(children:[
         const Icon(Icons.wifi_rounded,color:Color(0xffadf6ce),size:42),
         Text(pair==null?'Your local inbox':'Ready to receive',style:const TextStyle(fontSize:24,color:Colors.white)),
         const SizedBox(height:10),
         if(pair==null)...[
-          const Text('Use two phones on the same trusted Wi-Fi. Send one sample file up to 8 MiB. Keep both apps open.',style:TextStyle(color:Colors.white),textAlign:TextAlign.center),
+          const Text('Use two phones on the same trusted Wi-Fi. Send one sample file up to 512 MiB. Keep the sender open.',style:TextStyle(color:Colors.white),textAlign:TextAlign.center),
           const SizedBox(height:16),
           FilledButton.icon(onPressed:busy||inbox==null?null:()=>run(receive),icon:const Icon(Icons.qr_code),label:const Text('Start receiver')),
           TextButton(onPressed:busy?null:()=>run(()=>send()),child:const Text('Send a file',style:TextStyle(color:Colors.white))),
         ]else...[
           Container(color:Colors.white,child:QrImageView(data:pair!.code,size:210)),
           const SizedBox(height:10),
-          const Text('Private QR · one file · 5 minutes\nOn your other phone choose Send a file. Only show this code to the sender.',textAlign:TextAlign.center,style:TextStyle(color:Colors.white)),
+          const Text('Private QR · one file · 30 minutes\nOn your other phone choose Send a file. Only show this code to the sender.',textAlign:TextAlign.center,style:TextStyle(color:Colors.white)),
+          if(inbox?.dashboard!=null)SelectableText(inbox!.dashboard!,style:const TextStyle(color:Colors.white)),
           FilledButton(onPressed:stop,child:const Text('Stop receiver')),
         ],
       ]))),
-      if(busy)const LinearProgressIndicator(),
+      if(busy || fraction!=null)LinearProgressIndicator(value:fraction),
+      if(fraction!=null)Text('${(fraction!*100).floor()}% transferred'),
       if(message.isNotEmpty)Padding(padding:const EdgeInsets.all(12),child:Text(message)),
       Text('Pocket inbox · ${files.length}',style:Theme.of(context).textTheme.titleLarge),
       const Text('Files stay in app storage. Export before uninstalling or clearing app data.'),

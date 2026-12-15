@@ -105,3 +105,13 @@ if "PocketDevice(this," not in activity.read_text():
     activity.write_text(activity.read_text().replace("        Downloads(contentResolver", """
         PocketDevice(this, flutterEngine.dartExecutor.binaryMessenger)
         Downloads(contentResolver"""))
+
+manifest = root / "android/app/src/main/AndroidManifest.xml"
+if ".PocketService" not in manifest.read_text():
+    manifest.write_text(manifest.read_text().replace("<application", """
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <application""", 1).replace("</application>", """
+        <service android:name=".PocketService" android:exported="false"
+            android:foregroundServiceType="dataSync" android:stopWithTask="true"/>
+    </application>""", 1))

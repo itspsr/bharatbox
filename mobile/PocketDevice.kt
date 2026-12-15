@@ -1,6 +1,15 @@
 package com.itspsr.bharatbox
 
 import android.content.Context
+import android.content.Intent
+import android.app.Service
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.NotificationChannel
+import android.app.PendingIntent
+import android.os.Handler
+import android.os.Looper
+import android.os.IBinder
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
@@ -15,6 +24,14 @@ class PocketDevice(private val ctx: Context, messenger: BinaryMessenger) {
         MethodChannel(messenger, "bharatbox/pocket").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
+                    "background" -> {
+                        val intent = Intent(ctx, PocketService::class.java)
+                        if (call.arguments == true) {
+                            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent)
+                            else ctx.startService(intent)
+                        } else ctx.stopService(intent)
+                        result.success(true)
+                    }
                     "wifi" -> result.success(address())
                     "ready" -> {
                         val power = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -38,5 +55,33 @@ class PocketDevice(private val ctx: Context, messenger: BinaryMessenger) {
             caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return null
         return cm.getLinkProperties(network)?.linkAddresses?.map { it.address }
             ?.firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress
+    }
+}
+
+class PocketService : Service() {
+    private val timer = Handler(Looper.getMainLooper())
+    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channel = "pocket-transfer"
+        val builder = if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(NotificationChannel(channel,"Pocket transfers",NotificationManager.IMPORTANCE_LOW))
+            Notification.Builder(this,channel)
+        } else Notification.Builder(this)
+        val open = Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val pending = PendingIntent.getActivity(this,714,open,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        startForeground(714,builder.setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle("Pocket Server 2.0")
+            .setContentText("Receiving over Wi-Fi · Tap to return and stop")
+            .setContentIntent(pending).setOngoing(true).build())
+        timer.removeCallbacksAndMessages(null)
+        timer.postDelayed({ stopSelf(startId) }, 30L*60*1000)
+        return START_NOT_STICKY
+    }
+    override fun onTimeout(startId: Int, fgsType: Int) { stopSelf(startId) }
+    override fun onTaskRemoved(rootIntent: Intent?) { stopSelf() }
+    override fun onDestroy() {
+        timer.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 }
