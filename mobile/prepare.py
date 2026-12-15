@@ -16,6 +16,7 @@ with tempfile.TemporaryDirectory() as tmp:
     manifest = android / "AndroidManifest.xml"
     manifest.write_text(manifest.read_text().replace("<application", """
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
@@ -98,3 +99,9 @@ if "FolderPicker" not in activity.read_text():
         picker.register(io.flutter.plugin.common.MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bharatbox/folder"))
         Downloads(contentResolver""")
     activity.write_text(source)
+
+shutil.copyfile(root / "PocketDevice.kt", activity.with_name("PocketDevice.kt"))
+if "PocketDevice(this," not in activity.read_text():
+    activity.write_text(activity.read_text().replace("        Downloads(contentResolver", """
+        PocketDevice(this, flutterEngine.dartExecutor.binaryMessenger)
+        Downloads(contentResolver"""))

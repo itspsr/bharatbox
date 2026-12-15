@@ -1,7 +1,7 @@
 name: bharatbox
 description: Media backup to your BharatBox server
 publish_to: none
-version: 0.1.0+10
+version: 0.1.0+11
 environment:
   sdk: '>=3.6.0 <4.0.0'
 dependencies:
@@ -10,6 +10,9 @@ dependencies:
   material_ui: ^1.1.0
   mobile_scanner: 7.5.1
   video_player: ^2.9.5
+  cryptography: ^2.7.0
+  qr_flutter: ^4.1.0
+  path_provider: ^2.1.5
   crypto: ^3.0.6
   file_picker: 10.3.3
   http: ^1.3.0

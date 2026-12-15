@@ -56,20 +56,20 @@ jobs:
           fi
       - name: Verify Android test package
         run: |
-          cp build/app/outputs/flutter-apk/app-debug.apk BharatBox-android-beta.10.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk BharatBox-android-beta.11.apk
           verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$verifier" verify --verbose BharatBox-android-beta.10.apk
-          sha256sum BharatBox-android-beta.10.apk | tee SHA256SUMS
+          "$verifier" verify --verbose BharatBox-android-beta.11.apk
+          sha256sum BharatBox-android-beta.11.apk | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: android-test
           path: |
-            mobile/BharatBox-android-beta.10.apk
+            mobile/BharatBox-android-beta.11.apk
             mobile/SHA256SUMS
           if-no-files-found: error
   publish:
     needs: android
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish BharatBox Android beta.10 for testing'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish BharatBox Android beta.11 for testing'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -82,9 +82,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS
-          gh release create android-v0.1.0-beta.10 BharatBox-android-beta.10.apk SHA256SUMS \
+          gh release create android-v0.1.0-beta.11 BharatBox-android-beta.11.apk SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title 'BharatBox Android v0.1.0-beta.10' \
-            --notes 'Debug-signed test build. New opt-in Android folder backup on unmetered networks, extracted Google Photos Takeout media import, and cached video preview up to 256 MiB. One job per phone. Use test files. Physical-device verification pending. Save demo files before reinstalling.'
-          gh release download android-v0.1.0-beta.10 --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir verify
+            --title 'BharatBox Android v0.1.0-beta.11' \
+            --notes 'Pocket Server experiment. Two Android phones on the same private Wi-Fi can exchange one sample file up to 8 MiB per QR. Keep both apps open. Export files before reinstalling. Debug-signed test build. No continuous hosting. Physical device tests pending.'
+          gh release download android-v0.1.0-beta.11 --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir verify
           (cd verify && sha256sum -c ../SHA256SUMS)

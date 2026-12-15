@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:async';
 import 'brand.dart';
 import 'demo.dart';
+import 'pocket_screen.dart';
 import 'connect.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
@@ -236,6 +237,9 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
               TextButton.icon(onPressed:busy ? null : ()=>Navigator.push(context,
                 MaterialPageRoute<void>(builder:(_)=>const DemoScreen())),
                 icon:const Icon(Icons.play_circle_outline),label:const Text('Try demo')),
+              if(Platform.isAndroid) TextButton.icon(onPressed:busy ? null : ()=>Navigator.push(context,
+                MaterialPageRoute<void>(builder:(_)=>const PocketScreen())),
+                icon:const Icon(Icons.wifi),label:const Text('Pocket Server')),
               TextButton.icon(onPressed:busy ? null : ()=>run(scan),icon:const Icon(Icons.qr_code_scanner),
                 label:const Text('Scan server QR')),
             ]),
