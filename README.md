@@ -25,7 +25,7 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 
 <img src="docs/box.gif" alt="BharatBox layered logo" width="100" align="right">
 
-- **Explore on Android** · [Get Beta 8](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
+- **Explore on Android** · [Get Beta 9](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
 - **Host on your computer** · Start Docker with Compose v2, [download the ZIP](https://github.com/itspsr/bharatbox/archive/refs/heads/main.zip) and extract it to a permanent folder. In the folder containing `compose.yaml`, run `docker compose up -d --build --wait`. Open [localhost:8080](http://localhost:8080). For easier updates, use the [Git installation](#local-setup).
 - **Connect your phone** · Follow the [private HTTPS guide](https://itspsr.github.io/bharatbox/server.html). Scan the server QR or enter the hostname. Tap **Where do I get a server?** for in-app help.
 
@@ -64,7 +64,13 @@ Open **Photos → Collections**. Recently saved sorts by upload date. Mark favou
 | **Partner sharing** | **People** |
 | ![Album sharing and expiry controls](docs/tour/sharing.jpg) | ![Imported group of sample photos](docs/tour/people.jpg) |
 
-[Full timeline](docs/tour/timeline.jpg) · [Interactive screenshot tour](https://itspsr.github.io/bharatbox/photos.html#tour)
+<details><summary>View the full photo timeline</summary>
+
+![Photos by date](docs/tour/timeline.jpg)
+
+</details>
+
+[Timeline image](docs/tour/timeline.jpg) · [Interactive screenshot tour](https://itspsr.github.io/bharatbox/photos.html#tour)
 
 *Chromium screenshots use synthetic sample photos and an example group. People requires a separate local model.*
 
