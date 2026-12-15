@@ -244,6 +244,12 @@ With Compose running, run `node --test tests/*.integration.mjs`. Install Python 
 
 [Local setup](#local-setup) · [Explore more projects by Pratik Kumar](https://itspsr.github.io/projects.html#start-here)
 
+## Contributors
+
+<a href="https://github.com/suirindo"><img src="https://github.com/suirindo.png?size=128" alt="" width="64" height="64"></a>
+
+**[@suirindo](https://github.com/suirindo)** proposed a [Sheets CSV regression test in PR #22](https://github.com/itspsr/bharatbox/pull/22) covering Hindi text, quoted fields, line breaks and a trailing empty cell.
+
 ## Donations
 
 <img src="docs/box.gif" width="90" align="right" alt="Animated BharatBox logo">
