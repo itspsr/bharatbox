@@ -246,6 +246,10 @@ With Compose running, run `node --test tests/*.integration.mjs`. Install Python 
 
 ## Contributors
 
+<a href="https://github.com/rishav-raj-genx"><img src="https://github.com/rishav-raj-genx.png?size=128" alt="" width="64" height="64"></a>
+
+**[@rishav-raj-genx](https://github.com/rishav-raj-genx)** clarified [Android setup in PR #21](https://github.com/itspsr/bharatbox/pull/21), including where uploads go and which files remain after exiting the demo.
+
 <a href="https://github.com/suirindo"><img src="https://github.com/suirindo.png?size=128" alt="" width="64" height="64"></a>
 
 **[@suirindo](https://github.com/suirindo)** proposed a [Sheets CSV regression test in PR #22](https://github.com/itspsr/bharatbox/pull/22) covering Hindi text, quoted fields, line breaks and a trailing empty cell.
