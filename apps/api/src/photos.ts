@@ -11,7 +11,7 @@ import { digest, token } from './security';
 import { requiredId, liveItem } from './drive';
 import { readObject } from './storage';
 
-const visiblePhotos = `WITH RECURSIVE visible AS (
+const visibleFiles = `WITH RECURSIVE visible AS (
   SELECT id, kind, name, object_key, bytes FROM drive_items
   WHERE owner_id = $1 AND parent_id IS NULL AND trashed_at IS NULL
   UNION ALL
@@ -21,11 +21,13 @@ const visiblePhotos = `WITH RECURSIVE visible AS (
 )
 SELECT v.id, v.name, v.bytes, m.captured_at AS "capturedAt", m.camera, m.latitude, m.longitude,
        m.width, m.height, m.digest, f.created_at AS "uploadedAt",
+       ARRAY(SELECT tag FROM photo_labels WHERE owner_id=$1 AND item_id=v.id ORDER BY tag) AS labels,
        ARRAY(SELECT album_id FROM album_photos WHERE owner_id=$1 AND item_id=v.id) AS albums
 FROM visible v
 JOIN drive_file_versions f ON f.item_id=v.id AND f.object_key=v.object_key
 LEFT JOIN photo_metadata m ON m.owner_id=$1 AND m.object_key=v.object_key
-WHERE v.kind='file' AND lower(v.name) ~ '[.](jpg|jpeg|png|webp|gif)$' AND v.bytes BETWEEN 1 AND 33554432
+WHERE v.kind='file'`;
+const visiblePhotos = visibleFiles + ` AND lower(v.name) ~ '[.](jpg|jpeg|png|webp|gif)$' AND v.bytes BETWEEN 1 AND 33554432
 ORDER BY COALESCE(m.captured_at, f.created_at) DESC, v.id`;
 
 const maxPixels = 50000000;
@@ -63,6 +65,39 @@ async function sharedAlbum(raw: unknown) {
 
 @Controller()
 export class PhotosController {
+  @Get('collections')
+  async collections(@Req() req: Request) {
+    const {id}=await account(req);
+    const result=await db.query(visibleFiles + ` AND (
+      (lower(v.name) ~ '[.](jpg|jpeg|png|webp|gif)$' AND v.bytes BETWEEN 1 AND 33554432)
+      OR lower(v.name) ~ '[.](mp4|m4v|webm|mov|avi|mkv|3gp|pdf|docx?|xlsx?|pptx?|txt|csv|odt|rtf)$')
+      ORDER BY f.created_at DESC,v.id`,[id]);
+    return result.rows.map(row=>{
+      const labels:string[]=row.labels;
+      const media=/\.(mp4|m4v|webm|mov|avi|mkv|3gp)$/i.test(row.name) ? 'video'
+        : /\.(jpg|jpeg|png|webp|gif)$/i.test(row.name) ? 'photo' : 'document';
+      const manual=[...labels];
+      if(media==='photo'){
+        if(/selfie|front[_ -]?cam/i.test(row.name)) labels.push('selfies');
+        if(row.height>row.width || /portrait/i.test(row.name)) labels.push('portraits');
+        if(/^(scan|receipt|document|invoice)/i.test(row.name)) labels.push('documents');
+      }
+      return {...row,media,manual,labels:[...new Set(labels)]};
+    });
+  }
+
+  @Put('collections/:id/:tag')
+  @HttpCode(204)
+  async label(@Req() req:Request,@Param('id') id:string,@Param('tag') tag:string,@Body() body:{enabled?:boolean}){
+    const owner=(await account(req)).id;
+    if(!['favourites','selfies','portraits','documents'].includes(tag)||typeof body?.enabled!=='boolean')
+      throw new BadRequestException('Invalid collection');
+    const file=await liveItem(db,owner,requiredId(id));
+    if(file?.kind!=='file') unavailable();
+    if(body.enabled) await db.query('INSERT INTO photo_labels(owner_id,item_id,tag) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[owner,id,tag]);
+    else await db.query('DELETE FROM photo_labels WHERE owner_id=$1 AND item_id=$2 AND tag=$3',[owner,id,tag]);
+  }
+
   @Get('photos')
   async list(@Req() req: Request) {
     const {id} = await account(req);

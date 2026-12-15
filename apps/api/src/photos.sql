@@ -33,3 +33,11 @@ CREATE TABLE IF NOT EXISTS album_readers (
   PRIMARY KEY(album_id,reader_id)
 );
 CREATE INDEX IF NOT EXISTS album_reader_lookup ON album_readers(reader_id);
+
+CREATE TABLE IF NOT EXISTS photo_labels (
+  owner_id uuid NOT NULL,
+  item_id uuid NOT NULL,
+  tag text NOT NULL CHECK(tag IN ('favourites','selfies','portraits','documents')),
+  PRIMARY KEY(owner_id,item_id,tag),
+  FOREIGN KEY(owner_id,item_id) REFERENCES drive_items(owner_id,id) ON DELETE CASCADE
+);

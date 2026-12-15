@@ -50,7 +50,7 @@ class _WorkspaceState extends State<Workspace> {
 
   Future<void> refresh() async {
     final results=await Future.wait<Object>([
-      widget.api.list(parent,photos:photos),
+      photos ? widget.api.collections() : widget.api.list(parent),
       if (!widget.demo) widget.api.account(),
     ]);
     final items=results.first as List<Map>;
@@ -59,7 +59,10 @@ class _WorkspaceState extends State<Workspace> {
       quota=int.parse(account['quota_bytes'].toString());
       used=int.parse(account['used_bytes'].toString());
     }
-    if (mounted) setState(()=>rows=items);
+    if (mounted) setState((){
+      rows=items;
+      if(photos && viewing!=null) viewing=rows.where((r)=>r['id']==viewing!['id']).firstOrNull;
+    });
   }
 
   Future<void> run(Future<void> Function() task) async {
@@ -79,6 +82,7 @@ class _WorkspaceState extends State<Workspace> {
 
   void navigate(VoidCallback change) {
     change();
+    shelf="";
     search.clear();
     folder.clear();
     creating=false;
@@ -114,6 +118,7 @@ class _WorkspaceState extends State<Workspace> {
     search.clear();
     if (gallery && widget.demo) {
       photos=true;
+      shelf="";
       creating=false;
       rows=[];
     }
@@ -150,6 +155,39 @@ class _WorkspaceState extends State<Workspace> {
     if (target!=null) message='Saved to device';
   }
 
+  String shelf='';
+  static const shelves=<String,String>{
+    'recent':'Recently saved','favourites':'Favourites','selfies':'Selfies','videos':'Videos',
+    'portraits':'Portraits','duplicates':'Duplicates','documents':'Documents'
+  };
+  static const marks=['favourites','selfies','portraits','documents'];
+  bool marked(Map row,String key)=>(row['labels'] as List?)?.contains(key)??false;
+
+  Widget collectionCards(Map<String,List<Map>> sets,double width){
+    const icons=[Icons.schedule,Icons.favorite,Icons.camera_front,Icons.movie,Icons.portrait,Icons.copy,Icons.description];
+    const colors=[0xff174b53,0xff883455,0xff5d4e91,0xff945229];
+    return GridView.builder(padding:const EdgeInsets.all(12),
+      gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:width>=1000?4:width>=690?3:2,
+        mainAxisExtent:width>=690?170:125,mainAxisSpacing:10,crossAxisSpacing:10),
+      itemCount:shelves.length,itemBuilder:(_,i){
+        final key=shelves.keys.elementAt(i);
+        final members=sets[key]!;
+        final cover=members.where((r)=>r['media']=='photo').firstOrNull;
+        return Material(color:Color(colors[i%4]),borderRadius:BorderRadius.circular(16),clipBehavior:Clip.antiAlias,
+          child:Stack(fit:StackFit.expand,children:[
+            if(cover!=null) _Photo(key:ValueKey(cover['id']),api:widget.api,row:cover),
+            const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,
+              colors:[Colors.black38,Colors.black12,Colors.black87]))),
+            Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Row(children:[Icon(icons[i],color:Colors.white),const Spacer(),Text('${members.length}',style:const TextStyle(color:Colors.white))]),
+              const Spacer(),Text(shelves[key]!,maxLines:2,overflow:TextOverflow.ellipsis,
+                style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.white))
+            ])),
+            Material(color:Colors.transparent,child:InkWell(onTap:busy?null:()=>setState(()=>shelf=key)))
+          ]));
+      });
+  }
+
   Map? viewing;
   Map? shared;
 
@@ -174,6 +212,12 @@ class _WorkspaceState extends State<Workspace> {
           Expanded(child:InteractiveViewer(maxScale:5,child:Center(child:_Photo(
             key:ValueKey(row['id']),api:widget.api,row:row,large:true)))),
           if (busy) const LinearProgressIndicator(),
+          if(photos) SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
+            for(final key in marks) Padding(padding:const EdgeInsets.symmetric(horizontal:4),
+              child:FilterChip(label:Text(shelves[key]!),selected:marked(row,key),
+                onSelected:busy || (marked(row,key) && !(row['manual'] as List).contains(key)) ? null :
+                  (enabled)=>run(() async {await widget.api.mark(row['id'],key,enabled);await refresh();})))
+          ])),
           if (message.isNotEmpty) Text(message,style:const TextStyle(color:Colors.white)),
           if (!widget.demo) Padding(padding:const EdgeInsets.all(12),child:Column(children:[
             const Text('Anyone with the link can download the original, including metadata, for 24 hours.',
@@ -234,7 +278,21 @@ class _WorkspaceState extends State<Workspace> {
       ])));
     }
     if (viewing!=null) return viewer(viewing!);
-    final items=rows.where((r)=>r['name'].toString().toLowerCase().contains(search.text.toLowerCase())).toList();
+    final counts=<String,int>{};
+    if(photos) for(final r in rows){
+      final digest=r['digest'] as String?;
+      if(digest!=null && r['media']=='photo') counts[digest]=(counts[digest]??0)+1;
+    }
+    final sets=<String,List<Map>>{for(final k in shelves.keys) k:[]};
+    if(photos) for(final r in rows){
+      if(r['media']=='photo'){
+        sets['recent']!.add(r);
+        if((counts[r['digest']]??0)>1) sets['duplicates']!.add(r);
+        for(final k in marks){if(marked(r,k)) sets[k]!.add(r);}
+      } else {sets[r['media']=='video'?'videos':'documents']!.add(r);}
+    }
+    final source=photos ? sets[shelf]??sets['recent']! : rows;
+    final items=source.where((r)=>r['name'].toString().toLowerCase().contains(search.text.toLowerCase())).toList();
     final width=MediaQuery.sizeOf(context).width;
     final rail=width>=650 && MediaQuery.sizeOf(context).height>=480;
     final nested=!photos && path.isNotEmpty;
@@ -243,7 +301,7 @@ class _WorkspaceState extends State<Workspace> {
         leading:nested ? IconButton(onPressed:busy ? null : ()=>navigate(()=>path.removeLast()),
           icon:const Icon(Icons.arrow_back),tooltip:'Parent folder') :
           Padding(padding:const EdgeInsets.all(10),child:Image.asset('assets/brand.png')),
-        title:Text(photos ? 'Photos' : nested ? path.last['name'] : 'My Drive',overflow:TextOverflow.ellipsis),
+        title:Text(photos ? (shelves[shelf]??(shelf=='collections'?'Collections':'Photos')) : nested ? path.last['name'] : 'My Drive',overflow:TextOverflow.ellipsis),
         actions:[
           if (!photos) IconButton(onPressed:busy ? null : ()=>setState(()=>creating=!creating),
             icon:const Icon(Icons.create_new_folder_outlined),tooltip:'New folder'),
@@ -298,9 +356,23 @@ class _WorkspaceState extends State<Workspace> {
           if (busy) LinearProgressIndicator(value:progress),
           if (message.isNotEmpty) Text(message,maxLines:2,overflow:TextOverflow.ellipsis),
         ])))),
-        Expanded(child:items.isEmpty ? Center(child:Text(busy ? '' : search.text.isNotEmpty ?
-          'No matches' : photos ? 'Add a photo to start your gallery' : 'Upload files or create a folder')) :
-          photos ? GridView.builder(padding:const EdgeInsets.all(8),
+        if(photos) SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
+          for(final key in ['','collections']) Padding(padding:const EdgeInsets.symmetric(horizontal:5),child:ChoiceChip(
+            label:Text(key.isEmpty?'Timeline':'Collections'),selected:shelf==key,
+            onSelected:busy?null:(_)=>setState((){shelf=key;search.clear();}))),
+          if(!widget.demo && shelf=='duplicates') TextButton(onPressed:busy?null:()=>run(() async {
+            var failed=0;
+            for(final row in sets['recent']!.where((r)=>r['digest']==null)){
+              if(!mounted || widget.locked()) return;
+              try{await widget.api.indexPhoto(row['id']);}catch(_){failed++;}
+            }
+            await refresh();
+            message=failed==0?'Index updated':'$failed skipped';
+          }),child:const Text('Index photos'))
+        ])),
+        Expanded(child:photos && shelf=='collections' && search.text.isEmpty ? collectionCards(sets,width) : items.isEmpty ? Center(child:Text(busy ? '' : search.text.isNotEmpty ?
+          'No matches' : photos && shelf.isNotEmpty ? 'No items in this collection' : photos ? 'Add a photo to start your gallery' : 'Upload files or create a folder')) :
+          photos && shelf!='videos' && shelf!='documents' ? GridView.builder(padding:const EdgeInsets.all(8),
             gridDelegate:SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:width>=1280 ? 340 : width>=650 ? 240 : 190,
               mainAxisSpacing:4,crossAxisSpacing:4),itemCount:items.length,itemBuilder:(_,i){
                 final row=items[i];

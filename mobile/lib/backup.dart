@@ -59,6 +59,17 @@ class BackupApi {
     return (result['items'] as List).cast<Map>();
   }
 
+  Future<List<Map>> collections() async {
+    final data=await _send('GET','collections');
+    return (data['items'] as List).cast<Map>();
+  }
+  Future<void> mark(String id,String label,bool enabled) async {
+    await _send('PUT','collections/${Uri.encodeComponent(id)}/$label',{'enabled':enabled});
+  }
+  Future<void> indexPhoto(String id) async {
+    await _send('POST','photos/${Uri.encodeComponent(id)}/index');
+  }
+
   Future<Map> sharePhoto(String id) => _send('POST','drive/items/${Uri.encodeComponent(id)}/shares',{
     'expiresAt':DateTime.now().toUtc().add(const Duration(days:1)).toIso8601String().substring(0,19)+'Z'
   });

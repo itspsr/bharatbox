@@ -26,6 +26,13 @@ dialog{width:min(95vw,1150px);border:none;border-radius:16px;background:#10191e;
 dialog::backdrop{background:#000d}dialog img{width:100%;height:65vh;object-fit:contain}#name{overflow-wrap:anywhere}
 .row{gap:10px}.grid article{background:#193035;color:#fff;border:1px solid #355055}.grid article p{color:#c6dcd7}.grid article a{color:#aff2d2}
 @media(max-width:520px){#tray{grid-template-columns:repeat(2,minmax(0,1fr))}button,.pick{font-size:14px;padding:10px 13px}}
+#tour{margin:40px 0 56px;scroll-margin-top:24px}
+#tour nav{width:100%;gap:8px;padding:18px 0;border:0}
+#tour button{font-size:14px;padding:10px 15px;background:#203637;color:#e3f6f4}
+#tour [aria-pressed=true]{background:#a7f0cd;color:#103130}
+#tour a{display:grid;place-items:center;border:1px solid #365051;border-radius:18px;overflow:hidden;background:#0a151b}
+#tour img{display:block;max-width:100%;width:auto;height:auto;max-height:82vh}
+#tour small{display:block;color:#bcd3d2;margin-top:10px}
 </style></head>
 <body>
 <header><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">BharatBox</a><a href="./#features">Features</a><a href="docs.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="faq.html">FAQ</a><a href="https://github.com/itspsr/bharatbox">GitHub ↗</a><a class="btn" href="download.html">Download ↓</a></nav></header><main><section class="sub">
@@ -36,12 +43,24 @@ dialog::backdrop{background:#000d}dialog img{width:100%;height:65vh;object-fit:c
 <button id="clear" hidden>Clear gallery</button><a href="server.html">Set up BharatBox →</a></div>
 <p role="status" id="notice"></p><div id="tray"></div>
 <dialog aria-label="Photo viewer"><img id="photo" alt=""><div class="row"><button id="back">Previous</button><button id="next">Next</button><button id="close">Close</button><span id="name"></span></div></dialog>
+<div id="tour"><span class="tag">Workspace tour</span><h2>Seven ways to browse.</h2>
+<p>Recently saved, Favourites, Selfies, Videos, Portraits, Duplicates and Documents. Open a photo to mark favourites and add labels. Index images for exact duplicates and vertical portraits.</p>
+<nav aria-label="Screenshots"><button aria-pressed="true" data-view="tour/collections.jpg">Collections</button><button aria-pressed="false" data-view="tour/collections-mobile.jpg">Mobile web</button><button aria-pressed="false" data-view="tour/drive-grid.jpg">Drive</button><button aria-pressed="false" data-view="tour/timeline.jpg">Timeline</button><button aria-pressed="false" data-view="tour/photo-viewer.jpg">Photo viewer</button><button aria-pressed="false" data-view="tour/sharing.jpg">Sharing</button><button aria-pressed="false" data-view="tour/people.jpg">People</button></nav>
+<a href="tour/collections.jpg"><img src="tour/collections.jpg" alt="BharatBox Collections"></a>
+<small>Open any screenshot at full size. These are web app screenshots with synthetic photos and a sample People group.</small></div>
 <div class="grid">
 <article><h3>Timeline</h3><p>Open a preview from Drive. Search by year, filename or camera in Photos. Use arrow keys to move through the grid.</p><a href="android.html">Android app →</a></article>
 <article><h3>Shared albums</h3><p>Invite a partner on your server or send an expiring preview link. Share the original separately if you want to include metadata.</p><a href="https://github.com/itspsr/bharatbox#photo-library">Sharing guide →</a></article>
 <article><h3>People</h3><p>Run optional face matching locally with consent. Import groups into Photos and check each match. Requires separate models.</p><a href="https://github.com/itspsr/bharatbox/tree/main/ai">Model setup →</a></article>
 </div></section></main>
 <script>
+const views=document.querySelectorAll('[data-view]')
+for(const button of views)button.onclick=()=>{
+ for(const choice of views)choice.setAttribute('aria-pressed',String(choice===button))
+ const shot=document.querySelector('#tour img')
+ shot.src=shot.parentElement.href=button.dataset.view
+ shot.alt='BharatBox '+button.textContent
+}
 const el=id=>document.getElementById(id)
 const viewer=document.querySelector('dialog')
 let entries=[],index=0

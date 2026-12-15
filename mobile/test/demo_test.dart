@@ -18,6 +18,12 @@ void main() {
     final data = Uint8List(524290)..last = 9;
     await api.upload('preview.jpg', data.length, (a,b) => Stream.value(data.sublist(a,b)), (_) {});
     expect(client.photo, orderedEquals(data));
+    final item=(await api.collections()).single;
+    expect(item['digest'],isNotNull);
+    await api.mark(item['id'],'favourites',true);
+    expect((await api.collections()).single['labels'],contains('favourites'));
+    await api.mark(item['id'],'favourites',false);
+    expect((await api.collections()).single['labels'],isEmpty);
     await api.logout();
     expect(client.photo, isNull);
   });
