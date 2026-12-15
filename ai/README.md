@@ -30,3 +30,7 @@ python ai/photos.py --email "$EMAIL" --faces "$YUNET" "$SFACE" --people "$HOME/p
 ```
 
 In **Photos → People**, select that JSON file. It contains grouped photo IDs without faces, names or feature vectors. Keep it private and delete it when finished. Only repeated matches from your current library appear. Leaving Photos clears the browser selection. Rerun after changing photos. Similar faces can be grouped incorrectly.
+
+### Automatic local face grouping
+
+Append `--watch 300` to the existing `--faces` and `--people people.json` command. Keep it running on a trusted computer with local models installed. Each change to the list of photo IDs or names triggers a fresh scan. Import the newest timestamped JSON in Photos → People. Old snapshots stay on disk until you delete them. Ctrl+C ends the worker. Sign in again after session expiry.

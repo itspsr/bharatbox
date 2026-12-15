@@ -123,6 +123,9 @@ In the server folder, set `DEFAULT_QUOTA_GIB=100` in your local `.env` before st
 
 ## Local setup
 
+With Docker Desktop running, extract the [server ZIP](https://github.com/itspsr/bharatbox/archive/refs/heads/main.zip) and open **Start BharatBox.cmd** on Windows or **Start BharatBox.command** on macOS. Both build the server and open localhost after startup. [Old phone hosting checks](https://itspsr.github.io/bharatbox/server.html#old-phone) · [Automatic offline face grouping](ai/README.md)
+
+
 ![Connect your phone — Start the server, Set up HTTPS, Scan the QR code](docs/guide-phone.svg)
 
 **Laptop or desktop = server. Phone = client.** Keep the computer awake and connected while using the app. Android and iOS do not run this Docker stack directly. A phone can manage an existing server through an SSH client or use the web workspace in a browser.
@@ -268,14 +271,6 @@ npm test
 With Compose running, run `node --test tests/*.integration.mjs`. Install Python Playwright and Chromium to run `python tests/browser.py`.
 
 [Contributing guide](CONTRIBUTING.md) · [Good first issues](https://github.com/itspsr/bharatbox/labels/good%20first%20issue) · [Report an issue](https://github.com/itspsr/bharatbox/issues) · [AGPL-3.0-only license](LICENSE)
-
-## Contributors
-
-| Contributor | Contribution | Details |
-| --- | --- | --- |
-| <img src="https://github.com/itspsr.png?size=80" alt="" width="36" height="36"> [@itspsr](https://github.com/itspsr) | Founder and maintainer | [Project history](https://github.com/itspsr/bharatbox/commits/main/?author=itspsr) |
-| <img src="https://github.com/rishav-raj-genx.png?size=80" alt="" width="36" height="36"> [@rishav-raj-genx](https://github.com/rishav-raj-genx) | Documented Android demo storage and personal server setup | [Merged PR #21](https://github.com/itspsr/bharatbox/pull/21) |
-| <img src="https://github.com/suirindo.png?size=80" alt="" width="36" height="36"> [@suirindo](https://github.com/suirindo) | Proposed a Sheets CSV test for Hindi text, quotes, line breaks and empty cells | [PR #22](https://github.com/itspsr/bharatbox/pull/22) |
 
 ## Donations
 

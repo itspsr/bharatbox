@@ -3,6 +3,8 @@ import argparse
 import json
 import getpass
 import math
+import time
+from pathlib import Path
 import os
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -27,6 +29,19 @@ def export_people(path, groups):
         json.dump({'groups': [ids for ids in matches if len(ids) > 1]}, output)
 
 
+def watch_batches(fetch, delay, sleep=time.sleep):
+    previous = None
+    while True:
+        batch = fetch()
+        signature = sorted((item['id'], item['name']) for item in batch)
+        if signature != previous:
+            yield batch
+            previous = signature
+        if not delay:
+            return
+        sleep(delay)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--origin', default='http://localhost:8080')
@@ -35,7 +50,11 @@ def main():
     parser.add_argument('--query')
     parser.add_argument('--faces', nargs=2, metavar=('YUNET', 'SFACE'))
     parser.add_argument('--people', help='Create a private JSON file for the Photos > People view')
+    parser.add_argument('--watch', type=int, default=0, metavar='SECONDS',
+                        help='Refresh local face groups on library changes (minimum 60 seconds)')
     opts = parser.parse_args()
+    if opts.watch and (opts.watch < 60 or not opts.people or opts.query):
+        parser.error('--watch requires --people, --faces, at least 60 seconds and no text query')
     if opts.people and not opts.faces:
         parser.error('--people requires --faces')
     url = urlsplit(opts.origin)
@@ -71,25 +90,32 @@ def main():
         del credentials
         results, groups = [], []
         try:
-            for entry in call('GET', 'photos').json():
-                photo = str(UUID(entry['id']))
-                raw = call('GET', 'photos/'+photo+'/image').content
-                image = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
-                if image is None:
-                    continue
-                label = (photo, entry['name'])
-                if opts.query:
-                    batch = processor(text=[opts.query], images=cv2.cvtColor(image, cv2.COLOR_BGR2RGB),
-                                      return_tensors='pt', padding=True, truncation=True)
-                    with torch.inference_mode():
-                        results.append((model(**batch).logits_per_image.item(), label))
-                if opts.faces:
-                    detector.setInputSize((image.shape[1], image.shape[0]))
-                    faces = detector.detect(image)[1]
-                    if faces is not None:
-                        for face in faces:
-                            crop = recognizer.alignCrop(image, face)
-                            group(groups, recognizer.feature(crop).flatten().tolist(), label)
+            for batch in watch_batches(lambda: call('GET', 'photos').json(), opts.watch):
+                groups.clear()
+                for entry in batch:
+                    photo = str(UUID(entry['id']))
+                    raw = call('GET', 'photos/'+photo+'/image').content
+                    image = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+                    if image is None:
+                        continue
+                    label = (photo, entry['name'])
+                    if opts.query:
+                        batch = processor(text=[opts.query], images=cv2.cvtColor(image, cv2.COLOR_BGR2RGB),
+                                          return_tensors='pt', padding=True, truncation=True)
+                        with torch.inference_mode():
+                            results.append((model(**batch).logits_per_image.item(), label))
+                    if opts.faces:
+                        detector.setInputSize((image.shape[1], image.shape[0]))
+                        faces = detector.detect(image)[1]
+                        if faces is not None:
+                            for face in faces:
+                                crop = recognizer.alignCrop(image, face)
+                                group(groups, recognizer.feature(crop).flatten().tolist(), label)
+                if opts.watch:
+                    target = Path(opts.people)
+                    snapshot = target.with_name(target.stem + '-' + str(time.time_ns()) + '.json')
+                    export_people(snapshot, groups)
+                    print('Private face groups saved to', snapshot, flush=True)
         finally:
             call('DELETE', 'auth/session')
     if opts.people:

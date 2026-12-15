@@ -3,6 +3,15 @@ from photos import group
 
 
 class MatchTests(unittest.TestCase):
+    def test_watch_skips_unchanged_and_handles_removal(self):
+        from photos import watch_batches
+        photo = {'id': '1', 'name': 'a.jpg'}
+        queue = iter([[photo], [photo], []])
+        batches = watch_batches(lambda: next(queue), 60, lambda _: None)
+        self.assertEqual(next(batches), [photo])
+        self.assertEqual(next(batches), [])
+        self.assertEqual(list(watch_batches(lambda: [], 0)), [[]])
+
     def test_similarity_and_duplicate(self):
         groups = []
         for v, name in [([1, 0], 'a'), ([5, 0], 'a'), ([3, 1], 'b'), ([0, 1], 'c'), ([0, 0], 'd')]:
