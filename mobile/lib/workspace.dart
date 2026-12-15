@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter/services.dart' show MethodChannel, Clipboard, ClipboardData;
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
@@ -150,6 +150,51 @@ class _WorkspaceState extends State<Workspace> {
     if (target!=null) message='Saved to device';
   }
 
+  Map? viewing;
+  Map? shared;
+
+  void view(Map? row) => setState(() {
+    viewing=row;
+    shared=null;
+    message='';
+  });
+
+  Widget viewer(Map row) {
+    final link=shared==null ? null : '${widget.api.base.origin}/share#${shared!['token']}';
+    return PopScope(
+      canPop:false,
+      onPopInvokedWithResult:(didPop,result){if (!didPop && !busy) view(null);},
+      child:Scaffold(
+        backgroundColor:Colors.black,
+        appBar:AppBar(
+          leading:IconButton(onPressed:busy ? null : ()=>view(null),tooltip:'Back',icon:const Icon(Icons.arrow_back)),
+          title:Text(row['name'],overflow:TextOverflow.ellipsis),
+          actions:[IconButton(onPressed:busy ? null : ()=>run(()=>save(row)),tooltip:'Save original',icon:const Icon(Icons.download_outlined))]),
+        body:SafeArea(child:Column(children:[
+          Expanded(child:InteractiveViewer(maxScale:5,child:Center(child:_Photo(
+            key:ValueKey(row['id']),api:widget.api,row:row,large:true)))),
+          if (busy) const LinearProgressIndicator(),
+          if (message.isNotEmpty) Text(message,style:const TextStyle(color:Colors.white)),
+          if (!widget.demo) Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+            const Text('Anyone with the link can download the original, including metadata, for 24 hours.',
+              textAlign:TextAlign.center,style:TextStyle(color:Colors.white70)),
+            if (link==null) FilledButton.icon(icon:const Icon(Icons.link),label:const Text('Create link'),
+              onPressed:busy ? null : ()=>run(() async {shared=await widget.api.sharePhoto(row['id']);}))
+            else Wrap(spacing:10,children:[
+              FilledButton(onPressed:busy ? null : ()=>run(() async {
+                await Clipboard.setData(ClipboardData(text:link));
+                message='Copied link';
+              }),child:const Text('Copy link')),
+              FilledButton(onPressed:busy ? null : ()=>run(() async {
+                await widget.api.revokePhoto(shared!['id']);
+                shared=null;
+                message='Link revoked';
+              }),child:const Text('Revoke'))
+            ])
+          ]))
+        ]))));
+  }
+
   Widget tile(Map row) {
     final directory=row['kind']=='folder';
     final name=row['name'] as String;
@@ -163,15 +208,16 @@ class _WorkspaceState extends State<Workspace> {
       _=>Icons.insert_drive_file_outlined
     };
     final size=int.tryParse(row['bytes'].toString())??0;
+    final picture=!directory && ['jpg','jpeg','webp','gif','png'].contains(ext) && size<=33554432;
     return ListTile(
-      leading:CircleAvatar(child:Icon(icon)),
+      leading:picture ? SizedBox.square(dimension:52,child:_Photo(key:ValueKey(row['id']),api:widget.api,row:row)) : CircleAvatar(child:Icon(icon)),
       title:Text(name,maxLines:1,overflow:TextOverflow.ellipsis),
       subtitle:directory ? null : Text(size<1024 ? '$size B' : size<1048576 ?
         '${(size/1024).toStringAsFixed(1)} KiB' : '${(size/1048576).toStringAsFixed(1)} MiB'),
-      trailing:Icon(directory ? Icons.chevron_right : Icons.download_outlined,
+      trailing:picture ? IconButton(tooltip:'Save original',onPressed:busy ? null : ()=>run(()=>save(row)),icon:const Icon(Icons.download_outlined)) : Icon(directory ? Icons.chevron_right : Icons.download_outlined,
         semanticLabel:directory ? 'Open folder' : 'Save to device'),
       onTap:busy ? null : () {
-        if (directory) {navigate(()=>path.add(row));} else {run(()=>save(row));}
+        if (directory) {navigate(()=>path.add(row));} else if (picture) {view(row);} else {run(()=>save(row));}
       });
   }
 
@@ -187,6 +233,7 @@ class _WorkspaceState extends State<Workspace> {
         ]
       ])));
     }
+    if (viewing!=null) return viewer(viewing!);
     final items=rows.where((r)=>r['name'].toString().toLowerCase().contains(search.text.toLowerCase())).toList();
     final width=MediaQuery.sizeOf(context).width;
     final rail=width>=650 && MediaQuery.sizeOf(context).height>=480;
@@ -254,10 +301,11 @@ class _WorkspaceState extends State<Workspace> {
         Expanded(child:items.isEmpty ? Center(child:Text(busy ? '' : search.text.isNotEmpty ?
           'No matches' : photos ? 'Add a photo to start your gallery' : 'Upload files or create a folder')) :
           photos ? GridView.builder(padding:const EdgeInsets.all(8),
-            gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:180,
+            gridDelegate:SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:width>=1280 ? 340 : width>=650 ? 240 : 190,
               mainAxisSpacing:4,crossAxisSpacing:4),itemCount:items.length,itemBuilder:(_,i){
                 final row=items[i];
-                return _Photo(key:ValueKey(row['id']),api:widget.api,row:row);
+                return InkWell(onTap:busy ? null : ()=>view(row),
+                  child:_Photo(key:ValueKey(row['id']),api:widget.api,row:row));
               }) :
           ListView.builder(itemCount:items.length,itemBuilder:(_,i)=>tile(items[i]))),
       ]))),
@@ -274,7 +322,8 @@ class _WorkspaceState extends State<Workspace> {
 class _Photo extends StatefulWidget {
   final BackupApi api;
   final Map row;
-  const _Photo({super.key,required this.api,required this.row});
+  final bool large;
+  const _Photo({super.key,this.large=false,required this.api,required this.row});
   @override
   State<_Photo> createState()=>_PhotoState();
 }
@@ -284,9 +333,9 @@ class _PhotoState extends State<_Photo> {
   @override
   Widget build(BuildContext context)=>ClipRRect(borderRadius:BorderRadius.circular(12),
     child:FutureBuilder<Uint8List>(future:data,builder:(_,snapshot){
-      if (snapshot.hasError) return const Icon(Icons.broken_image_outlined);
+      if (snapshot.hasError) return const Icon(Icons.broken_image_outlined,color:Colors.grey,semanticLabel:"Preview unavailable");
       if (!snapshot.hasData) return const Center(child:CircularProgressIndicator());
-      return Image.memory(snapshot.data!,fit:BoxFit.cover,cacheWidth:360,
+      return Image.memory(snapshot.data!,fit:widget.large ? BoxFit.contain : BoxFit.cover,cacheWidth:widget.large ? 1440 : 360,
         semanticLabel:widget.row['name'],errorBuilder:(_,error,stack)=>const Icon(Icons.broken_image_outlined));
     }));
 }

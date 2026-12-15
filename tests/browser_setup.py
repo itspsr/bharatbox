@@ -8,9 +8,21 @@ from playwright.sync_api import expect, sync_playwright
 
 def check_pages(page, base, width):
     page.set_viewport_size({"width": width, "height": 850})
-    for name in ["index", "roadmap", "android", "server", "demo", "download"]:
+    for name in ["index", "roadmap", "photos", "android", "server", "demo", "download"]:
         page.goto(f"{base}/{name}.html")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, width)
+        if name == "roadmap":
+            expect(page.get_by_role("heading", name="Roadmap")).to_be_visible()
+        if name == "photos":
+            import base64
+            image = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+            page.locator("#files").set_input_files([{"name":n,"mimeType":"image/png","buffer":image} for n in ("A.png","B.png")])
+            page.locator("#tray button").first.click()
+            page.keyboard.press("ArrowRight")
+            expect(page.locator("#name")).to_contain_text("B.png")
+            page.keyboard.press("Escape")
+            page.locator("#clear").click()
+            expect(page.locator("#tray button")).to_have_count(0)
         if name == "index":
             menu = page.locator(".menu")
             if width <= 900:

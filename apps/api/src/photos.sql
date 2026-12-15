@@ -25,3 +25,11 @@ CREATE TABLE IF NOT EXISTS album_photos (
   FOREIGN KEY(owner_id,album_id) REFERENCES albums(owner_id,id) ON DELETE CASCADE,
   FOREIGN KEY(owner_id,item_id) REFERENCES drive_items(owner_id,id)
 );
+
+ALTER TABLE albums ADD COLUMN IF NOT EXISTS link_until timestamptz;
+CREATE TABLE IF NOT EXISTS album_readers (
+  album_id uuid REFERENCES albums(id) ON DELETE CASCADE,
+  reader_id uuid REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY(album_id,reader_id)
+);
+CREATE INDEX IF NOT EXISTS album_reader_lookup ON album_readers(reader_id);

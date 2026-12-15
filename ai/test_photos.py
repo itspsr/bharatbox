@@ -8,3 +8,15 @@ class MatchTests(unittest.TestCase):
         for v, name in [([1, 0], 'a'), ([5, 0], 'a'), ([3, 1], 'b'), ([0, 1], 'c'), ([0, 0], 'd')]:
             group(groups, v, name)
         self.assertEqual([members for _, members in groups], [{'a', 'b'}, {'c'}])
+
+    def test_private_export(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from photos import export_people
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'people.json'
+            export_people(path, [([1], {('b','private'), ('a','secret')}), ([2], {('c','other')})])
+            self.assertEqual(json.loads(path.read_text()), {'groups': [['a', 'b']]})
+            with self.assertRaises(FileExistsError):
+                export_people(path, [])

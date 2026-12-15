@@ -59,6 +59,14 @@ class BackupApi {
     return (result['items'] as List).cast<Map>();
   }
 
+  Future<Map> sharePhoto(String id) => _send('POST','drive/items/${Uri.encodeComponent(id)}/shares',{
+    'expiresAt':DateTime.now().toUtc().add(const Duration(days:1)).toIso8601String().substring(0,19)+'Z'
+  });
+
+  Future<void> revokePhoto(String id) async {
+    await _send('DELETE','drive/shares/${Uri.encodeComponent(id)}');
+  }
+
   Future<void> folder(String name, String? parent) async {
     await _send('POST','drive/folders', {'name':name, if(parent != null) 'parent':parent});
   }

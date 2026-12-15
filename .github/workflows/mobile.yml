@@ -26,23 +26,50 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build apk --debug
+      - name: Build Android preview with Maven Central fallback
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! flutter build apk --debug 2>&1 | tee "$RUNNER_TEMP/apk-build.log"; then
+            grep -Eq 'repo.maven.apache.org.*429' "$RUNNER_TEMP/apk-build.log" || exit 1
+            echo "Maven Central rate limited the runner. Retrying with the Google-hosted Central mirror."
+            init="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+            mkdir -p "$init"
+            cat > "$init/central-fallback.gradle" <<'GRADLE'
+          def centralMirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url = centralMirror }
+                  gradlePluginPortal()
+              }
+          }
+          beforeProject { project ->
+              project.buildscript.repositories.maven { url = centralMirror }
+              project.repositories.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).configureEach { repository ->
+                  if (repository.url?.host == 'repo.maven.apache.org') {
+                      repository.url = project.uri(centralMirror)
+                  }
+              }
+          }
+          GRADLE
+            flutter build apk --debug
+          fi
       - name: Verify Android test package
         run: |
-          cp build/app/outputs/flutter-apk/app-debug.apk BharatBox-android-beta.7.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk BharatBox-android-beta.8.apk
           verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$verifier" verify --verbose BharatBox-android-beta.7.apk
-          sha256sum BharatBox-android-beta.7.apk | tee SHA256SUMS
+          "$verifier" verify --verbose BharatBox-android-beta.8.apk
+          sha256sum BharatBox-android-beta.8.apk | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: android-test
           path: |
-            mobile/BharatBox-android-beta.7.apk
+            mobile/BharatBox-android-beta.8.apk
             mobile/SHA256SUMS
           if-no-files-found: error
   publish:
     needs: android
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish BharatBox Android beta.7 for testing'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish BharatBox Android beta.8 for testing'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -55,9 +82,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS
-          gh release create android-v0.1.0-beta.7 BharatBox-android-beta.7.apk SHA256SUMS \
+          gh release create android-v0.1.0-beta.8 BharatBox-android-beta.8.apk SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title 'BharatBox Android v0.1.0-beta.7' \
-            --notes 'Debug-signed Android test build with clear demo and server labels, exit confirmation, photo previews and a 90-second authenticator window. Try demo creates a temporary on-device workspace. Real backup requires your updated BharatBox HTTPS server and biometrics. Use a test account and sample files only. Physical device testing is pending. Future builds may require reinstalling.'
-          gh release download android-v0.1.0-beta.7 --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir verify
+            --title 'BharatBox Android v0.1.0-beta.8' \
+            --notes 'Debug-signed test build. Tap photos in Files or Photos to zoom. Personal servers support revocable 24-hour original download links. Use sample files. Physical device testing is pending. Future builds may require reinstalling.'
+          gh release download android-v0.1.0-beta.8 --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir verify
           (cd verify && sha256sum -c ../SHA256SUMS)

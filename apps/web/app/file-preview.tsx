@@ -50,11 +50,21 @@ export function FilePreview({ endpoint, name }: { endpoint: string; name: string
     className="mx-auto h-auto max-h-96 max-w-full object-contain" />;
 }
 
+export function isPicture(item: Item) {
+  return item.kind === 'file' && /\.(jpe?g|png|webp|gif)$/i.test(item.name) && Number(item.bytes) <= 33554432;
+}
+
+export function Thumbnail({ src }: { src: string }) {
+  const [failed,setFailed] = useState(false);
+  return failed ? <span className="block p-3 text-xs">Preview unavailable</span> :
+    <Image unoptimized src={src} alt="" width={480} height={360} loading="lazy" onError={()=>setFailed(true)} />;
+}
+
 export function PreviewDialog({ item, onClose }: { item: Item; onClose: () => void }) {
   const endpoint = driveFilePath(item);
   return (
     <DriveDialog title={'Preview ' + item.name} onClose={onClose}>
-      <FilePreview endpoint={endpoint + '/preview'} name={item.name} />
+      <FilePreview endpoint={isPicture(item) ? 'photos/'+item.id+'/image' : endpoint + '/preview'} name={item.name} />
       <a className="mt-4 inline-block underline" download href={'/api/' + endpoint}>Download</a>
     </DriveDialog>
   );

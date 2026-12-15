@@ -20,3 +20,13 @@ python ai/photos.py --email "$EMAIL" --faces "$YUNET" "$SFACE"
 ```
 
 The default origin is http://localhost:8080. Pass `--origin` with your trusted HTTPS origin for remote use. The command prompts for login details, ranks the top 20 previews or reports repeated face groups, then exits. It reprocesses photos each run. Model inference has not been verified with real weights.
+
+## People in the web app
+
+Use only with consent. Install the dependencies above and supply the local YuNet and SFace files. From the repository root, choose a new output path outside the repository.
+
+```sh
+python ai/photos.py --email "$EMAIL" --faces "$YUNET" "$SFACE" --people "$HOME/people.json"
+```
+
+In **Photos → People**, select that JSON file. It contains grouped photo IDs without faces, names or feature vectors. Keep it private and delete it when finished. Only repeated matches from your current library appear. Leaving Photos clears the browser selection. Rerun after changing photos. Similar faces can be grouped incorrectly.
