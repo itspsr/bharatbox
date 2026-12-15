@@ -23,10 +23,12 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: python -m unittest discover -s ai
+      - run: python -m unittest discover -s desktop
       - run: docker compose up --build --wait
       - run: curl --retry 30 --retry-all-errors --retry-delay 1 -fsS http://localhost:8080/api/health
       - id: api
         run: node --test tests/*.integration.mjs
+      - run: python desktop/compose_smoke.py
       - run: node --test tests/compose-persistence.mjs
       - name: Verify demo configuration and 2FA login
         run: |

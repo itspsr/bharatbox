@@ -42,6 +42,12 @@ def watch_batches(fetch, delay, sleep=time.sleep):
         sleep(delay)
 
 
+def album_scope(entries, album):
+    if album is None:
+        return entries
+    return [entry for entry in entries if str(album) in (entry.get('albums') or [])]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--origin', default='http://localhost:8080')
@@ -52,7 +58,12 @@ def main():
     parser.add_argument('--people', help='Create a private JSON file for the Photos > People view')
     parser.add_argument('--watch', type=int, default=0, metavar='SECONDS',
                         help='Refresh local face groups on library changes (minimum 60 seconds)')
+    parser.add_argument('--album', type=UUID, help='Process previews only for this owned album')
+    parser.add_argument('--family-consent', action='store_true',
+                        help='Confirm household consent for the selected album')
     opts = parser.parse_args()
+    if opts.album and not opts.family_consent:
+        parser.error('Confirm consent with --family-consent before processing an album')
     if opts.watch and (opts.watch < 60 or not opts.people or opts.query):
         parser.error('--watch requires --people, --faces, at least 60 seconds and no text query')
     if opts.people and not opts.faces:
@@ -90,7 +101,7 @@ def main():
         del credentials
         results, groups = [], []
         try:
-            for batch in watch_batches(lambda: call('GET', 'photos').json(), opts.watch):
+            for batch in watch_batches(lambda: album_scope(call('GET', 'photos').json(), opts.album), opts.watch):
                 groups.clear()
                 for entry in batch:
                     photo = str(UUID(entry['id']))

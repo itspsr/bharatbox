@@ -3,6 +3,15 @@ from photos import group
 
 
 class MatchTests(unittest.TestCase):
+    def test_family_album_is_opt_in_and_scoped(self):
+        from photos import album_scope
+        from uuid import uuid4
+        album = uuid4()
+        photos = [{'albums': [str(album)]}, {'albums': [str(uuid4())]}, {}]
+        self.assertEqual(album_scope(photos, album), photos[:1])
+        self.assertEqual(album_scope(photos[1:], album), [])
+        self.assertEqual(album_scope(photos, None), photos)
+
     def test_watch_skips_unchanged_and_handles_removal(self):
         from photos import watch_batches
         photo = {'id': '1', 'name': 'a.jpg'}
