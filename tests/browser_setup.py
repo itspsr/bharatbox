@@ -8,7 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 
 def check_pages(page, base, width):
     page.set_viewport_size({"width": width, "height": 850})
-    for name in ["index", "compare", "community", "hindi", "roadmap", "photos", "android", "server", "demo", "download"]:
+    for name in ["index", "try", "compare", "community", "hindi", "roadmap", "photos", "android", "server", "demo", "download"]:
         page.goto(f"{base}/{name}.html")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, width)
         if name in ("index", "photos"):
@@ -26,6 +26,34 @@ def check_pages(page, base, width):
             expect(page.locator("#estimate")).to_contain_text("extra")
             page.locator("#months").fill("-2")
             expect(page.locator("#estimate")).to_contain_text("whole months")
+        if name == "try":
+            def click(label):
+                page.get_by_role("button", name=label, exact=True).first.click()
+            click("Move to trash")
+            click("Trash")
+            click("Restore")
+            click("Photos")
+            click("Photo 1")
+            click("Add favourite")
+            click("Favourites · 1")
+            expect(page.locator(".grid button")).to_have_count(1)
+            click("Notes")
+            page.locator("textarea").fill("परीक्षण")
+            click("Reminders")
+            page.get_by_placeholder("New reminder").fill("Tea")
+            click("Add")
+            expect(page.locator("label")).to_have_count(3)
+            click("Sheets")
+            page.get_by_label("Quantity 1").fill("1")
+            expect(page.locator("h2")).to_have_text("₹6,370")
+            click("Vault")
+            click("Lock sample")
+            click("Unlock sample")
+            expect(page.locator("textarea")).to_have_value("Sample booking · BB-2026")
+            click("Notes")
+            expect(page.locator("textarea")).to_have_value("परीक्षण")
+            click("Reset now")
+            expect(page.locator("h1")).to_have_text("Drive")
         if name == "community":
             expect(page.locator("article")).to_have_count(8)
         if name == "hindi":
@@ -46,8 +74,12 @@ def check_pages(page, base, width):
             page.locator("#clear").click()
             expect(page.locator("#tray button")).to_have_count(0)
         if name == "index":
-            expect(page.locator("#stars")).to_have_text("7")
-            expect(page.locator("#downloads")).to_have_text("13")
+            if width == 360:
+                expect(page.locator(".pulse")).to_be_hidden()
+            else:
+                expect(page.locator("#stars")).to_have_text("50")
+                expect(page.locator("#downloads")).to_have_text("13")
+                expect(page.locator(".pulse")).to_be_visible()
             menu = page.locator(".menu")
             if width <= 900:
                 menu.click()
@@ -90,7 +122,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
             elif "search/issues" in route.request.url:
                 route.fulfill(headers={"Access-Control-Allow-Origin":"*"},json={"items":[]})
             else:
-                route.fulfill(headers={"Access-Control-Allow-Origin":"*"},json={"stargazers_count":7})
+                route.fulfill(headers={"Access-Control-Allow-Origin":"*"},json={"stargazers_count":7 if viewport == 360 else 50})
         tab.route("https://api.github.com/**", github)
         for viewport in (360, 768, 1440):
             check_pages(tab, f"http://127.0.0.1:{server.server_port}", viewport)

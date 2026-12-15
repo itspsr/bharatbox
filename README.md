@@ -23,7 +23,7 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 
 ## Quick start
 
-[Try sample photos](https://itspsr.github.io/bharatbox/photos.html#sample) · [30-second tour](https://itspsr.github.io/bharatbox/#watch) · [Compare costs](https://itspsr.github.io/bharatbox/compare.html) · [हिन्दी गाइड](https://itspsr.github.io/bharatbox/hindi.html) · [Community](https://itspsr.github.io/bharatbox/community.html)
+[Try six apps without login](https://itspsr.github.io/bharatbox/try.html) · [30-second tour](https://itspsr.github.io/bharatbox/#watch) · [Compare costs](https://itspsr.github.io/bharatbox/compare.html) · [हिन्दी गाइड](https://itspsr.github.io/bharatbox/hindi.html) · [Community](https://itspsr.github.io/bharatbox/community.html)
 
 <img src="docs/box.gif" alt="BharatBox layered logo" width="100" align="right">
 
@@ -94,6 +94,9 @@ Open **Photos → Collections**. Recently saved sorts by upload date. Mark favou
 
 
 ## Try the local demo
+
+[Open the browser sandbox](https://itspsr.github.io/bharatbox/try.html) for sample tasks without Docker. Changes stay in memory and reset on reload or after 15 minutes. For the full backend, follow the steps below.
+
 
 [Demo walkthrough](https://itspsr.github.io/bharatbox/demo.html) · Requires Git and Docker Compose 2.24.4 or newer. Use a fresh directory and reserve the project name `bharatbox-demo` for testing only.
 

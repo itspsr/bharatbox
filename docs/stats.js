@@ -1,4 +1,4 @@
-// Only public repository data. Keep a separate fallback for each count.
+// Only public repository data. Hide incomplete counts.
 (async()=>{
   const api='https://api.github.com/repos/itspsr/bharatbox'
   async function read(path){
@@ -16,13 +16,14 @@
     }
     throw Error()
   }
-  const results=await Promise.allSettled([read('').then(r=>r.stargazers_count),downloads()])
-  let valid=0
-  results.forEach((r,i)=>{
-    if(r.status==='fulfilled'&&Number.isSafeInteger(r.value)){
-      document.getElementById(i?'downloads':'stars').textContent=r.value.toLocaleString()
-      valid++
-    }
-  })
-  document.getElementById('fresh').textContent=valid===2?'GitHub · checked '+new Date().toLocaleTimeString():'Some counts unavailable · see GitHub'
+  try {
+    const stars=(await read('')).stargazers_count
+    if(!Number.isSafeInteger(stars)||stars<50)return
+    const count=await downloads()
+    if(!Number.isSafeInteger(count)||count<1)return
+    document.querySelector('#stars').textContent=stars.toLocaleString()
+    document.querySelector('#downloads').textContent=count.toLocaleString()
+    document.querySelector('#fresh').textContent='Source · GitHub'
+    document.querySelector('.pulse').style.removeProperty('display')
+  } catch { /* Leave stats hidden when GitHub is unavailable. */ }
 })()
