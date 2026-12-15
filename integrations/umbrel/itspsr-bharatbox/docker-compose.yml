@@ -127,7 +127,18 @@ services:
     restart: on-failure
     networks:
     - private
+  redis_prepare:
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    user: "0:0"
+    entrypoint: ["chown", "redis:redis", "/data"]
+    volumes:
+    - ${APP_DATA_DIR}/data/redisdata:/data
+    networks:
+    - private
   redis:
+    depends_on:
+      redis_prepare:
+        condition: service_completed_successfully
     image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     command:
     - redis-server

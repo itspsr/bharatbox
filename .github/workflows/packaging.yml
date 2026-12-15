@@ -78,7 +78,7 @@ jobs:
             export COMPOSE_PROJECT_NAME="check-$platform" COMPOSE_FILE="$RUNNER_TEMP/$platform.yaml"
             python integrations/check-stack.py "$platform" "$COMPOSE_FILE"
             docker compose config -q
-            docker compose up --wait --wait-timeout 240
+            docker compose up --wait --wait-timeout 240 || { docker compose logs redis; exit 1; }
             node --test tests/compose-persistence.mjs
             docker compose down
           done
