@@ -27,7 +27,7 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 
 <img src="docs/box.gif" alt="BharatBox layered logo" width="100" align="right">
 
-- **Explore on Android** · [Get Beta 9](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
+- **Explore on Android** · [Get Beta 10](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
 - **Host on your computer** · Start Docker with Compose v2, [download the ZIP](https://github.com/itspsr/bharatbox/archive/refs/heads/main.zip) and extract it to a permanent folder. In the folder containing `compose.yaml`, run `docker compose up -d --build --wait`. Open [localhost:8080](http://localhost:8080). For easier updates, use the [Git installation](#local-setup).
 - **Connect your phone** · Follow the [private HTTPS guide](https://itspsr.github.io/bharatbox/server.html). Scan the server QR or enter the hostname. Tap **Where do I get a server?** for in-app help.
 
@@ -50,6 +50,8 @@ Demo files never transfer to your server. **Files** uploads to the current folde
 - **Share previews** — Create an album, add photos, then invite a same-server account under **Partners** or make a 1, 7 or 30-day link. New photos also become visible. Remove partners and revoke links separately.
 - **Share originals** — **Share original** offers a password and expiry. Recipients can download embedded metadata, including location.
 - **People** — Import local matches with consent. Groups clear when you leave Photos. Review matches before sharing.
+
+On the web, open Videos to stream and seek, or start a five-second slideshow from a photo. Duplicates lets you review each matching photo and move a copy to Trash.
 
 ## Collections
 
@@ -223,7 +225,7 @@ Open **Vault**, download a recovery key and store it separately. Select that key
 
 ## Mobile and language support
 
-The [Flutter app](mobile/README.md) supports folder browsing, multi-file uploads, folder search, a photo grid and streaming downloads on Android 10+ (32 MiB limit on older Android). Keep the app open during transfer. Android debug builds run in CI. Physical-device biometrics, iOS and automatic background backup remain unverified.
+The [Flutter app](mobile/README.md) supports folder browsing, multi-file uploads, folder search, a photo grid and streaming downloads on Android 10+ (32 MiB limit on older Android). Android Beta 10 adds opt-in folder backup, extracted Takeout media import and temporary video previews. Keep the app open for manual transfers. Physical-device testing is pending.
 
 Choose **हिन्दी** for sign-in, navigation and common Drive actions. Detailed editors still use English. The web app follows your system’s light or dark theme.
 
