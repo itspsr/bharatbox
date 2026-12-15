@@ -60,6 +60,12 @@ test('Private indexing, duplicate detection, scoped album previews and revocatio
   assert.equal(photos[1].digest, photos[0].digest);
   assert.deepEqual(await (await request('photos',{ cookie:other })).json(), []);
   await request('photos/' + file.id + '/image', { cookie:other, status:404 });
+  const favourite='collections/'+file.id+'/favourites';
+  await request(favourite,{cookie,method:'PUT',body:{enabled:true},status:204});
+  const collections=await (await request('collections',{cookie})).json();
+  assert.deepEqual(collections.find(row=>row.id===file.id).labels,['favourites','portraits']);
+  assert.deepEqual(await (await request('collections',{cookie:other})).json(),[]);
+  await request(favourite,{cookie,method:'PUT',body:{enabled:false},status:204});
   const album = await (await request('albums', { cookie, method:'POST', body:{name:'Trip'}, status:201 })).json();
   const path = 'albums/' + album.id;
   await request(path + '/photos/' + file.id, { method:'PUT', cookie:other, status:404 });

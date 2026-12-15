@@ -126,3 +126,18 @@ dialog:has(.bb-viewer) { max-width:76rem; max-height:96dvh; }
  .bb-mosaic { grid-template-columns:repeat(auto-fill,minmax(17rem,1fr)); gap:8px; }
  .bb-photos { font-size:1.2rem; }
 }
+
+.bb-shelves {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.bb-shelves button,.bb-asset {display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;isolation:isolate;position:relative;overflow:hidden;border-radius:18px;min-height:140px;background:linear-gradient(135deg,#346d76,#102e36);padding:16px;color:#fff;text-align:left}
+.bb-shelves button:nth-child(4n+2){background:linear-gradient(125deg,#b96074,#502136)}
+.bb-shelves button:nth-child(4n+3){background:linear-gradient(125deg,#856ccc,#32254b)}
+.bb-shelves button:nth-child(4n){background:linear-gradient(130deg,#cc803e,#532920)}
+.bb-shelves img,.bb-shelves button:after {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.bb-shelves button:after {content:"";background:linear-gradient(180deg,#03152012 10%,#021318d9);z-index:-1}
+.bb-shelves button:hover:after{background:#01162166}
+.bb-shelves span,.bb-heart {position:absolute;top:12px;left:12px;border-radius:50%;background:#08191fa6;color:white;width:34px;height:34px;display:grid;place-items:center;font-size:20px}
+.bb-shelves small {position:absolute;top:14px;right:12px;background:#071619a8;padding:2px 9px;border-radius:15px}
+.bb-shelves b,.bb-asset span {width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.bb-asset {justify-content:space-between}
+@media(max-width:850px){.bb-shelves{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bb-shelves button{min-height:112px;padding:12px;font-size:.9rem}}
+@media(min-width:1600px){.bb-shelves button{min-height:210px}}

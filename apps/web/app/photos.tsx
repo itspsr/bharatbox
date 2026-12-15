@@ -11,14 +11,18 @@ import { DriveDialog } from './drive-dialog';
 type Photo = {
   id: string; bytes: string; name: string; uploadedAt: string; capturedAt: string | null; camera: string | null;
   width: number | null; height: number | null; latitude: number | null; longitude: number | null;
-  digest: string | null; albums: string[];
+  media:'photo'|'video'|'document'; labels:string[]; manual:string[]; digest: string | null; albums: string[];
 };
 type Album = { id: string; name: string; shared: boolean; expiresAt?: string };
 async function library() {
-  const [photos, albums] = await Promise.all([request<Photo[]>('photos'), request<Album[]>('albums')]);
+  const [photos, albums] = await Promise.all([request<Photo[]>('collections'), request<Album[]>('albums')]);
   return { photos, albums };
 }
 
+const collections = [
+  ['recent','Recently saved','◷'],['favourites','Favourites','♥'],['selfies','Selfies','☺'],
+  ['videos','Videos','▶'],['portraits','Portraits','◉'],['duplicates','Duplicates','❐'],['documents','Documents','▤']
+];
 export function Photos() {
   const [{ photos, albums }, setLibrary] = useState<{ photos: Photo[]; albums: Album[] }>({ photos: [], albums: [] });
   const [busy, setBusy] = useState(true);
@@ -35,21 +39,31 @@ export function Photos() {
   const [zoom,setZoom]=useState(false);
   const album = albums.find(a => a.id === filter);
   const active = photos.find(p => p.id === selected);
-  const pending = photos.filter(p => !p.digest);
+  const pictures=photos.filter(p=>p.media==="photo");
+  const pending = pictures.filter(p => !p.digest);
   const counts = new Map<string, number>();
   for (const p of photos) if (p.digest) counts.set(p.digest, (counts.get(p.digest) ?? 0) + 1);
   const matches=new Set(groups[person]);
+  function includes(p:Photo,key:string){
+    if(key==='recent') return p.media==='photo';
+    if(key==='videos') return p.media==='video';
+    if(key==='documents') return p.media==='document'||p.labels.includes(key);
+    if(key==='duplicates') return !!p.digest && Number(counts.get(p.digest))>1;
+    if(key==='people') return matches.has(p.id);
+    if(!key) return p.media==='photo';
+    return p.labels.includes(key)||p.albums.includes(key);
+  }
   const visible = photos.filter(p => [p.name,p.camera,new Date(p.capturedAt??p.uploadedAt).getFullYear()].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
-    .filter(p => filter==='people' ? matches.has(p.id) : filter === 'duplicates' ? p.digest && Number(counts.get(p.digest)) > 1 :
-    !filter || p.albums.includes(filter));
+    .filter(p=>includes(p,filter));
+  if(!filter) visible.sort((a,b)=>Date.parse(b.capturedAt??b.uploadedAt)-Date.parse(a.capturedAt??a.uploadedAt));
   if (filter === 'duplicates') visible.sort((a,b) => (a.digest ?? '').localeCompare(b.digest ?? ''));
   const sections=new Map<string,Photo[]>();
   for (const photo of visible) {
-    const date=filter==='duplicates'?'Exact duplicates':new Date(photo.capturedAt??photo.uploadedAt).toLocaleDateString(undefined,{dateStyle:'long'});
+    const date=filter==='duplicates'?'Exact duplicates':new Date(filter==="recent"?photo.uploadedAt:photo.capturedAt??photo.uploadedAt).toLocaleDateString(undefined,{dateStyle:'long'});
     if(!sections.has(date)) sections.set(date,[]);
     sections.get(date)?.push(photo);
   }
-  const ordered=Array.from(sections.values()).flat();
+  const ordered=Array.from(sections.values()).flat().filter(p=>p.media==="photo");
   function step(direction:number){
     if(!ordered.length) return;
     setZoom(false);
@@ -88,11 +102,33 @@ export function Photos() {
   return <section className="bb-photos grid gap-4" aria-label="Photos">
     <div className="flex flex-wrap items-center gap-3">
       <h2 className="text-2xl font-semibold">Photos</h2>
-      {filter!=='incoming' && <input type="search" className="grow" aria-label="Search photos" placeholder="Search name, camera or year" value={query} onChange={e=>setQuery(e.target.value)}/>}
+      {filter!=='incoming' && filter!=='collections' && <input type="search" className="grow" aria-label="Search photos" placeholder="Search name, camera or year" value={query} onChange={e=>setQuery(e.target.value)}/>}
     </div>
-    <div className="bb-collections">{[['','Timeline'],['people','People'],['incoming','Shared with me'],['duplicates','Duplicates']].map(([value,label])=>
+    <div className="bb-collections">{[['','Timeline'],['collections','Collections'],['people','People'],['incoming','Shared with me']].map(([value,label])=>
       <button key={value} disabled={busy} aria-pressed={value===filter} onClick={()=>choose(value)}>{label}</button>)}</div>
     {filter==='incoming' ? <Incoming/> : <>
+    {(filter==='collections'||!filter&&!query) && <div>
+      <div className="flex items-center justify-between"><h3>Collections</h3><span>{pictures.length} photos</span></div>
+      <div className="bb-shelves">{collections.map(([key,label,icon])=>{
+        const list=photos.filter(p=>includes(p,key));
+        const cover=list.find(p=>p.media==='photo');
+        return <button key={key} disabled={busy} onClick={()=>choose(key)}>
+          {cover && <Thumbnail src={'/api/photos/'+cover.id+'/image'}/>}
+          <span aria-hidden="true">{icon}</span><b>{label}</b><small>{list.length}</small>
+        </button>;
+      })}</div>
+      {albums.length>0 && <><h3>My albums</h3><div className="bb-shelves">{albums.map(a=>{
+        const members=pictures.filter(p=>p.albums.includes(a.id));
+        return <button key={a.id} disabled={busy} onClick={()=>choose(a.id)}>
+          {members.length>0 && <Thumbnail src={'/api/photos/'+members[0].id+'/image'}/>}
+          <span>{a.shared?'↗':'▧'}</span><b>{a.name}</b><small>{members.length}</small>
+        </button>;
+      })}</div></>}
+    </div>}
+    {collections.some(c=>c[0]===filter) && <div className="flex flex-wrap items-center gap-3">
+      <button onClick={()=>choose('collections')}>← Collections</button>
+      <strong>{collections.find(c=>c[0]===filter)?.[1]} · {visible.length}</strong>
+    </div>}
     {filter==='people' && <div className="grid gap-2">
       <p>Import local face groups with consent. Matches may be wrong. Leaving Photos clears them.</p>
       <a className="underline" href="https://github.com/itspsr/bharatbox/tree/main/ai" target="_blank" rel="noreferrer">How to generate people.json</a>
@@ -100,7 +136,7 @@ export function Photos() {
         const file=e.target.files?.[0];e.target.value='';
         if(!file)return;
         try{
-          const next=await readPeople(file,new Set(photos.map(p=>p.id)));
+          const next=await readPeople(file,new Set(pictures.map(p=>p.id)));
           setPerson(0);setGroups(next);setMessage(next.length?'':'No repeated matches in this library.');
         } catch {setMessage('Choose a valid people.json under 4 MB.');}
       }}/>
@@ -110,7 +146,8 @@ export function Photos() {
     </div>}
     <fieldset disabled={busy} className="flex flex-wrap items-center gap-2">
       <select aria-label="Photo collection" value={filter} onChange={e => choose(e.target.value)}>
-        <option value="people">People</option><option value="">Timeline</option><option value="duplicates">Exact duplicates</option>
+        <option value="people">People</option><option value="">Timeline</option><option value="collections">Collections</option>
+        {collections.map(([key,label])=><option key={key} value={key}>{label}</option>)}
         {albums.map(a => <option value={a.id} key={a.id}>{a.name}</option>)}
       </select>
       <button onClick={() => void run()}>Refresh</button>
@@ -150,8 +187,8 @@ export function Photos() {
       {link && <input aria-label="Album share link" readOnly value={link} onFocus={e => e.currentTarget.select()} />}
     </fieldset>}
     {status}
-    {!busy && !visible.length && <p>No photos in this view.</p>}
-    {!photos.length && !busy && <p>Upload JPEG, PNG, GIF or WebP files in Drive. Previews support up to 32 MiB and 50 megapixels.</p>}
+    {!busy && filter!=="collections" && !visible.length && <p>No items in this collection.</p>}
+    {!pictures.length && !busy && <p>Upload JPEG, PNG, GIF or WebP files in Drive. Previews support up to 32 MiB and 50 megapixels.</p>}
     {Array.from(sections,([date,list])=><section key={date}>
       <h3>{date}</h3>
       <div className="bb-mosaic" onKeyDown={e=>{
@@ -165,8 +202,9 @@ export function Photos() {
           if(next && buttons.length){e.preventDefault();next.focus();}
         }
       }}>
-        {list.map(p=><button key={p.id} aria-label={p.name} title={p.name} onClick={()=>{setSelected(p.id);setZoom(false);}}>
+        {list.map(p=>p.media!=="photo" ? <a key={p.id} className="bb-asset" download href={"/api/drive/files/"+p.id}><strong>{p.media==="video"?"▶ Video":"▤ Document"}</strong><span>{p.name}</span><small>Download ↓</small></a> : <button key={p.id} aria-label={p.name} title={p.name} onClick={()=>{setSelected(p.id);setZoom(false);}}>
           <Thumbnail src={'/api/photos/'+p.id+'/image'}/>
+          {p.labels.includes("favourites") && <span className="bb-heart">♥</span>}
           {p.digest && Number(counts.get(p.digest))>1 && <small>{counts.get(p.digest)} copies</small>}
         </button>)}
       </div></section>)}
@@ -178,6 +216,7 @@ export function Photos() {
         <div className="bb-collections">
           <button onClick={()=>step(-1)}>← Previous</button><button onClick={()=>step(1)}>Next →</button>
           <button onClick={()=>setZoom(!zoom)}>{zoom?'Fit':'Zoom'}</button>
+          <button disabled={busy} aria-pressed={active.labels.includes('favourites')} onClick={()=>void run(()=>request('collections/'+active.id+'/favourites','PUT',{enabled:!active.labels.includes('favourites')}))}>{active.labels.includes('favourites')?'♥ Favourite':'♡ Favourite'}</button>
           <button disabled={busy} onClick={()=>setSharing(true)}>Share original</button>
           <a download href={'/api/drive/files/'+active.id}>Download</a>
         </div>
@@ -191,7 +230,12 @@ export function Photos() {
       </a>}
       {status}
       <fieldset disabled={busy} className="mt-4 grid gap-2">
-        <legend>Albums</legend>
+        <legend>Collections &amp; albums</legend>
+        {collections.filter(([k])=>['selfies','portraits','documents'].includes(k)).map(([k,label])=>{
+          const auto=active.labels.includes(k)&&!active.manual.includes(k);
+          return <label key={k}><input type="checkbox" checked={active.labels.includes(k)} disabled={auto}
+            onChange={e=>{const enabled=e.target.checked;void run(()=>request('collections/'+active.id+'/'+k,'PUT',{enabled}));}}/> {label}{auto?' (automatic)':''}</label>;
+        })}
         {!albums.length && <p>Create an album from the timeline first.</p>}
         {albums.map(a => <label key={a.id} className="flex items-center gap-2">
           <input type="checkbox" checked={active.albums.includes(a.id)} onChange={e => {
