@@ -10,6 +10,10 @@
 
 Demo files never migrate to a personal server. On the Files tab, both upload buttons use the current folder. Adding from Photos saves to the root. When a second factor is required, you have 90 seconds to switch to your authenticator and submit the code. The password remains in memory during this challenge. After the timeout, enter it again.
 
+## Photo viewer
+
+Tap an image in Files or Photos and pinch to zoom. The download button saves the original. On a personal server, **Create link** allows anyone with the link to download the original for 24 hours, including embedded location data. Copy or revoke before closing the viewer. Manage existing links from web Drive. Demo mode has no sharing.
+
 ## Build from source
 
 Use Flutter 3.50.3, Python 3, the Android SDK and Java 17. For iOS use macOS with Xcode and set your development team in the generated Runner project. From this directory run

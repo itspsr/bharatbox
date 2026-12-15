@@ -40,6 +40,15 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 
 Demo files never transfer to your server. **Files** uploads to the current folder. **Photos** saves to the root. [Android walkthrough](https://itspsr.github.io/bharatbox/android.html#practice) · [Mobile build guide](mobile/README.md)
 
+## Photo library
+
+[Try the gallery in your browser](https://itspsr.github.io/bharatbox/photos.html) · [Set up local face grouping](ai/README.md)
+
+- **Browse** — Open thumbnails in Files. In Photos, search by year, filename or camera. Use arrow keys on a grid, or Previous and Next in the viewer.
+- **Share previews** — Create an album, add photos, then invite a same-server account under **Partners** or make a 1, 7 or 30-day link. New photos also become visible. Remove partners and revoke links separately.
+- **Share originals** — **Share original** offers a password and expiry. Recipients can download embedded metadata, including location.
+- **People** — Import local matches with consent. Groups clear when you leave Photos. Review matches before sharing.
+
 ## Web and mobile web
 
 <table>
@@ -56,7 +65,7 @@ Demo files never transfer to your server. **Files** uploads to the current folde
 | Workspace | What you can do | Worth knowing |
 | --- | --- | --- |
 | **Drive** | Drag in files, resume uploads, search folders, restore versions and recover deleted items. | Set a password and expiry on a share link. Revoke it when you’re done. |
-| **Photos** | Browse a timeline, inspect EXIF data, find duplicates and share albums. | Index images first. Location links open OpenStreetMap. |
+| **Photos** | Browse a timeline, inspect EXIF data, find duplicates and share albums. | Index for camera details and duplicates. Location links open OpenStreetMap. |
 | **Notes** | Pin checklists, format paragraphs, tag entries and search your notes. | Open the workspace before going offline. Reconnect to sync edits. |
 | **Reminders** | Set one-time, daily or weekly reminders and review your inbox. | External push delivery still needs a device test. |
 | **Sheets** | Use formulas, multiple worksheets, bar charts and CSV or XLSX import and export. | Keep originals of complex Excel workbooks. |
