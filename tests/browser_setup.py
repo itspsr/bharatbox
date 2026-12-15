@@ -8,7 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 
 def check_pages(page, base, width):
     page.set_viewport_size({"width": width, "height": 850})
-    for name in ["index", "roadmap", "photos", "android", "server", "demo", "download"]:
+    for name in ["index", "compare", "community", "hindi", "roadmap", "photos", "android", "server", "demo", "download"]:
         page.goto(f"{base}/{name}.html")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, width)
         if name in ("index", "photos"):
@@ -20,9 +20,22 @@ def check_pages(page, base, width):
                 path = choice.get_attribute("data-shot" if name == "index" else "data-view")
                 expect(page.locator(image)).to_have_attribute("src",path)
                 page.locator(image).evaluate("img => {img.loading='eager';return img.decode()}")
+        if name == "compare":
+            expect(page.locator("#estimate")).to_contain_text("saved")
+            page.locator("#plan").fill("0")
+            expect(page.locator("#estimate")).to_contain_text("extra")
+            page.locator("#months").fill("-2")
+            expect(page.locator("#estimate")).to_contain_text("whole months")
+        if name == "community":
+            expect(page.locator("article")).to_have_count(8)
+        if name == "hindi":
+            expect(page.locator("#start")).to_have_text("docker compose up -d --build --wait")
         if name == "roadmap":
             expect(page.get_by_role("heading", name="Roadmap")).to_be_visible()
         if name == "photos":
+            page.locator("#sample").click()
+            expect(page.locator("#tray button")).to_have_count(9)
+            page.locator("#clear").click()
             import base64
             image = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
             page.locator("#files").set_input_files([{"name":n,"mimeType":"image/png","buffer":image} for n in ("A.png","B.png")])
@@ -33,6 +46,8 @@ def check_pages(page, base, width):
             page.locator("#clear").click()
             expect(page.locator("#tray button")).to_have_count(0)
         if name == "index":
+            expect(page.locator("#stars")).to_have_text("7")
+            expect(page.locator("#downloads")).to_have_text("13")
             menu = page.locator(".menu")
             if width <= 900:
                 menu.click()
@@ -69,6 +84,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         tab = browser.new_page(permissions=["clipboard-read", "clipboard-write"])
+        def github(route):
+            if "releases?" in route.request.url:
+                route.fulfill(headers={"Access-Control-Allow-Origin":"*"},json=[{"assets":[{"name":"sample.apk","download_count":13},{"name":"SHA256SUMS","download_count":5}]}])
+            elif "search/issues" in route.request.url:
+                route.fulfill(headers={"Access-Control-Allow-Origin":"*"},json={"items":[]})
+            else:
+                route.fulfill(headers={"Access-Control-Allow-Origin":"*"},json={"stargazers_count":7})
+        tab.route("https://api.github.com/**", github)
         for viewport in (360, 768, 1440):
             check_pages(tab, f"http://127.0.0.1:{server.server_port}", viewport)
         browser.close()
