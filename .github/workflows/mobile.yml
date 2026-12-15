@@ -26,7 +26,34 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build apk --debug
+      - name: Build Android preview with Maven Central fallback
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! flutter build apk --debug 2>&1 | tee "$RUNNER_TEMP/apk-build.log"; then
+            grep -Eq 'repo.maven.apache.org.*429' "$RUNNER_TEMP/apk-build.log" || exit 1
+            echo "Maven Central rate limited the runner. Retrying with the Google-hosted Central mirror."
+            init="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+            mkdir -p "$init"
+            cat > "$init/central-fallback.gradle" <<'GRADLE'
+          def centralMirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url = centralMirror }
+                  gradlePluginPortal()
+              }
+          }
+          beforeProject { project ->
+              project.buildscript.repositories.maven { url = centralMirror }
+              project.repositories.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).configureEach { repository ->
+                  if (repository.url?.host == 'repo.maven.apache.org') {
+                      repository.url = project.uri(centralMirror)
+                  }
+              }
+          }
+          GRADLE
+            flutter build apk --debug
+          fi
       - name: Verify Android test package
         run: |
           cp build/app/outputs/flutter-apk/app-debug.apk BharatBox-android-beta.8.apk
