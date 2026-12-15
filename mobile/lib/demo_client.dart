@@ -70,6 +70,32 @@ class DemoClient extends http.BaseClient {
     if (route == 'GET /api/drive/items') {
       return reply(200, rows.where((r)=>r['parent_id']==request.url.queryParameters['parent']).toList());
     }
+    if(route=='GET /api/collections'){
+      final items=<Map>[];
+      for(final row in rows.reversed.where((r)=>r['kind']=='file')){
+        final name=row['name'].toString().toLowerCase();
+        final ext=name.split('.').last;
+        final media=['jpg','jpeg','gif','webp','png'].contains(ext) ? 'photo' :
+          ['mov','mp4','mkv','avi','3gp','webm','m4v'].contains(ext) ? 'video' :
+          ['pdf','doc','docx','ppt','pptx','xls','xlsx','rtf','txt','csv','odt'].contains(ext) ? 'document' : '';
+        if(media.isEmpty) continue;
+        final manual=List<String>.from(row['manual']??[]);
+        items.add({...row,'media':media,'manual':manual,'labels':[
+          ...manual, if(name.contains('selfie')) 'selfies',
+          if(name.contains('portrait')) 'portraits',if(name.startsWith('scan')) 'documents'
+        ]});
+      }
+      return reply(200,items);
+    }
+    final mark=RegExp(r'^PUT /api/collections/(\d+)/(favourites|selfies|portraits|documents)$').firstMatch(route);
+    if(mark!=null){
+      final row=rows.firstWhere((r)=>r['id']==mark[1]);
+      final tags=List<String>.from(row['manual']??[]);
+      tags.remove(mark[2]);
+      if(jsonDecode(utf8.decode(bytes))['enabled']==true) tags.add(mark[2]!);
+      row['manual']=tags;
+      return reply(200);
+    }
     if (route == 'GET /api/photos') {
       return reply(200,rows.reversed.where((r)=>r['kind']=='file' &&
         RegExp(r'\.(jpe?g|png|webp|gif)$',caseSensitive:false).hasMatch(r['name'])).toList());
