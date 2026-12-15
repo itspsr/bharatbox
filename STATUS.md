@@ -1,5 +1,16 @@
 # Project status
 
+## [Phases 8–13](https://github.com/itspsr/bharatbox/issues/33)
+
+- **8. Android reliability (Testing)** — Run backup and Pocket transfers on two phones. Verify a signed upgrade keeps files.
+- **9. Testers and contributors (Open)** — Join a beta task, report the result or pick a starter issue.
+- **10. Desktop sync and remote access (CLI preview)** — Save new Drive versions locally over HTTPS. Desktop OS tests and two-way sync remain open.
+- **11. Old phone cloud server (Prototype)** — Test the local Wi-Fi inbox. Always-on hosting still needs research.
+- **12. AI family cloud (Experiment)** — Limit local photo processing to an owned album with consent. Model and household trials are pending.
+- **13. Public stable launch (Pending)** — Require a verified signing identity, device upgrade, recovery evidence and release review.
+
+Beta 11 is a debug build. Only publish a stable release after the owner verifies the certificate, an in-place upgrade and independent restore and device reports. Preserve the previous package and data backup for rollback. Never downgrade a live database without a matching snapshot.
+
 ## Verification review · 13 December 2026
 
 [Main CI at 93f6006](https://github.com/itspsr/bharatbox/actions/runs/49073344858) passed lint, build, 16 unit tests, 15 API tests, restart persistence, Chromium and encrypted restore. Local recheck passed four photo and vault tests and one Python similarity grouping test.

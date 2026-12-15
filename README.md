@@ -261,6 +261,10 @@ Admin access lets the operator review per-user usage and change storage limits f
 
 </details>
 
+## [Phases 8–13](https://itspsr.github.io/bharatbox/roadmap.html#phases)
+
+[Android device checks](mobile/README.md) · [Join the beta](https://itspsr.github.io/bharatbox/test.html) · [Desktop snapshots](desktop/README.md) · [Pocket Server](https://itspsr.github.io/bharatbox/phone.html) · [Family album AI](ai/README.md) · [Stable release checklist](https://github.com/itspsr/bharatbox/issues/33)
+
 ## Development and testing
 
 Install Node.js 24 and run the following checks from the repository root.

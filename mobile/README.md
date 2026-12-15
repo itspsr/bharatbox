@@ -50,3 +50,15 @@ Follow the [desktop server guide](https://itspsr.github.io/bharatbox/server.html
 The QR carries only a version prefix and the HTTPS origin. No session, password or token is embedded. Hostnames default to HTTPS. Choose **Where do I get a server?** for setup help.
 
 For a previously generated Android project, make sure the main Android manifest includes the CAMERA permission. Existing runners retain their own manifest. Use a fresh checkout for a clean build.
+
+## Phase 8 · Physical device verification
+
+Use test accounts and disposable copies on two Android devices. Record model family, Android version and build. Check a two-phone transfer against the original SHA-256 after export. Stop midway and retry, then repeat with the receiver backgrounded. Verify an expired QR cannot start another transfer. Run a folder backup with two samples and verify both on the web. [Submit a public report](https://itspsr.github.io/bharatbox/test.html#report) without identifiers or logs.
+
+## Local release signing
+
+In a fresh checkout use Python 3.11+, the CI Flutter version, JDK 17, Android Build Tools and an existing owner-controlled release keystore outside the checkout. Confirm the expected public SHA-256 certificate fingerprint independently. Keep the same key for updates and maintain an offline backup. Never post keys or passwords.
+
+From mobile, run `python sign_candidate.py /path/to/owner.keystore ALIAS CERTIFICATE_SHA256`. Enter passwords in the terminal prompts. This temporarily sets release signing in the generated Android project, runs the release build and restores the Gradle file. Only use the output under build/candidate after verification. The script checks the signature and fingerprint and creates SHA256SUMS. It does not publish.
+
+Verify two consecutive builds with increasing version codes on a test phone. Install the first, save test data, then update in place. Verify the second retained the data. Export files before switching from a debug certificate. A debug build may require uninstalling.

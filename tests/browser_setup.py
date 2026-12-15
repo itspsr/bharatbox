@@ -64,6 +64,8 @@ def check_pages(page, base, width):
             page.locator("#device").select_option("desktop")
             expect(page.locator("#result")).to_contain_text("Ready for a trial")
             expect(page.locator("#draft")).to_have_value(re.compile("No website quotation"))
+            page.locator("#platform").select_option("Pocket Server")
+            expect(page.locator("#draft")).to_have_value(re.compile("exported checksum"))
             page.locator("#consent").check()
             expect(page.locator("#draft")).to_have_value(re.compile("I approve publishing"))
             expect(page.locator("#v30")).to_contain_text("4")
@@ -73,6 +75,7 @@ def check_pages(page, base, width):
         if name == "hindi":
             expect(page.locator("#start")).to_have_text("docker compose up -d --build --wait")
         if name == "roadmap":
+            expect(page.locator('article[id^="phase-"]')).to_have_count(6)
             expect(page.get_by_role("heading", name="Roadmap")).to_be_visible()
         if name == "photos":
             page.locator("#sample").click()

@@ -18,7 +18,8 @@ byId('check').addEventListener('change',checkHost)
 checkHost()
 function preview(){
   byId('draft').value=[
-    'Platform: '+byId('platform').value,'Build / OS version: ___','Result: '+byId('outcome').value,
+    'Platform: '+byId('platform').value,'Environment: '+byId('environment').value,'Build / OS version: ___','Result: '+byId('outcome').value,
+    ...(byId('platform').value==='Pocket Server'?['Both OS versions: ___','File size and exported checksum match: ___','Interrupted transfer and retry: ___']:[]),
     'Test and result: ___','Restart check: ___',
     byId('consent').checked?'Review quote: "___"\nI approve publishing this exact quote and my GitHub handle after verification.':'No website quotation permission.'
   ].join('\n')

@@ -34,3 +34,7 @@ In **Photos → People**, select that JSON file. It contains grouped photo IDs w
 ### Automatic local face grouping
 
 Append `--watch 300` to the existing `--faces` and `--people people.json` command. Keep it running on a trusted computer with local models installed. Each change to the list of photo IDs or names triggers a fresh scan. Import the newest timestamped JSON in Photos → People. Old snapshots stay on disk until you delete them. Ctrl+C ends the worker. Sign in again after session expiry.
+
+## Family album scope
+
+For a consented test album owned by your account, append `--album ALBUM_UUID --family-consent` to a local query or face command. The client reads your account's photo list, then filters by album before downloading previews. Only include people who agreed. Removing a photo excludes it on the next scan. Previously exported snapshots must be removed separately. Results remain private unless you share them yourself. This experiment does not create family accounts or change server access.
