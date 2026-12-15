@@ -21,6 +21,25 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 > [!IMPORTANT]
 > **Development preview.** Start with sample files, keep independent backups and [test recovery](docs/backup.md). Review [verified features and limitations](STATUS.md) before migrating data.
 
+## Quick start
+
+<img src="docs/box.gif" alt="BharatBox layered logo" width="100" align="right">
+
+- **Explore on Android** · [Get Beta 7](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
+- **Host on your computer** · Start Docker with Compose v2, [download the ZIP](https://github.com/itspsr/bharatbox/archive/refs/heads/main.zip) and extract it to a permanent folder. In the folder containing `compose.yaml`, run `docker compose up -d --build --wait`. Open [localhost:8080](http://localhost:8080). For easier updates, use the [Git installation](#local-setup).
+- **Connect your phone** · Follow the [private HTTPS guide](https://itspsr.github.io/bharatbox/server.html). Scan the server QR or enter the hostname. Tap **Where do I get a server?** for in-app help.
+
+## Android setup options
+
+<a id="try-android-without-a-server"></a>
+
+| Mode | Storage | When you leave |
+| --- | --- | --- |
+| **Try demo** | Phone memory, 12 MiB per file and 36 MiB total | **Exit demo** clears the workspace. Originals and saved downloads remain. |
+| **Personal server** | Your server’s storage and account quota | Uploaded files remain after sign-out. |
+
+Demo files never transfer to your server. **Files** uploads to the current folder. **Photos** saves to the root. [Android walkthrough](https://itspsr.github.io/bharatbox/android.html#practice) · [Mobile build guide](mobile/README.md)
+
 ## Web and mobile web
 
 <table>
@@ -47,32 +66,6 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 ![Drive before the navigation redesign](docs/drive-preview.png)
 
 </details>
-
-## Quick start
-
-<img src="docs/box.gif" alt="BharatBox layered logo" width="100" align="right">
-
-- **Explore on Android** · [Get Beta 7](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
-- **Host on your computer** · Start Docker with Compose v2, [download the ZIP](https://github.com/itspsr/bharatbox/archive/refs/heads/main.zip) and extract it to a permanent folder. In the folder containing `compose.yaml`, run `docker compose up -d --build --wait`. Open [localhost:8080](http://localhost:8080). For easier updates, use the [Git installation](#local-setup).
-- **Connect your phone** · Follow the [private HTTPS guide](https://itspsr.github.io/bharatbox/server.html). Scan the server QR or enter the hostname. Tap **Where do I get a server?** for in-app help.
-
-## Android setup options
-
-<a id="try-android-without-a-server"></a>
-
-Choose **Try demo** to explore on the phone. Connect a personal server to keep uploads across sessions.
-
-| Android setup | On-device demo | Personal server |
-|---|---|---|
-| Best for | Practising sign-in, folders, uploads and photos with sample files | Accessing your own persistent Drive and photos |
-| Demo data | Starts empty; add sample files and folders yourself. Practice credentials and a rotating code are provided. | Your server account's existing files; no demo account or sample data is created. |
-| Persistence | Files and session exist only in app memory and clear when you leave the demo. Downloads saved to the device remain. | Files stay on the server after sign-out; the phone's session stays in memory and locks in the background. |
-| Server prerequisites | None; the demo uses an in-process client without a server connection. | An updated BharatBox server reachable at its trusted HTTPS origin, your account credentials and device biometrics. Supply TOTP or a recovery code when prompted. See [phone setup](#connect-a-phone-to-your-computer). |
-| Where uploads go | Into temporary demo memory, up to 12 MiB per file and 36 MiB total; no remote account or backup is created. | On the **Files** tab, both **Upload files** and **Add photos** save to the current folder. On the **Photos** tab, **Add photos** saves to the Drive root. Keep the app open during transfers. |
-
-Tap the logout icon or press Back. After demo sign-in, confirm **Exit demo** to clear the workspace or choose **Stay** to continue. This disposes of the demo client and clears its in-memory files; it does not delete the original files you selected or downloads already saved on the phone. Enter or scan your own HTTPS server only after leaving the demo. Demo files are not transferred to it. Use sample files for practice and keep real originals until you have verified a backup.
-
-[Download the Android test app](https://itspsr.github.io/bharatbox/android.html). Tap **Try demo → Use current code → Verify demo sign-in**. The app fills in `demo@bharatbox.test` and a new password. The six-digit practice code rotates every 30 seconds. Both factors appear on the same screen for demonstration only. Try folders, multi-file uploads, search and the photo grid with sample files up to 12 MiB each and 36 MiB total. Exit to clear the in-memory session. Downloads saved to your device remain. No remote account or backup is created.
 
 ## Try the local demo
 
@@ -137,6 +130,9 @@ Try **Version history** next. Upload a revised copy, restore the first version a
 
 ## Workspace guide
 
+<details>
+<summary>Show detailed instructions for all six tools</summary>
+
 Choose a guide to see the steps and limits for each tool.
 
 <details>
@@ -189,6 +185,8 @@ Open **Vault**, download a recovery key and store it separately. Select that key
 
 </details>
 
+</details>
+
 ## Mobile and language support
 
 The [Flutter app](mobile/README.md) supports folder browsing, multi-file uploads, folder search, a photo grid and streaming downloads on Android 10+ (32 MiB limit on older Android). Keep the app open during transfer. Android debug builds run in CI. Physical-device biometrics, iOS and automatic background backup remain unverified.
@@ -237,12 +235,6 @@ npm test
 With Compose running, run `node --test tests/*.integration.mjs`. Install Python Playwright and Chromium to run `python tests/browser.py`.
 
 [Contributing guide](CONTRIBUTING.md) · [Good first issues](https://github.com/itspsr/bharatbox/labels/good%20first%20issue) · [Report an issue](https://github.com/itspsr/bharatbox/issues) · [AGPL-3.0-only license](LICENSE)
-
-## Project keywords
-
-`self-hosted cloud` · `personal cloud storage` · `Google Drive alternative` · `photo backup` · `offline notes` · `recurring reminders` · `online spreadsheets` · `encrypted vault` · `Next.js` · `NestJS` · `Flutter` · `Univer` · `PostgreSQL` · `MinIO` · `Docker Compose`
-
-[Local setup](#local-setup) · [Explore more projects by Pratik Kumar](https://itspsr.github.io/projects.html#start-here)
 
 ## Contributors
 

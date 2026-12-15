@@ -1,12 +1,16 @@
 # BharatBox mobile
 
-| | Try demo | Personal server |
+[Android download and walkthrough](https://itspsr.github.io/bharatbox/android.html) · [Server setup](https://itspsr.github.io/bharatbox/server.html)
+
+| Setup | Try demo | Personal server |
 |---|---|---|
 | Start | Use the practice credentials and code on the phone | Scan the server QR or enter the trusted HTTPS hostname |
 | Storage | Temporary app memory, 12 MiB per file and 36 MiB total | Your server, subject to quota and physical capacity |
 | Exit | Confirm Exit demo to clear the workspace. Selected originals and saved downloads remain. | Sign out to end the session. Uploaded files stay on the server. |
 
 Demo files never migrate to a personal server. On the Files tab, both upload buttons use the current folder. Adding from Photos saves to the root. When a second factor is required, you have 90 seconds to switch to your authenticator and submit the code. The password remains in memory during this challenge. After the timeout, enter it again.
+
+## Build from source
 
 Use Flutter 3.50.3, Python 3, the Android SDK and Java 17. For iOS use macOS with Xcode and set your development team in the generated Runner project. From this directory run
 
@@ -26,6 +30,6 @@ Backup is manual and foreground only. Platform pickers can convert formats or st
 
 Follow the [desktop server guide](https://itspsr.github.io/bharatbox/server.html). Open the configured HTTPS address in the computer browser and sign in. Select **Security settings → Connect Android phone**. On the phone choose **Scan server QR**, compare the displayed address with the browser and select **Use server**. Enter your own credentials. Scanning does not grant access. If the camera is unavailable, enter the same HTTPS origin manually.
 
-The QR carries only a version prefix and the HTTPS origin. No session, password or token is embedded. The app assembles the BharatBox layers during a two-second splash and shows a compact animation above the server field. Reduced motion keeps the logo still. Hostnames default to HTTPS. Choose **Where do I get a server?** for setup help. The system launch screen may add startup time.
+The QR carries only a version prefix and the HTTPS origin. No session, password or token is embedded. Hostnames default to HTTPS. Choose **Where do I get a server?** for setup help.
 
 For a previously generated Android project, make sure the main Android manifest includes the CAMERA permission. Existing runners retain their own manifest. Use a fresh checkout for a clean build.
