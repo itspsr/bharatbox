@@ -72,6 +72,8 @@ jobs:
         run: |
           pip install PyYAML
           export TEST_ORIGIN=http://127.0.0.1:18480 PUBLIC_ORIGIN=http://127.0.0.1:18480 AppID=bharatbox APP_DATA_DIR="$RUNNER_TEMP/umbrel" DEVICE_DOMAIN_NAME=127.0.0.1 APP_PROXY_PORT=18480 BB_PORT=18480 BB_DOMAIN=test.invalid BB_DATA="$RUNNER_TEMP/yuno"
+          mkdir -p "$APP_DATA_DIR"
+          cp -r integrations/umbrel/itspsr-bharatbox/data "$APP_DATA_DIR/"
           for platform in casaos umbrel yunohost; do
             export COMPOSE_PROJECT_NAME="check-$platform" COMPOSE_FILE="$RUNNER_TEMP/$platform.yaml"
             python integrations/check-stack.py "$platform" "$COMPOSE_FILE"

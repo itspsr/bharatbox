@@ -32,6 +32,7 @@ services:
   db:
     image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
     environment:
+      PGDATA: /var/lib/postgresql/data/db
       POSTGRES_USER: bharatbox
       POSTGRES_DB: bharatbox
       POSTGRES_PASSWORD_FILE: /run/bharatbox/db/password
@@ -54,7 +55,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-    restart: unless-stopped
+    restart: on-failure
     networks:
     - private
   storage:
@@ -85,7 +86,7 @@ services:
       timeout: 3s
       retries: 20
     image: ghcr.io/itspsr/bharatbox-storage:preview-78301f6@sha256:14decdf8772b883c679056629a71d0e8a1ebcb246889dd457f043d8df62ca94c
-    restart: unless-stopped
+    restart: on-failure
     networks:
     - private
   api:
@@ -123,7 +124,7 @@ services:
       timeout: 3s
       retries: 20
     image: ghcr.io/itspsr/bharatbox-app:preview-78301f6@sha256:c34a0ab0599b1cba275462ffafa56a2e2516ac23c06ce87b48a589f6f25f0f4c
-    restart: unless-stopped
+    restart: on-failure
     networks:
     - private
   redis:
@@ -146,7 +147,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-    restart: unless-stopped
+    restart: on-failure
   worker:
     entrypoint:
     - bharatbox-api
@@ -174,7 +175,7 @@ services:
       redis:
         condition: service_healthy
     stop_grace_period: 2m
-    restart: unless-stopped
+    restart: on-failure
     healthcheck:
       test:
       - CMD
@@ -200,7 +201,7 @@ services:
       timeout: 3s
       retries: 20
     image: ghcr.io/itspsr/bharatbox-app:preview-78301f6@sha256:c34a0ab0599b1cba275462ffafa56a2e2516ac23c06ce87b48a589f6f25f0f4c
-    restart: unless-stopped
+    restart: on-failure
     networks:
     - default
     - private
