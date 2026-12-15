@@ -1,5 +1,12 @@
 # BharatBox mobile
 
+## Pocket Server · Android Beta 11
+
+Use two phones on one trusted private IPv4 Wi-Fi network. On the first open Pocket Server → Start receiver. On the second choose Send a file, select a sample up to 8 MiB, scan the first phone’s QR and confirm the destination. Keep both screens open. Check the inbox and export a copy before uninstalling.
+
+The QR carries an ephemeral key. Keep it private. The receiver stops after one successful transfer, five minutes or backgrounding. AES-GCM protects the payload in transit. The inbox uses app-private storage. No remote browsing or continuous service. Test on physical devices before relying on it.
+
+
 [Android download and walkthrough](https://itspsr.github.io/bharatbox/android.html) · [Server setup](https://itspsr.github.io/bharatbox/server.html)
 
 | Setup | Try demo | Personal server |
