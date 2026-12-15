@@ -1,1 +1,0 @@
-Preview for evaluation. Backups stop the stack temporarily and require free space for a full local snapshot. Store the resulting archives privately because they include all files and service credentials.

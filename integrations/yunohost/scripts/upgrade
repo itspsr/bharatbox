@@ -1,5 +1,0 @@
-#!/bin/bash
-source _common.sh
-source /usr/share/yunohost/helpers
-bb_install
-ynh_config_add_nginx

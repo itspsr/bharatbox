@@ -1,9 +1,0 @@
-#!/bin/bash
-source ../settings/scripts/_common.sh
-source /usr/share/yunohost/helpers
-bb_check
-ynh_restore "/etc/$app"
-ynh_restore "/etc/nginx/conf.d/$domain.d/$app.conf"
-tar --numeric-owner -C "$data_dir" -xf bharatbox-data.tar
-bb_compose up -d --wait --wait-timeout 240
-ynh_systemctl --service=nginx --action=reload

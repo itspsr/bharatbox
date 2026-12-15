@@ -1,8 +1,0 @@
-#!/bin/bash
-source _common.sh
-source /usr/share/yunohost/helpers
-if [ -f "/etc/$app/compose.yaml" ]; then
-    bb_compose down
-    ynh_safe_rm "/etc/$app"
-fi
-ynh_config_remove_nginx
