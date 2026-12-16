@@ -66,7 +66,7 @@ document.querySelector('dialog').onclose=()=>el('media').replaceChildren();
 refresh();
 </script></html>''';
 
-String pocketName(File file)=>file.uri.pathSegments.last.replaceFirst(RegExp(r'^[a-zA-Z0-9_-]{12}_'),'');
+String pocketName(File file)=>file.path.contains('/pocket/Shared/')?file.uri.pathSegments.last:file.uri.pathSegments.last.replaceFirst(RegExp(r'^[a-zA-Z0-9_-]{12}_'),'');
 String _mime(String name)=>const {
   'jpg':'image/jpeg','jpeg':'image/jpeg','png':'image/png','webp':'image/webp',
   'mp4':'video/mp4','webm':'video/webm'
@@ -177,7 +177,7 @@ extension _Browser on PocketInbox {
           final tmp=File('${directory.path}/.${base64Url.encode(_bytes(9))}.part');
           await tmp.create(exclusive:true);
           try{
-            await request.timeout(const Duration(seconds:60)).pipe(tmp.openWrite());
+            await request.cast<List<int>>().timeout(const Duration(seconds:60)).pipe(tmp.openWrite());
             if(await tmp.length()!=length||!active()||await dest.exists())throw StateError('Interrupted');
             await tmp.rename(dest.path);
             try{

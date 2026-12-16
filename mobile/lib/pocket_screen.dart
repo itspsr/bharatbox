@@ -54,7 +54,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     await cleanPocketTemps(dir);
     if(!mounted)return;
     inbox=PocketInbox(dir,(text){
-      if(!mounted)return;
+      if(!mounted||inbox==null)return;
       setState((){
         message=text;
         if(!inbox!.running){pair=null;fraction=null;endService();}
@@ -94,6 +94,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state){
+    if(state==AppLifecycleState.resumed&&pair==null&&!busy&&mounted){run(()=>refresh());}
     if(state==AppLifecycleState.paused || state==AppLifecycleState.hidden){
       generation++;
       watching=false;
