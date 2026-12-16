@@ -45,18 +45,18 @@ async function upload(input){
  const queue=Array.from(input.files);input.value='';if(!queue.length)return;
  el('add').disabled=el('tree').disabled=true;
  const bar=el('bar');bar.hidden=false;bar.max=queue.length;bar.value=0;
- let failed=0;
+ let failed=0,partial=0;
  for(const f of queue){
   const name=f.webkitRelativePath||f.name;
   el('msg').textContent='Sending '+name;
   try{
    if(f.size<1||f.size>536870912)throw Error();
    const r=await fetch(base+'/upload',{method:'POST',headers:{'X-Pocket-Name':encodeURIComponent(name)},body:f});
-   if(!r.ok)throw Error();
+   if(r.status===202){partial++;continue;}if(!r.ok)throw Error();
   }catch{failed++}
   bar.value++;
  }
- el('msg').textContent=(queue.length-failed)+' saved · '+failed+' skipped or failed. Existing paths are preserved.';
+ el('msg').textContent=(queue.length-failed)+' saved · '+partial+' missing second copy · '+failed+' skipped or failed. Existing paths are preserved.';
  el('add').disabled=el('tree').disabled=false;bar.hidden=true;await refresh();
 }
 el('add').onclick=()=>el('files').click();el('tree').onclick=()=>el('folder').click();
@@ -185,7 +185,7 @@ extension _Browser on PocketInbox {
               if(active())notify('Browser upload saved');
             }catch(_){
               if(active())notify('Primary saved. Second copy failed.');
-              out.statusCode=507;
+              out.statusCode=202;
               return;
             }
             out.statusCode=201;

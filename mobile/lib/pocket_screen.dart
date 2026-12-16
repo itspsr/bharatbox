@@ -19,6 +19,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
   PocketInbox? inbox;
   PocketPair? pair;
   List<File> files=[];
+  bool copyFailed=false;
   String message='';
   bool busy=false,background=false,web=false;
   double? fraction;
@@ -56,6 +57,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     inbox=PocketInbox(dir,(text){
       if(!mounted||inbox==null)return;
       setState((){
+        if(text.contains('Second copy failed'))copyFailed=true;
         message=text;
         if(!inbox!.running){pair=null;fraction=null;endService();}
       });
@@ -127,6 +129,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
   }
 
   Future<void> receive() async {
+    copyFailed=false;
     final ticket=++generation;
     final ip=await device.invokeMethod<String>('wifi');
     if(ip==null || !localAddress(ip)){
@@ -188,7 +191,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
         setState(()=>message='Sent $sent · skipped $skipped · keep sender open');
         if(folder!=null){
           await for(final file in folder.list(recursive:true,followLinks:false)){
-            if(!mounted||!watching)return;
+            if(!mounted||!watching||DateTime.now().isAfter(until))return;
             if(file is File&&RegExp(r'\.(jpe?g|png|webp|mp4|mov|heic)$',caseSensitive:false).hasMatch(file.path))queue.add(file);
           }
         }
@@ -267,6 +270,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
       ]))),
       if(busy || fraction!=null)LinearProgressIndicator(value:fraction),
       if(fraction!=null)Text('${(fraction!*100).floor()}% transferred'),
+      if(copyFailed)const Text('A second copy failed. Check the primary and second drive before deleting any originals.'),
       if(message.isNotEmpty)Padding(padding:const EdgeInsets.all(12),child:Text(message)),
       Text('Pocket inbox · ${files.length}',style:Theme.of(context).textTheme.titleLarge),
       const Text('Files stay in app storage. Export before uninstalling or clearing app data.'),

@@ -35,7 +35,7 @@ void main(){
       expect(result.statusCode,206);
       expect(await result.expand((b)=>b).toList(),[2,3]);
       await second.delete(recursive:true);
-      expect(await upload('last.jpg'),507);
+      expect(await upload('last.jpg'),202);
       expect(File('${box.directory.path}/Shared/last.jpg').readAsBytesSync(),[1,2,3,4]);
     }finally{
       client.close(force:true);

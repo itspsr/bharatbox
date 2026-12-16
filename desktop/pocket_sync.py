@@ -29,6 +29,8 @@ def connect(link, route, source=None, name=None):
             'Content-Length': str(os.fstat(source.fileno()).st_size)}
         conn.request('GET' if source is None else 'POST', url.path + route, source, headers)
         with conn.getresponse() as response:
+            if response.status == 202:
+                raise IOError('Saved on primary but second copy failed. Check the receiving phone.')
             if response.status not in (200, 201):
                 raise IOError(f'Pocket returned {response.status}. Check storage and session.')
             yield response
