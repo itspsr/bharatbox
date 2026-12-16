@@ -1,3 +1,14 @@
+# Pocket Server · copy new files both ways
+
+Use Python 3.11+ and a dedicated folder on NTFS or APFS. Start Browser file access in Beta 13. Browser file access uses unencrypted HTTP. Anyone with the link on your network can read the entire selected Pocket inbox and upload files. Use trusted Wi-Fi only. In the browser upload a folder named Desktop or start with local files.
+
+```sh
+python desktop/pocket_sync.py ./Pocket
+python desktop/pocket_sync.py ./Pocket --apply --watch
+```
+
+Enter the session link at the prompt. First preview, then copy every minute. Only Shared/Desktop is paired. No overwrite, merge or deletion. Existing paths are skipped even if contents differ. Removing one side causes a new copy on the next pass. Stop with Ctrl+C. Windows and macOS hardware validation pending.
+
 # Desktop snapshots · experimental
 
 Python 3.11+ on Windows or macOS. Run from the project root with a dedicated local folder on a filesystem supporting hard links.

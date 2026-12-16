@@ -46,6 +46,7 @@ jobs:
             --mount "type=bind,source=$PWD/docs,target=/docs,readonly" \
             "mcr.microsoft.com/playwright/python:v${PLAYWRIGHT_VERSION}-noble" \
             sh -ec 'python -m pip install --disable-pip-version-check "playwright==$PLAYWRIGHT_VERSION"
+            python /tests/browser_pocket.py
             python /tests/browser.py
             exec python /tests/browser_setup.py'
       - run: node --test tests/restore.mjs
