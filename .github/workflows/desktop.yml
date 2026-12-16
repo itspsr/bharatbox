@@ -33,3 +33,6 @@ jobs:
               assert not paths[0]['bind'].get('create_host_path')
           assert all(s[n]['restart']=='unless-stopped' for n in ['db','storage','api','worker','redis','web'])
           PY
+      - name: Transfer, snapshot, verify and restart
+        if: runner.os == 'Linux'
+        run: python desktop/host_smoke.py
