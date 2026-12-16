@@ -104,6 +104,8 @@ Open **Photos → Collections**. Recently saved sorts by upload date. Mark favou
 
 [Open the browser sandbox](https://itspsr.github.io/bharatbox/try.html) for sample tasks without Docker. Changes stay in memory and reset on reload or after 15 minutes. For the full backend, follow the steps below.
 
+**Browser demo QA (16 Dec 2026):** An [external automated Chrome check](https://github.com/itspsr/bharatbox/issues/29#issuecomment-7770151170) reported that a Notes edit survived switching views and **Reset now** restored the original sample, including its Hindi text and formatting. This test did not cover server persistence or a physical Android device.
+
 
 [Demo walkthrough](https://itspsr.github.io/bharatbox/demo.html) · Requires Git and Docker Compose 2.24.4 or newer. Use a fresh directory and reserve the project name `bharatbox-demo` for testing only.
 
