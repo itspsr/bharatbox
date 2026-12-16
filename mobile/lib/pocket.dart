@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as hashes;
 import 'package:cryptography/cryptography.dart';
 
+part 'hub.dart';
+
 const pocketLimit = 512 * 1024 * 1024;
 final _cipher = AesGcm.with256bits();
 final _random = Random.secure();
@@ -157,7 +159,8 @@ class PocketInbox {
   final void Function(String) notify;
   final Future<bool> Function()? ready;
   final void Function(int,int)? progress;
-  PocketInbox(this.directory,this.notify,{this.ready,this.progress});
+  final Future<int> Function()? space;
+  PocketInbox(this.directory,this.notify,{this.ready,this.progress,this.space});
   ServerSocket? _server;
   Socket? _client;
   HttpServer? _web;
@@ -184,7 +187,7 @@ class PocketInbox {
 body{background:#0a2620;color:#f6fff9;font:18px system-ui;margin:12vh auto;padding:24px;max-width:590px}
 main{padding:28px;background:#123f35;border-radius:24px}b{color:#a1f0c1}h1{font-size:36px}
 progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style>
-<main><b>BHARATBOX / POCKET 2.0</b><h1>${total==0?'Waiting for sender':'Transfer · $percent%'}</h1>
+<main><b>BHARATBOX / POCKET 3.0</b><h1>${total==0?'Waiting for sender':'Transfer · $percent%'}</h1>
 <progress value="$percent" max="100"></progress>
 <p>${(received/1048576).toStringAsFixed(1)} / ${(total/1048576).toStringAsFixed(1)} MiB</p>
 <small>Read-only · Refreshes every 3 seconds. Confirm final storage on the phone.</small></main>
@@ -193,13 +196,15 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style
     });
   }
 
-  Future<PocketPair> start(InternetAddress address,{Duration duration=const Duration(minutes:30),bool web=false}) async {
+  Future<PocketPair> start(InternetAddress address,{Duration duration=const Duration(minutes:30),bool web=false,bool manage=false,bool batch=false,Directory? second}) async {
     await stop();
     await directory.create(recursive:true);
     final server=await ServerSocket.bind(address,0,backlog:2);
     _server=server;
     received=total=0;
-    if(web){
+    if(manage){
+      try{await _manage(address,second);}catch(_){await stop();rethrow;}
+    }else if(web){
       try{await _status(address);}catch(_){await stop();rethrow;}
     }
     final pair=PocketPair(address.address,server.port,_bytes(32));
@@ -208,7 +213,7 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style
       if(_server!=server || _client!=null){socket.destroy();return;}
       _client=socket;
       final channel=_Channel(socket,pair);
-      bool committed=false;
+      bool committed=false, copied=true;
       bool active()=>_server==server && _client==socket;
       try{
         final header=jsonDecode(utf8.decode(await channel.read(1))) as List;
@@ -251,6 +256,7 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style
         if(target.existsSync())throw StateError('Unavailable');
         temp.renameSync(target.path);
         committed=true;
+        try{await _mirror(target,second,active);}catch(_){copied=false;}
         await channel.send(2,utf8.encode(jsonEncode([challenge,size])));
         await socket.close();
       }catch(_){
@@ -258,8 +264,8 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style
       }finally{
         if(_client==socket)_client=null;
         if(committed && _server==server){
-          await stop();
-          notify('Checksum verified · saved to Pocket inbox');
+          if(!batch&&!manage)await stop();
+          notify(copied?'Checksum verified · saved to Pocket inbox':'Primary saved. Second copy failed.');
         }
         await channel.close();
       }

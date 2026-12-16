@@ -32,6 +32,17 @@ class PocketDevice(private val ctx: Context, messenger: BinaryMessenger) {
                         } else ctx.stopService(intent)
                         result.success(true)
                     }
+                    "volumes" -> {
+                        val drives = listOf(java.io.File(ctx.applicationInfo.dataDir, "app_flutter")) +
+                            ctx.getExternalFilesDirs(null).filterNotNull().filter {
+                                android.os.Environment.isExternalStorageRemovable(it) &&
+                                android.os.Environment.getExternalStorageState(it) == android.os.Environment.MEDIA_MOUNTED && it.canWrite()
+                            }
+                        result.success(drives.mapIndexed { i, dir ->
+                            val label = if (i == 0) "Phone" else "SD / USB " + dir.absolutePath.substringBefore("/Android/").substringAfterLast('/')
+                            mapOf("name" to label, "path" to dir.absolutePath, "free" to dir.usableSpace, "total" to dir.totalSpace)
+                        })
+                    }
                     "wifi" -> result.success(address())
                     "ready" -> {
                         val power = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager

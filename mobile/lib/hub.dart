@@ -1,0 +1,199 @@
+part of 'pocket.dart';
+
+const hubPage=r'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storage Hub · BharatBox</title>
+<style>
+*{box-sizing:border-box}body{background:#0c1918;color:#e8f6ef;font:16px/1.55 system-ui;margin:auto;padding:4vw;max-width:980px}header,nav,.file{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header b{font-size:22px}small,a{color:#99e6be}section{margin:32px 0;background:#16332d;padding:clamp(18px,4vw,42px);border-radius:24px}h1{font-size:clamp(30px,6vw,54px);letter-spacing:-.05em;margin:0}button,input,.pick{font:inherit;background:#a3efc2;color:#11251e;border:0;border-radius:12px;padding:12px 16px;font-weight:650;cursor:pointer}input[type=search]{min-width:0;width:100%;background:#1c312e;color:white}button:disabled{opacity:.5}nav{justify-content:flex-start}.file{border-bottom:1px solid #34504a;padding:15px 0}.file span{flex:1;min-width:140px;overflow-wrap:anywhere}progress{accent-color:#86e7b1;width:100%}#msg{overflow-wrap:anywhere}video,img{width:100%;max-height:50vh;object-fit:contain}dialog{width:min(800px,95vw);background:#162f29;border:none;border-radius:14px}dialog::backdrop{background:#000c}
+</style>
+<header><b>BharatBox</b><small>POCKET SERVER 3.0 · LOCAL WI-FI</small></header>
+<section><h1>Storage Hub</h1><p id="usage">Connecting to your phone…</p>
+<nav><button id="add">Upload files</button><button id="tree">Upload folder</button><button id="refresh">Refresh</button></nav>
+<input id="files" type="file" multiple hidden><input id="folder" type="file" webkitdirectory multiple hidden>
+<p id="msg" role="status">512 MiB per file · Keep this tab open while uploading.</p><progress id="bar" hidden></progress>
+<small>Private link · Local HTTP is unencrypted. Stop the receiver when finished.</small></section>
+<input id="query" type="search" aria-label="Search files and folders" placeholder="Search files and folders">
+<div id="list"></div><dialog><button id="close">Close</button><div id="media"></div></dialog>
+<script>
+const el=id=>document.getElementById(id),base=location.pathname;
+const size=n=>(n/1048576).toFixed(1)+' MiB';
+let entries=[];
+function render(){
+ const list=el('list');list.replaceChildren();
+ const found=entries.filter(f=>f.name.toLowerCase().includes(el('query').value.toLowerCase()));
+ if(!found.length)list.textContent='No matching files.';
+ for(const f of found){
+  const row=document.createElement('div');row.className='file';
+  const label=document.createElement('span');label.textContent=f.name;
+  const link=document.createElement('a');link.download=f.name.split('/').pop();link.href=base+'/item/'+f.id;link.textContent='Download';
+  row.append(label,size(f.size));
+  if(f.type){
+   const view=document.createElement('button');view.textContent='Preview';
+   view.onclick=()=>{const node=document.createElement(f.type.startsWith('video')?'video':'img');node.controls=true;node.src=link.href+'?view=1';el('media').replaceChildren(node);document.querySelector('dialog').showModal()};
+   row.append(view)
+  }
+  row.append(link);list.append(row)
+ }
+}
+async function refresh(){
+ try{
+ const res=await fetch(base+'/list',{cache:'no-store'});if(!res.ok)throw Error();
+ const data=await res.json();entries=data.files;render();
+ el('usage').textContent=entries.length+' files · '+size(data.free)+' free on selected storage';
+ }catch{entries=[];render();el('usage').textContent='Storage offline or session ended. Check your phone.'}
+}
+async function upload(input){
+ const queue=Array.from(input.files);input.value='';if(!queue.length)return;
+ el('add').disabled=el('tree').disabled=true;
+ const bar=el('bar');bar.hidden=false;bar.max=queue.length;bar.value=0;
+ let failed=0;
+ for(const f of queue){
+  const name=f.webkitRelativePath||f.name;
+  el('msg').textContent='Sending '+name;
+  try{
+   if(f.size<1||f.size>536870912)throw Error();
+   const r=await fetch(base+'/upload',{method:'POST',headers:{'X-Pocket-Name':encodeURIComponent(name)},body:f});
+   if(!r.ok)throw Error();
+  }catch{failed++}
+  bar.value++;
+ }
+ el('msg').textContent=(queue.length-failed)+' saved · '+failed+' skipped or failed. Existing paths are preserved.';
+ el('add').disabled=el('tree').disabled=false;bar.hidden=true;await refresh();
+}
+el('add').onclick=()=>el('files').click();el('tree').onclick=()=>el('folder').click();
+for(const id of ['files','folder'])el(id).onchange=()=>upload(el(id));
+el('refresh').onclick=refresh;el('query').oninput=render;el('close').onclick=()=>document.querySelector('dialog').close();
+document.querySelector('dialog').onclose=()=>el('media').replaceChildren();
+refresh();
+</script></html>''';
+
+String pocketName(File file)=>file.uri.pathSegments.last.replaceFirst(RegExp(r'^[a-zA-Z0-9_-]{12}_'),'');
+String _mime(String name)=>const {
+  'jpg':'image/jpeg','jpeg':'image/jpeg','png':'image/png','webp':'image/webp',
+  'mp4':'video/mp4','webm':'video/webm'
+}[name.split('.').last.toLowerCase()]??'';
+
+Future<void> _mirror(File file,Directory? second,bool Function() active) async {
+  if(second==null)return;
+  if(!await second.exists())throw StateError('Missing second drive');
+  final tag=base64Url.encode(_bytes(9));
+  final tmp=File('${second.path}/.$tag.part');
+  await tmp.create(exclusive:true);
+  try{
+    await file.openRead().map((chunk){
+      if(!active())throw StateError('Stopped');
+      return chunk;
+    }).pipe(tmp.openWrite());
+    final a=await hashes.sha256.bind(file.openRead()).single;
+    final b=await hashes.sha256.bind(tmp.openRead()).single;
+    if(a!=b||!active())throw StateError('Copy incomplete');
+    await tmp.rename('${second.path}/${tag}_${pocketName(file)}');
+  }finally{if(await tmp.exists())await tmp.delete();}
+}
+
+extension _Browser on PocketInbox {
+  Future<void> _manage(InternetAddress address,Directory? second) async {
+    final server=await HttpServer.bind(address,0);
+    _web=server;
+    final base='/${base64Url.encode(_bytes(24))}';
+    dashboard='http://${address.address}:${server.port}$base';
+    bool active()=>_web==server;
+    var index=<String,File>{};
+    var writing=false;
+    server.listen((request) async {
+      final out=request.response;
+      final path=request.uri.path;
+      try{
+        out.headers.set('Cache-Control','no-store');
+        out.headers.set('Referrer-Policy','no-referrer');
+        out.headers.set('X-Content-Type-Options','nosniff');
+        out.headers.set('X-Frame-Options','DENY');
+        if(!active()||!(path==base||path.startsWith('$base/'))){out.statusCode=404;return;}
+        if(request.method=='GET'&&path==base){
+          out.headers.contentType=ContentType.html;
+          out.write(hubPage);
+          return;
+        }
+        if(!await directory.exists()||!active()){out.statusCode=503;return;}
+        if(request.method=='GET'&&path=='$base/list'){
+          final items=<Map<String,Object>>[];
+          final next=<String,File>{};
+          await for(final f in directory.list(recursive:true,followLinks:false)){
+            if(!active())return;
+            if(f is! File)continue;
+            final rel=f.path.substring(directory.path.length+1);
+            if(rel.split('/').any((s)=>s.startsWith('.')))continue;
+            final id=hashes.sha256.convert(utf8.encode(rel)).toString();
+            next[id]=f;
+            items.add({'id':id,'name':rel.contains('/')?rel:pocketName(f),'size':await f.length(),'type':_mime(rel)});
+          }
+          index=next;
+          out.headers.contentType=ContentType.json;
+          out.write(jsonEncode({'files':items,'free':await space?.call()??0}));
+          return;
+        }
+        if(request.method=='GET'&&path.startsWith('$base/item/')){
+          final file=index[path.substring(base.length+6)];
+          if(file==null||await file.resolveSymbolicLinks()!='${await directory.resolveSymbolicLinks()}${file.path.substring(directory.path.length)}'){out.statusCode=404;return;}
+          final mime=_mime(file.path);
+          if(request.uri.query=='view=1'&&mime.isNotEmpty){
+            out.headers.contentType=ContentType.parse(mime);
+          }else{
+            out.headers.contentType=ContentType.binary;
+            out.headers.set('Content-Disposition',"attachment; filename*=UTF-8''${Uri.encodeComponent(pocketName(file))}");
+          }
+          final length=await file.length();
+          var start=0,end=length;
+          final range=request.headers.value('range');
+          out.headers.set('Accept-Ranges','bytes');
+          if(range!=null){
+            final match=RegExp(r'^bytes=(\d+)-(\d*)$').firstMatch(range);
+            start=int.tryParse(match?[1]??'')??-1;
+            end=min(length,(int.tryParse(match?[2]??'')??(length-1))+1);
+            if(start<0||start>=end){out.statusCode=416;return;}
+            out.statusCode=206;
+            out.headers.set('Content-Range','bytes $start-${end-1}/$length');
+          }
+          out.contentLength=end-start;
+          await out.addStream(file.openRead(start,end));
+          return;
+        }
+        if(request.method!='POST'||path!='$base/upload'){out.statusCode=404;return;}
+        if(writing){out.statusCode=409;return;}
+        final length=request.contentLength;
+        if(length<1||length>pocketLimit){out.statusCode=413;return;}
+        final parts=Uri.decodeComponent(request.headers.value('X-Pocket-Name')??'').split('/').map(_safeName).toList();
+        if(parts.length>24){out.statusCode=400;return;}
+        writing=true;
+        try{
+          if((ready!=null&&!await ready!())||(space!=null&&await space!()<length+16777216)){out.statusCode=507;return;}
+          var parent=directory;
+          for(final name in ['Shared',...parts.take(parts.length-1)]){
+            parent=Directory('${parent.path}/$name');
+            await parent.create();
+            if(await parent.resolveSymbolicLinks()!='${await directory.resolveSymbolicLinks()}${parent.path.substring(directory.path.length)}')throw const FormatException();
+          }
+          final dest=File('${parent.path}/${parts.last}');
+          if(await FileSystemEntity.type(dest.path,followLinks:false)!=FileSystemEntityType.notFound){out.statusCode=409;return;}
+          final tmp=File('${directory.path}/.${base64Url.encode(_bytes(9))}.part');
+          await tmp.create(exclusive:true);
+          try{
+            await request.timeout(const Duration(seconds:60)).pipe(tmp.openWrite());
+            if(await tmp.length()!=length||!active()||await dest.exists())throw StateError('Interrupted');
+            await tmp.rename(dest.path);
+            try{
+              await _mirror(dest,second,active);
+              if(active())notify('Browser upload saved');
+            }catch(_){
+              if(active())notify('Primary saved. Second copy failed.');
+              out.statusCode=507;
+              return;
+            }
+            out.statusCode=201;
+          }finally{if(await tmp.exists())await tmp.delete();}
+        }finally{writing=false;}
+      }catch(e){
+        try{out.statusCode=e is FormatException?400:503;}catch(_){}
+      }finally{try{await out.close();}catch(_){out.done.ignore();}}
+    });
+  }
+}

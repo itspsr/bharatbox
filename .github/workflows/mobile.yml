@@ -72,20 +72,20 @@ jobs:
           fi
       - name: Verify Android test package
         run: |
-          cp build/app/outputs/flutter-apk/app-debug.apk BharatBox-android-beta.12.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk BharatBox-android-beta.13.apk
           verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$verifier" verify --verbose BharatBox-android-beta.12.apk
-          sha256sum BharatBox-android-beta.12.apk | tee SHA256SUMS
+          "$verifier" verify --verbose BharatBox-android-beta.13.apk
+          sha256sum BharatBox-android-beta.13.apk | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: android-test
           path: |
-            mobile/BharatBox-android-beta.12.apk
+            mobile/BharatBox-android-beta.13.apk
             mobile/SHA256SUMS
           if-no-files-found: error
   publish:
     needs: android
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish BharatBox Android beta.12 for testing'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish BharatBox Android beta.13 for testing'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -98,9 +98,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS
-          gh release create android-v0.1.0-beta.12 BharatBox-android-beta.12.apk SHA256SUMS \
+          gh release create android-v0.1.0-beta.13 BharatBox-android-beta.13.apk SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title 'BharatBox Android v0.1.0-beta.12' \
-            --notes 'Pocket Server 2.0 preview. Install Beta 12 on both Android phones. One file up to 512 MiB per QR, resume by selecting the same file, optional LAN progress dashboard and experimental 30-minute background receiver. Use sample files. Export inbox data before reinstalling. Debug-signed, pending hardware validation.'
-          gh release download android-v0.1.0-beta.12 --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir verify
+            --title 'BharatBox Android v0.1.0-beta.13' \
+            --notes 'Pocket Server 3.0 preview. Use Beta 13 on both phones. Local browser file access is opt-in and unencrypted. Trusted Wi-Fi only. Test with sample data. Debug signed. Export files before reinstalling. USB compatibility and physical tests pending.'
+          gh release download android-v0.1.0-beta.13 --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir verify
           (cd verify && sha256sum -c ../SHA256SUMS)
