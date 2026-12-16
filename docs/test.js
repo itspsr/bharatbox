@@ -5,7 +5,7 @@ function checkHost(){
   byId('requirements').hidden=android
   guide.href=android||phone?'phone.html':'server.html'
   guide.textContent=android||phone?'Read the phone research →':'Open server setup →'
-  byId('result').textContent=android?'Stock Android supports the Pocket Server inbox in Beta 12. Full hosting needs a Docker host.':
+  byId('result').textContent=android?'Stock Android supports the Pocket Server inbox in Beta 13. Full hosting needs a Docker host.':
     !arch?'Check the processor architecture first.':
     arch==='other'?'This preview targets ARM64 and x86-64. Choose another host.':
     !byId('docker').checked?'Start Docker and verify docker compose version.':

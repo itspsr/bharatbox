@@ -27,13 +27,15 @@ BharatBox is an open-source personal cloud for your own server. Share a folder鈥
 
 <img src="docs/box.gif" alt="BharatBox layered logo" width="100" align="right">
 
-- **Explore on Android** 路 [Get Beta 12](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
+- **Explore on Android** 路 [Get Beta 13](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
 - **Host on your computer** 路 Start Docker with Compose v2, [download the ZIP](https://github.com/itspsr/bharatbox/archive/refs/heads/main.zip) and extract it to a permanent folder. In the folder containing `compose.yaml`, run `docker compose up -d --build --wait`. Open [localhost:8080](http://localhost:8080). For easier updates, use the [Git installation](#local-setup).
 - **Connect your phone** 路 Follow the [private HTTPS guide](https://itspsr.github.io/bharatbox/server.html). Scan the server QR or enter the hostname. Tap **Where do I get a server?** for in-app help.
 
 ## Android setup options
 
-**[Pocket Server 2.0](https://itspsr.github.io/bharatbox/phone.html)** 路 On two Android phones with Beta 12, choose **Start receiver** on one and **Send a file** on the other. Scan the private QR on trusted Wi-Fi. One sample file up to 512 MiB per code. Resume by selecting the same file and scanning again. Optional browser progress and experimental background receiving. Export before uninstalling. Device testing pending.
+**[Pocket Server 3.0](https://itspsr.github.io/bharatbox/phone.html)** 路 [Try Storage Hub](https://itspsr.github.io/bharatbox/pocket-demo.html) 路 Spare Android phone + compatible SD or USB drive. Transfer files over local Wi-Fi, upload folders from a browser, or copy new files [both ways on desktop](desktop/README.md). Beta 13 路 30 minutes per session 路 512 MiB per file.
+
+Browser file access uses unencrypted HTTP. Anyone with the link on your network can read the entire selected Pocket inbox and upload files. Use trusted Wi-Fi only. Export before uninstalling. Hardware tests pending.
 
 
 <a id="try-android-without-a-server"></a>

@@ -1,10 +1,14 @@
 # BharatBox mobile
 
-## Pocket Server 2.0 · Android Beta 12
+## Pocket Server 3.0 · Android Beta 13
 
-Use two phones on one trusted private IPv4 Wi-Fi network. On the first open Pocket Server → Start receiver. On the second choose Send a file, select a sample up to 512 MiB, scan the first phone’s QR and confirm the destination. Keep the sender open. Enable Background receiver before starting if you need to switch apps on the receiving phone. Check the inbox and export a copy before uninstalling.
+Use two phones on one trusted private IPv4 Wi-Fi network. On the first open Pocket Server → Start receiver. On the second choose Send files, select a sample up to 512 MiB, scan the first phone’s QR and confirm the destination. Keep the sender open. Enable Background receiver before starting if you need to switch apps on the receiving phone. Check the inbox and export a copy before uninstalling.
 
-The QR carries an ephemeral key. Keep it private. The receiver stops after one successful transfer, 30 minutes or backgrounding with the service off. AES-GCM protects the payload in transit. The inbox uses app-private storage. After an interruption, select the original file and scan again. Transfers use 512 KiB chunks with a final SHA-256 check. Partial files older than one hour are cleaned up on opening Pocket. Android 10+ is required for large exports. The optional HTTP dashboard shows progress only and should be enabled only on trusted Wi-Fi. No remote file browsing or continuous service. Test on physical devices before relying on it.
+The QR carries an ephemeral key. Keep it private. The receiver stops after 30 minutes or backgrounding with the service off. For QR sends, AES-GCM protects the payload in transit. The inbox uses app-private storage. After an interruption, select the original file and scan again. Transfers use 512 KiB chunks with a final SHA-256 check. Partial files older than one hour are cleaned up on opening Pocket. Android 10+ is required for large exports. The optional HTTP dashboard shows progress only and should be enabled only on trusted Wi-Fi. A separate Browser file access switch allows uploads and downloads. Browser file access uses unencrypted HTTP. Anyone with the link on your network can read the entire selected Pocket inbox and upload files. Use trusted Wi-Fi only.
+
+Select Storage Hub → Storage location before starting. Refresh after plugging in removable storage. Android must expose a writable app directory. Verified second copy stores new files on another selected volume, flattened with unique prefixes. Stop and use Android eject. No disk encryption, SMART reporting or always-on service.
+
+Choose Back up media folder to scan a readable local folder every 15 seconds while the sender remains open. Scoped storage may prevent access. Duplicate tracking lasts one session. Repeating a session can create additional copies. Test on physical devices before relying on it.
 
 
 [Android download and walkthrough](https://itspsr.github.io/bharatbox/android.html) · [Server setup](https://itspsr.github.io/bharatbox/server.html)
