@@ -1,0 +1,9 @@
+services:
+  archive:
+    volumes:
+      - type: bind
+        source: ${BB_OBJECTS:?Select storage first}
+        target: /snapshot/objects
+        read_only: true
+        bind:
+          create_host_path: false

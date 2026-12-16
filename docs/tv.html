@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BharatBox · TV slideshow</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071614;color:white;font:18px system-ui}
+main{height:100dvh;display:grid;place-items:center}section{padding:6vw;max-width:700px}b{color:#a4edc7;letter-spacing:.15em}h1{font-size:clamp(34px,6vw,72px);line-height:1.05}button,label{display:inline-block;background:#acf3ce;color:#06251c;border:0;padding:12px 18px;font:inherit;border-radius:24px;cursor:pointer;margin:4px}
+nav{position:fixed;bottom:3vh;width:100%;text-align:center}img{width:100vw;height:100dvh;object-fit:contain;background:black}nav.idle{opacity:0}nav:focus-within{opacity:1}p{line-height:1.5}
+</style><main><section><b>BHARATBOX / TV</b><h1>Family slideshow</h1><p>Choose photos from this device. Use Chrome’s Cast tab option for a compatible TV. Files stay in this tab. Use arrows to move and Space to pause.</p><label>Choose photos<input type=file accept="image/jpeg,image/png,image/webp" multiple hidden></label></section><img hidden alt="Selected photograph"></main>
+<nav hidden><button id="prev">←</button><button id="play">Pause</button><button id="next">→</button><button id="full">Full screen</button><button id="exit">End</button></nav>
+<script>
+const q=s=>document.querySelector(s),img=q('img'),nav=q('nav')
+let files=[],index=0,playing=true,url,hide,timer
+function show(step){
+ if(!files.length)return
+ index=(index+step+files.length)%files.length
+ if(url)URL.revokeObjectURL(url)
+ url=URL.createObjectURL(files[index])
+ img.src=url
+}
+function controls(){
+ nav.classList.remove('idle')
+ clearTimeout(hide)
+ hide=setTimeout(()=>nav.classList.add('idle'),3500)
+}
+q('input').onchange=e=>{
+ files=Array.from(e.target.files).filter(f=>['image/png','image/jpeg','image/webp'].includes(f.type))
+ if(!files.length)return
+ q('section').hidden=true
+ nav.hidden=img.hidden=false
+ show(0);controls()
+ timer=setInterval(()=>{if(playing)show(1)},6000)
+}
+q('#next').onclick=()=>show(1)
+q('#prev').onclick=()=>show(-1)
+q('#play').onclick=()=>{playing=!playing;q('#play').textContent=playing?'Pause':'Play'}
+q('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+q('#exit').onclick=()=>location.reload()
+document.onpointermove=controls
+document.onkeydown=e=>{
+ if(!files.length)return
+ controls()
+ if(e.key==='ArrowLeft')show(-1)
+ if(e.key==='ArrowRight')show(1)
+ if(e.code==='Space'){e.preventDefault();q('#play').click()}
+}
+</script></html>

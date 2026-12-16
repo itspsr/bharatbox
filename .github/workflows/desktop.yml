@@ -1,0 +1,34 @@
+name: Desktop storage
+on:
+  push:
+    paths: ['desktop/**', 'compose.yaml', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-15, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q desktop
+      - run: python -m unittest discover -s desktop -p test_host.py
+      - if: runner.os == 'Linux'
+        run: |
+          export BB_OBJECTS="$RUNNER_TEMP/data"
+          mkdir "$BB_OBJECTS"
+          docker compose -f compose.yaml -f scripts/snapshot.compose.yaml -f desktop/archive.yaml -f desktop/host.yaml config --format json > "$RUNNER_TEMP/model.json"
+          python - <<'PY'
+          import os,json
+          s=json.load(open(os.environ['RUNNER_TEMP']+'/model.json'))['services']
+          for name,target in [('storage','/data'),('archive','/snapshot/objects')]:
+              paths=[m for m in s[name]['volumes'] if m['target']==target]
+              assert len(paths)==1 and paths[0]['source']==os.environ['BB_OBJECTS']
+              assert not paths[0]['bind'].get('create_host_path')
+          assert all(s[n]['restart']=='unless-stopped' for n in ['db','storage','api','worker','redis','web'])
+          PY
