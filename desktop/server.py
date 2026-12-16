@@ -11,7 +11,7 @@ from host import Host, drives, status, eject, ROOT
 
 window = tk.Tk()
 window.title('BharatBox · Desktop Server')
-window.geometry('740x570')
+window.geometry('810x570')
 panel = ttk.Frame(window, padding=24)
 panel.pack(fill='both', expand=True)
 ttk.Label(panel, text='BharatBox   /   Storage Hub', font=('Helvetica', 21, 'bold')).pack(anchor='w')
@@ -150,6 +150,17 @@ def remove():
         worker(lambda: eject(drive), lambda _: notice.set('Eject request completed. Confirm in the operating system.'))
 
 
+def family():
+    if busy or not host:
+        notice.set('Start the server first.')
+        return
+    email = simpledialog.askstring('Family administrator', 'Email of your existing owner account')
+    if not email or not messagebox.askyesno('Grant administrator access?', f'{email} will be able to manage all account quotas. Continue?'):
+        return
+    worker(lambda: host.compose('exec', '-T', 'api', 'bharatbox-api', 'node', 'dist/admin-cli.js', 'grant', email),
+           lambda _: notice.set('Sign in again and open Storage quotas to review usage and set family limits.'))
+
+
 def search():
     model = filedialog.askdirectory(title='Local CLIP directory')
     if not model:
@@ -169,7 +180,7 @@ def actions(buttons):
 
 
 actions([('Detect drives', refresh), ('Start server', start), ('Stop server', stop), ('Eject primary', remove)])
-actions([('Backup now', backup), ('Open workspace', lambda: webbrowser.open('http://localhost:8080')),
+actions([('Family admin', family), ('Backup now', backup), ('Open workspace', lambda: webbrowser.open('http://localhost:8080')),
          ('AI photo search', search), ('TV slideshow', lambda: webbrowser.open((ROOT/'docs/tv.html').as_uri()))])
 ttk.Label(panel, text='Backups pause the server. Save your recovery key separately. For live encryption use an already encrypted drive.', wraplength=650).pack(anchor='w', pady=12)
 ttk.Label(panel, textvariable=notice, wraplength=650, foreground='#14775c').pack(anchor='w')

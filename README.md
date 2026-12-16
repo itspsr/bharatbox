@@ -128,6 +128,18 @@ Open that HTTPS address on the computer, sign in with the terminal credentials a
 
 In the server folder, set `DEFAULT_QUOTA_GIB=100` in your local `.env` before starting Compose to allow 100 GiB per new account. The default is 1 GiB. Use a positive whole number. Changing this setting applies to new users after recreating the API. Administrators can change existing limits in **Storage quotas**. Allow room for versions, pending uploads and backups. Quotas do not allocate physical disk space. Maximum upload size is 10,000 × 8 MiB per file, subject to quota and storage capacity.
 
+## External HDD setup
+
+[Full install guide](https://itspsr.github.io/bharatbox/storage.html) · [TV slideshow](https://itspsr.github.io/bharatbox/tv.html) · [Desktop tests](https://github.com/itspsr/bharatbox/actions/workflows/desktop.yml)
+
+| Host | Start | Limits |
+|---|---|---|
+| Android + powered USB | Beta 13 → Pocket Server → Storage Hub → Start receiver | 30 minutes, trusted Wi-Fi only |
+| Windows + HDD | Docker Desktop + Python 3.11 with Tk → Storage Hub.cmd | Dedicated server, local access |
+| Mac + HDD | Docker Desktop + Python 3.11 with Tk → `python3 desktop/server.py` | Keep Mac awake and drive mounted |
+
+The desktop preview uses a separate project per drive. Docker stores account data locally. Use an encrypted volume for live files. Optional GnuPG snapshots pause the server and require a separate recovery key. Test hardware and restore before relying on it.
+
 ## Local setup
 
 With Docker Desktop running, extract the [server ZIP](https://github.com/itspsr/bharatbox/archive/refs/heads/main.zip) and open **Start BharatBox.cmd** on Windows or **Start BharatBox.command** on macOS. Both build the server and open localhost after startup. [Old phone hosting checks](https://itspsr.github.io/bharatbox/server.html#old-phone) · [Automatic offline face grouping](ai/README.md)

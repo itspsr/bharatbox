@@ -1,3 +1,9 @@
+# Storage Hub for Windows and macOS
+
+[Installation, startup, family limits and recovery](https://itspsr.github.io/bharatbox/storage.html#desktop)
+
+From the extracted root with Docker Desktop running, use `py -3 desktop/server.py` on Windows or `python3 desktop/server.py` on Mac. Select your dedicated drive and start. Use the same launcher and volume for each restart. The normal server scripts use a different Docker project.
+
 # Pocket Server · copy new files both ways
 
 Use Python 3.11+ and a dedicated folder on NTFS or APFS. Start Browser file access in Beta 13. Browser file access uses unencrypted HTTP. Anyone with the link on your network can read the entire selected Pocket inbox and upload files. Use trusted Wi-Fi only. In the browser upload a folder named Desktop or start with local files.

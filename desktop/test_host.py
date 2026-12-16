@@ -35,14 +35,14 @@ class HostTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('gpg'), 'GnuPG needed')
     def test_backup_roundtrip(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, GNUPGHOME=tmp):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, **({} if os.name=="nt" else {"GNUPGHOME":tmp})):
             key = Path(tmp)/'key'
             key.write_text('a'*64)
             dest = Path(tmp)/'photo.gpg'
             with sp.Popen([sys.executable, '-c', 'print("example")'], stdout=sp.PIPE) as p:
                 encrypt(p, dest, key)
             self.assertEqual(sp.check_output(['gpg','--no-autostart','--batch','--pinentry-mode','loopback',
-                             '--passphrase-file',str(key),'--decrypt',str(dest)]).strip(), b'example')
+                             '--passphrase-file',key.as_posix(),'--decrypt',dest.as_posix()]).strip(), b'example')
             with sp.Popen([sys.executable, '-c', 'print("bad");exit(1)'], stdout=sp.PIPE) as p:
                 with self.assertRaises(RuntimeError):
                     encrypt(p, Path(tmp)/'bad.gpg', key)

@@ -117,14 +117,14 @@ def mount(root, create=False):
 def encrypt(process, dest, key):
     part = dest.with_suffix('.partial')
     common = ['gpg','--no-autostart', '--batch', '--pinentry-mode', 'loopback', '--no-symkey-cache',
-              '--passphrase-file', str(key)]
+              '--passphrase-file', key.as_posix()]
     try:
         with part.open('xb') as sink:
             sp.run(common + ['--symmetric', '--s2k-count', '65011712', '--cipher-algo', 'AES256', '--output', '-'],
                    stdin=process.stdout, stdout=sink, check=True)
         if process.wait():
             raise RuntimeError('Snapshot incomplete')
-        sp.run(common + ['--decrypt', str(part)], stdout=sp.DEVNULL, check=True)
+        sp.run(common + ['--decrypt', part.as_posix()], stdout=sp.DEVNULL, check=True)
         part.rename(dest)
     finally:
         if process.poll() is None:
@@ -146,6 +146,7 @@ class Host:
         if self.objects.is_symlink():
             raise ValueError('Invalid object folder')
         self.objects.mkdir(exist_ok=True)
+        print('Storage project:', 'bb-' + self.identity, flush=True)
         if second:
             self.backup_folder, self.backup_id = mount(second, True)
         self.project = 'bb-' + self.identity
@@ -164,7 +165,7 @@ class Host:
         sp.run(self.command(*args), cwd=ROOT, env=self.env(), check=True)
 
     def start(self, build=True):
-        if mount(self.primary)[1] != self.identity or not self.objects.is_dir():
+        if not self.objects.is_dir() or self.objects.is_symlink() or mount(self.primary)[1] != self.identity:
             raise ValueError('Original drive missing')
         self.compose('up', '-d', '--wait', *(['--build'] if build else []))
 
