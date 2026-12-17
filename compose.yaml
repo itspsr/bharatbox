@@ -51,6 +51,7 @@ services:
           renameSync(temporary, pushPath);
         }
   db:
+    restart: "${BHARATBOX_RESTART:-no}"
     image: postgres:17
     environment:
       POSTGRES_USER: bharatbox
@@ -68,6 +69,7 @@ services:
       timeout: 3s
       retries: 20
   storage:
+    restart: "${BHARATBOX_RESTART:-no}"
     build:
       context: .
       target: storage
@@ -90,6 +92,7 @@ services:
       timeout: 3s
       retries: 20
   api:
+    restart: "${BHARATBOX_RESTART:-no}"
     build:
       context: .
       target: app
@@ -120,6 +123,7 @@ services:
       timeout: 3s
       retries: 20
   redis:
+    restart: "${BHARATBOX_RESTART:-no}"
     image: redis:8-alpine
     command: [redis-server, --appendonly, "yes", --maxmemory-policy, noeviction]
     volumes:
@@ -166,6 +170,7 @@ services:
       timeout: 3s
       retries: 20
   web:
+    restart: "${BHARATBOX_RESTART:-no}"
     build:
       context: .
       target: app
