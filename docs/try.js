@@ -186,11 +186,22 @@ async function Vault(){
   button.disabled=busy
   button.className='action'
 }
-for(const app of [Drive,Photos,Notes,Reminders,Sheets,Vault]){
+const apps=[Drive,Photos,Notes,Reminders,Sheets,Vault]
+const visited=new Set()
+function finishDemo(){
+  if($('#finish').hidden)return
+  $('#finish').hidden=true
+  $('#thanks').hidden=false
+}
+$('#finish').onclick=finishDemo
+$('#dismiss').onclick=()=>{ $('#thanks').hidden=true }
+for(const app of apps){
   const link=add($('nav'),'button',app.name,()=>{
     for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(b===link))
     $('h1').textContent=app.name
     app()
+    visited.add(app)
+    if(visited.size===apps.length)finishDemo()
   })
 }
 $('nav button').click()

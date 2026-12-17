@@ -8,7 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 
 def check_pages(page, base, width):
     page.set_viewport_size({"width": width, "height": 850})
-    for name in ["index", "test", "phone", "try", "compare", "community", "hindi", "roadmap", "photos", "android", "server", "demo", "download"]:
+    for name in ["index", "test", "phone", "try", "compare", "community", "hindi", "roadmap", "photos", "android", "server", "demo", "download", "pocket-demo", "bharatbox-vs-google-drive", "bharatbox-vs-immich", "bharatbox-vs-nextcloud"]:
         page.goto(f"{base}/{name}.html")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, width)
         if name in ("index", "photos"):
@@ -46,12 +46,18 @@ def check_pages(page, base, width):
             click("Sheets")
             page.get_by_label("Quantity 1").fill("1")
             expect(page.locator("h2")).to_have_text("₹6,370")
+            prompt = page.locator("#thanks")
+            expect(prompt).to_be_hidden()
             click("Vault")
+            expect(prompt).to_be_visible()
+            click("Keep exploring")
+            expect(prompt).to_be_hidden()
             click("Lock sample")
             click("Unlock sample")
             expect(page.locator("textarea")).to_have_value("Sample booking · BB-2026")
             click("Notes")
             expect(page.locator("textarea")).to_have_value("परीक्षण")
+            expect(prompt).to_be_hidden()
             click("Reset now")
             expect(page.locator("h1")).to_have_text("Drive")
         if name == "test":

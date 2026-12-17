@@ -1,5 +1,9 @@
 # BharatBox
 
+**[Try the live demo →](https://itspsr.github.io/bharatbox/try.html)** · No login required · Sample data resets after 15 minutes
+
+[Watch Android setup in 60 seconds](https://itspsr.github.io/bharatbox/android.html#video) · [Compare options](https://itspsr.github.io/bharatbox/compare.html) · [Request a feature or vote](https://github.com/itspsr/bharatbox/discussions/34)
+
 ![BharatBox — Your personal cloud, on your server. Files, photos, notes, reminders and sheets.](docs/bharatbox.svg)
 
 <div align="center">
