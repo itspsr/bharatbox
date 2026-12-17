@@ -95,3 +95,6 @@ Integrated PR #21 with corrected upload destinations. The Android guide compares
 
 ## December 17, 2026 · Discovery
 Added demo star links and optional feedback, Android installation video, comparison guides, Pocket Server sitemap entry and voting discussion #34. Google verified the project URL prefix and accepted sitemap.xml. Next, check indexing after Google processes the sitemap.
+
+## December 17, 2026 · Search guides
+Matched nine search topics to existing canonical pages and linked them from the README. Next, check Google’s sitemap fetch and coverage after recrawling.

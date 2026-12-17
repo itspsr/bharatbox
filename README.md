@@ -25,6 +25,15 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 > [!IMPORTANT]
 > **Development preview.** Start with sample files, keep independent backups and [test recovery](docs/backup.md). Review [verified features and limitations](STATUS.md) before migrating data.
 
+## Choose a setup
+
+| Goal | Guides |
+| --- | --- |
+| Plan a home server | [Personal cloud storage without subscription](https://itspsr.github.io/bharatbox/) · [Indian open-source cloud storage](https://itspsr.github.io/bharatbox/about.html) |
+| Reuse hardware | [Turn an old Android phone into cloud storage](https://itspsr.github.io/bharatbox/phone.html) · [Convert an external HDD into a personal cloud](https://itspsr.github.io/bharatbox/storage.html) |
+| Move from Google tools | [Free Google Drive alternative](https://itspsr.github.io/bharatbox/bharatbox-vs-google-drive.html) · [Self-hosted Google Photos alternative](https://itspsr.github.io/bharatbox/photos.html) · [Open-source Google Workspace alternative](https://itspsr.github.io/bharatbox/compare.html) |
+| Compare self-hosted apps | [Nextcloud alternative for personal files](https://itspsr.github.io/bharatbox/bharatbox-vs-nextcloud.html) · [Immich alternative for photos and files](https://itspsr.github.io/bharatbox/bharatbox-vs-immich.html) |
+
 ## Quick start
 
 [Try six apps without login](https://itspsr.github.io/bharatbox/try.html) · [30-second tour](https://itspsr.github.io/bharatbox/#watch) · [Compare costs](https://itspsr.github.io/bharatbox/compare.html) · [हिन्दी गाइड](https://itspsr.github.io/bharatbox/hindi.html) · [Join beta testing](https://itspsr.github.io/bharatbox/test.html) · [Vote](https://itspsr.github.io/bharatbox/test.html#vote) · [Phone hosting research](https://itspsr.github.io/bharatbox/phone.html)
