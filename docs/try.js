@@ -204,4 +204,7 @@ for(const app of apps){
     if(visited.size===apps.length)finishDemo()
   })
 }
-$('nav button').click()
+const requestedApp = new URLSearchParams(location.search).get('app')
+const startIndex = apps.findIndex(app => app.name.toLowerCase() === requestedApp)
+if (requestedApp && location.protocol !== 'file:') history.replaceState(null, '', location.pathname)
+document.querySelectorAll('nav button')[Math.max(0, startIndex)].click()

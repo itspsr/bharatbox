@@ -1,22 +1,25 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BharatBox | Personal Cloud for Android, Windows, Mac and Linux</title>
-<meta name="description" content="Share files over Wi-Fi with an old Android phone or self-host a Google Drive alternative on your computer. Explore BharatBox in a no-login demo.">
+<title>BharatBox | Self-Hosted Cloud Storage for Files &amp; Photos</title>
+<meta name="description" content="Self-host files, photos, notes, reminders and spreadsheets with BharatBox. Try six open-source tools without signing in, or connect AI agents through MCP.">
 <meta name="keywords" content="BharatBox, self-hosted personal cloud, Google Drive alternative, photo backup, offline notes, file sharing, spreadsheets, Docker Compose, encrypted vault">
 <link rel="canonical" href="https://itspsr.github.io/bharatbox/">
 <link rel="icon" href="icon.svg"><meta name="theme-color" content="#0b392f">
+<meta property="og:site_name" content="BharatBox">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="twitter:image:alt" content="BharatBox personal cloud with a mint green open box">
 <meta property="og:type" content="website"><meta property="og:url" content="https://itspsr.github.io/bharatbox/">
-<meta property="og:title" content="BharatBox | Personal Cloud for Android, Windows, Mac and Linux">
-<meta property="og:description" content="Share files over Wi-Fi with an old Android phone or self-host a Google Drive alternative on your computer. Explore BharatBox in a no-login demo.">
+<meta property="og:title" content="BharatBox | Self-Hosted Cloud Storage for Files &amp; Photos">
+<meta property="og:description" content="Self-host files, photos, notes, reminders and spreadsheets with BharatBox. Try six open-source tools without signing in, or connect AI agents through MCP.">
 <meta property="og:image" content="https://itspsr.github.io/bharatbox/social.png">
 <meta property="og:image:alt" content="BharatBox personal cloud with a mint green open box">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"BharatBox","url":"https://itspsr.github.io/bharatbox/","codeRepository":"https://github.com/itspsr/bharatbox","license":"https://www.gnu.org/licenses/agpl-3.0.html","programmingLanguage":["TypeScript","Dart","Python"],"description":"Open-source personal cloud storage and productivity tools for self-hosting."}
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"BharatBox","url":"https://itspsr.github.io/bharatbox/","codeRepository":"https://github.com/itspsr/bharatbox","license":"https://www.gnu.org/licenses/agpl-3.0.html","programmingLanguage":["TypeScript","Dart","Python"],"description":"Self-host files, photos, notes, reminders and spreadsheets with BharatBox. Try six open-source tools without signing in, or connect AI agents through MCP."}
 </script>
-<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="landing.css"><link rel="stylesheet" href="explore.css"><meta name="twitter:title" content="BharatBox | Personal Cloud for Android, Windows, Mac and Linux">
-<meta name="twitter:description" content="Share files over Wi-Fi with an old Android phone or self-host a Google Drive alternative on your computer. Explore BharatBox in a no-login demo.">
+<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="landing.css"><link rel="stylesheet" href="explore.css"><meta name="twitter:title" content="BharatBox | Self-Hosted Cloud Storage for Files &amp; Photos">
+<meta name="twitter:description" content="Self-host files, photos, notes, reminders and spreadsheets with BharatBox. Try six open-source tools without signing in, or connect AI agents through MCP.">
 <meta name="twitter:image" content="https://itspsr.github.io/bharatbox/social.png">
 <style>
 .landing header{background:radial-gradient(ellipse at 79% 54%,#186353,transparent 48%),linear-gradient(115deg,#061f1c,#0b392f)}
@@ -27,26 +30,29 @@
 .hero .btn{box-shadow:0 6px 28px #83ffc222}
 .hero .devices{display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:24px;font-size:14px;font-weight:600;color:#d4efdf}
 .hero .devices a{text-decoration-color:#7bb598}
-.scene{position:relative;width:100%;max-width:510px;justify-self:center;padding-bottom:8%}
-.scene .shot{position:absolute;display:block;width:37%;background:#fff;color:#103e34;border:4px solid white;border-radius:13px;overflow:hidden;box-shadow:0 15px 36px #031a1899;text-decoration:none;font-size:13px;font-weight:700;line-height:1.6;transform:rotate(-5deg);bottom:0;left:2%}
-.scene .shot img{width:100%;aspect-ratio:1.85;object-fit:cover;object-position:top;display:block;border-radius:9px}
-.shot span{display:block;padding:2px 6px}
-.scene .photos-shot{left:auto;right:0;bottom:auto;top:0;transform:rotate(6deg);width:33%}
-.scene .shot:is(:hover,:focus-visible){transform:scale(1.08);z-index:2;opacity:1}
-@media(max-width:900px){.scene{max-width:370px}}
+.hero.split{grid-template-columns:43% 54%;gap:3%;padding:66px 0 54px}
+.hero h1{font-size:clamp(34px,4.05vw,53px);line-height:1.09}
+.hero .tag{text-decoration:none}
+.stage{position:relative;padding:0 6% 6% 0;isolation:isolate}
+.stage a{display:block;overflow:hidden;border-radius:16px;box-shadow:0 22px 52px #001f1ca6}
+.stage .desktop{background:#e1eee9;padding:6px;border:1px solid white}
+.stage img{width:100%;height:auto;display:block;border-radius:10px}
+.stage .phone{position:absolute;right:0;bottom:0;width:24%;border:5px solid #102323;outline:1px solid #b8cec4;background:#102323}
+.stage .phone img{aspect-ratio:9/19;object-fit:cover;object-position:top}
+.launchers{position:relative;display:grid;grid-template-columns:repeat(6,1fr);width:min(1120px,90%);margin:auto;padding:22px 0 30px;border-top:1px solid #ffffff30}
+.launchers a{display:flex;justify-content:center;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:15px}
+.launchers span{display:grid;place-items:center;color:#10312d;width:46px;height:46px;border-radius:14px;box-shadow:inset 0 2px 2px #ffffff77}
+header a:focus-visible{outline:3px solid #ffc071;outline-offset:4px}
 @media(prefers-reduced-motion:no-preference){
-.scene .shot{animation:drift 2.2s ease-in-out 2;transition:transform .25s}
-.scene .photos-shot{animation-delay:.25s}
-@keyframes drift{50%{translate:0 -9px}}
-.hero h1 strong{background-size:200% auto;animation:glow 2s ease-in-out 2 alternate}
-@keyframes glow{to{background-position:100% 50%}}
-.parcel{offset-path:path("M146 242Q194 242 209 201T268 160");animation:deliver 2.3s ease-in-out 2}
-@keyframes deliver{0%{opacity:0}20%,80%{opacity:1}100%{offset-distance:100%;opacity:0}}}
-.transfer{width:100%;max-width:510px;justify-self:center;display:block}
-.transfer .flow{stroke-dasharray:5 18;animation:send 2s linear 2}
-@keyframes send{to{stroke-dashoffset:-92}}
-@media(prefers-reduced-motion:reduce){.transfer .flow{animation:none}}
-.hero .limits{font-size:14px;max-width:52ch;margin-bottom:0;color:#bdd8cc}
+.stage .phone{animation:floatphone 2.4s ease-in-out 2}
+@keyframes floatphone{50%{transform:translateY(-9px)}}
+.launchers span,.stage a{transition:transform .22s}
+.launchers a:hover span,.stage a:hover{transform:translateY(-4px)}}
+@media(max-width:900px){
+.hero.split{grid-template-columns:minmax(0,1fr);padding:34px 0;gap:28px}
+.stage{width:min(100%,520px);margin:auto}
+.launchers a{flex-direction:column;font-size:13px;gap:6px}}
+@media(max-width:600px){.launchers{grid-template-columns:repeat(3,1fr);row-gap:14px}.stage .phone{border-width:3px}.hero .devices{margin-top:15px}}
 .paths{padding:54px 0 0}
 .picker{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:0;padding:0;border:0;min-width:0}
 .picker legend{margin-bottom:16px}
@@ -71,7 +77,7 @@
 .line+.line strong{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 #comparison{padding-bottom:15px}
 @media(prefers-reduced-motion:no-preference){
-.guide,.transfer{animation:rise .5s ease-out}
+.guide,.stage{animation:rise .5s ease-out}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @supports(animation-timeline:view()){.line{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 85%}}}
 @media(max-width:800px){
@@ -84,39 +90,30 @@
 .line div{display:grid;grid-template-columns:36% 1fr;gap:8px}
 .line strong,.line+.line strong{position:static;clip-path:none;width:auto;height:auto;display:block;font-size:14px;margin:0}}
 @media(max-width:370px){.picker{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:900px){.transfer{max-width:370px}}
+
 .hero a:focus-visible{outline:3px solid #ffcf87;outline-offset:5px}
 @media(max-width:900px){.hero .devices{justify-content:center}.hero h1{font-size:clamp(26px,8.3vw,56px)}.hero{padding-top:36px}}
 @media(forced-colors:active){.hero h1 strong{color:CanvasText}}
 </style></head>
 <body class="landing">
 <header><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">BharatBox</a><button class="menu" aria-controls="links" aria-expanded="false">Menu ☰</button><div id="links"><a href="photos.html">Photos</a><a href="docs.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="community.html">Community</a><a href="https://github.com/itspsr/bharatbox">GitHub ↗</a><a class="btn" href="download.html">Download ↓</a></div></nav>
-<section class="hero split"><div><span class="tag">Open source · MCP preview</span>
+<section class="hero split"><div>
+<a href="#agents" class="tag">Open source · MCP preview ↗</a>
 <h1>Your personal cloud,<br><strong>ready for AI agents.</strong></h1>
-<p>Turn a spare Android phone into Wi-Fi storage, or run your own cloud for files, photos and notes on a computer with an external drive.</p>
-<div class="row"><a class="btn" href="#hardware">Choose your setup ↓</a><a class="outline" href="try.html">Try the live demo →</a></div>
-<div class="devices"><a href="#agents">Connect an AI agent →</a><a href="#setup">Docker quick start</a><a href="server.html#always-on">24/7 server setup →</a><a href="#comparison">Compare with Immich &amp; Google Drive</a><a href="android.html">Android Beta 15 ↓</a></div>
-<p class="limits">Pocket Server 3.2 is in beta. Automatic backup requires both apps open on trusted Wi-Fi, up to 30 minutes per session.</p>
+<p>Self-host files, photos and more on your own hardware.</p>
+<div class="row"><a class="btn" href="try.html">Try live demo →</a><a class="outline" href="#setup">Install with Docker</a></div>
+<div class="devices"><a href="#hardware">Choose a device</a><a href="android.html">Android beta ↓</a></div>
 </div>
-<div class="scene"><svg class="transfer" viewBox="0 0 500 430" role="img" aria-label="Files travel over Wi-Fi from one phone to a spare Android phone connected to an optional USB drive">
-<defs>
-<linearGradient id="case" x2=".8" y2="1"><stop stop-color="#cfffe6"/><stop offset=".45" stop-color="#538f81"/><stop offset="1" stop-color="#214840"/></linearGradient>
-<linearGradient id="glass" x2=".6" y2="1"><stop stop-color="#226952"/><stop offset="1" stop-color="#071f20"/></linearGradient>
-<g id="device"><rect width="168" height="322" rx="30" fill="url(#case)"/><rect x="4" y="4" width="160" height="312" rx="27" fill="#071817"/><rect x="9" y="9" width="150" height="302" rx="23" fill="url(#glass)"/><rect x="62" y="15" width="44" height="10" rx="5" fill="#061515"/><path d="M60 300h48" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>
-</defs>
-<g fill="none" stroke="#88efc4" opacity=".19"><circle cx="260" cy="212" r="195"/><circle cx="260" cy="212" r="166" stroke-dasharray="3 7"/></g>
-<path d="M337 314v57q0 24 26 24h40" fill="none" stroke="#83b3a2" stroke-width="8"/>
-<g transform="translate(19 120) rotate(-9 84 161) scale(.78)"><use href="#device"/>
-<g transform="translate(28 66)"><rect width="112" height="90" rx="14" fill="#fac484"/><circle cx="81" cy="23" r="12" fill="#fff7ce"/><path d="M0 70l33-37 29 30 22-17 28 24v20H0Z" fill="#287866"/>
-<rect y="103" width="112" height="63" rx="12" fill="#d4cfff"/><path d="M47 120l25 15-25 15Z" fill="#53448e"/></g></g>
-<g transform="translate(253 21)"><use href="#device"/><image href="icon.svg" x="45" y="76" width="78" height="78"/><text x="84" y="185" text-anchor="middle" fill="white" font-size="21" font-weight="750">BharatBox</text><text x="84" y="209" text-anchor="middle" fill="#aff5ca" font-size="15">Pocket Server</text></g>
-<g fill="none" stroke="#abffd4" stroke-width="4" stroke-linecap="round"><path class="flow" d="M146 242Q194 242 209 201T268 160"/><path d="M174 145q16-15 32 0m-25 7q9-8 18 0m-9 8h.1"/></g>
-<g transform="translate(380 297) rotate(-7)"><rect width="94" height="114" rx="15" fill="url(#case)"/><rect x="4" y="3" width="86" height="105" rx="12" fill="#193e39"/><path d="M18 21h57M18 30h57M18 39h57" stroke="#558378" stroke-width="4"/><circle cx="22" cy="87" r="4" fill="#acffb1"/><text x="40" y="92" fill="white" font-size="15">USB</text></g>
-<circle class="parcel" r="7" fill="#ffcd80" opacity="0"/>
-</svg>
-<a class="shot" href="tour/drive-grid.jpg"><img src="tour/drive-grid.jpg" alt="BharatBox file grid" width="1440" height="1000"><span>Drive ↗</span></a>
-<a class="shot photos-shot" href="tour/timeline.jpg"><img src="tour/timeline.jpg" alt="BharatBox photo timeline" width="1440" height="1000"><span>Photos ↗</span></a>
-</div></section></header>
+<div class="stage">
+<a class="desktop" href="tour/drive-grid.jpg"><img src="tour/drive-grid.jpg" fetchpriority="high" width="1440" height="1000" alt="BharatBox Drive file grid on desktop — expand screenshot"></a>
+<a class="phone" href="tour/collections-mobile.jpg"><img src="tour/collections-mobile.jpg" alt="Photo collections on mobile — expand screenshot"></a>
+</div></section>
+<div class="launchers" role="navigation" aria-label="Try individual tools"><a href="try.html?app=drive" aria-label="Try Drive demo"><span style="background:#ffdea6"><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h7l2 3h9v11H3Z"/></svg></span>Drive</a>
+<a href="try.html?app=photos" aria-label="Try Photos demo"><span style="background:#c7ecff"><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v16H3ZM3 17l6-6 5 5 3-3 4 4M16 8h1"/></svg></span>Photos</a>
+<a href="try.html?app=notes" aria-label="Try Notes demo"><span style="background:#ffed9e"><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h14v13l-5 5H5ZM9 8h6M9 12h5M14 21v-5h5"/></svg></span>Notes</a>
+<a href="try.html?app=reminders" aria-label="Try Reminders demo"><span style="background:#ffc9c0"><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4ZM10 20h4"/></svg></span>Reminders</a>
+<a href="try.html?app=sheets" aria-label="Try Sheets demo"><span style="background:#abf1c4"><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v16H3ZM3 10h18M3 15h18M10 4v16"/></svg></span>Sheets</a>
+<a href="try.html?app=vault" aria-label="Try Vault demo"><span style="background:#ded5ff"><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>Vault</a></div></header>
 <main><div class="proof" style="flex-wrap:wrap"><div><span>AGPL-3.0 licensed</span><span>Docker Compose</span><span>English &amp; हिन्दी</span></div></div><div class="pulse" style="display:none"><a href="https://github.com/itspsr/bharatbox/stargazers"><b id="stars"></b> GitHub stars</a><a href="https://github.com/itspsr/bharatbox/releases"><b id="downloads"></b> APK downloads</a><span id="fresh" role="status">View counts on GitHub</span></div>
 <section id="agents" style="padding:42px 0 0">
 <span class="tag">Model Context Protocol · Preview</span>
@@ -126,7 +123,7 @@
 <a href="https://github.com/itspsr/bharatbox/tree/main/mcp">Connect with Node.js or Docker →</a>
 </section>
 <section id="hardware" class="paths">
-<span class="tag">Setup guide</span><h2>What do you have at home?</h2>
+<span class="tag">Setup guide</span><h2>What do you have at home?</h2><p><a href="server.html#always-on">24/7 hosting guide</a> · <a href="#comparison">Compare cloud tools</a></p>
 <fieldset class="picker"><legend>Choose your hardware or operating system</legend>
 <input type="radio" name="hardware" id="pick-hdd" checked><label for="pick-hdd"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4zM4 15h16M8 18h1"/></svg>External HDD</label>
 <input type="radio" name="hardware" id="pick-android" ><label for="pick-android"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20H6zM10 18h4"/></svg>Old Android</label>
