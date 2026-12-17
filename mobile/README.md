@@ -1,6 +1,6 @@
 # BharatBox mobile
 
-## Pocket Server 3.1 · Android Beta 14
+## Pocket Server 3.2 · Android Beta 15
 
 Use two phones on one trusted private IPv4 Wi-Fi network. On the first open Pocket Server → Create Personal Cloud. On the second choose Send files, select a sample up to 512 MiB, scan the first phone’s QR and confirm the destination. Keep the sender open. Enable Background receiver before starting if you need to switch apps on the receiving phone. Check the inbox and export a copy before uninstalling.
 
