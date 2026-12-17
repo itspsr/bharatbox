@@ -2,7 +2,7 @@
 
 **[Try the live demo →](https://itspsr.github.io/bharatbox/try.html)** · No login required · Sample data resets after 15 minutes
 
-[Watch Android setup in 60 seconds](https://itspsr.github.io/bharatbox/android.html#video) · [Compare options](https://itspsr.github.io/bharatbox/compare.html) · [Request a feature or vote](https://github.com/itspsr/bharatbox/discussions/34)
+[Explore more tools on ToolIndex](https://toolindex.org/) · [Watch Android setup in 60 seconds](https://itspsr.github.io/bharatbox/android.html#video) · [Compare options](https://itspsr.github.io/bharatbox/compare.html) · [Request a feature or vote](https://github.com/itspsr/bharatbox/discussions/34)
 
 ![BharatBox — Your personal cloud, on your server. Files, photos, notes, reminders and sheets.](docs/bharatbox.svg)
 
@@ -314,7 +314,7 @@ npm test
 
 With Compose running, run `node --test tests/*.integration.mjs`. Install Python Playwright and Chromium to run `python tests/browser.py`.
 
-[Contributing guide](CONTRIBUTING.md) · [Good first issues](https://github.com/itspsr/bharatbox/labels/good%20first%20issue) · [Report an issue](https://github.com/itspsr/bharatbox/issues) · [Explore more tools on ToolIndex](https://toolindex.org/) · [AGPL-3.0-only license](LICENSE)
+[Contributing guide](CONTRIBUTING.md) · [Good first issues](https://github.com/itspsr/bharatbox/labels/good%20first%20issue) · [Report an issue](https://github.com/itspsr/bharatbox/issues) · [AGPL-3.0-only license](LICENSE)
 
 ## Donations
 
