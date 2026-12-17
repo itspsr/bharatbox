@@ -28,7 +28,7 @@
 .landing header:before{background:linear-gradient(#afffd60d 1px,transparent 1px),linear-gradient(90deg,#afffd60d 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse 50% 65% at 70% 50%,black,transparent)}
 .landing header:after{background:url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.05' d='M0 0H160V160H0z'/%3E%3C/svg%3E") 0 0/160px}
 .landing header nav,.home,.dock{width:min(90vw,1248px);margin-inline:max(5vw,calc(50vw - 624px))}
-.home{position:relative;display:grid;grid-template-columns:46% 54%;align-items:center;min-height:clamp(510px,calc(100svh - 165px),740px);padding:12px 0}
+.home{position:relative;display:grid;grid-template-columns:46% 54%;gap:0;align-items:center;min-height:clamp(510px,calc(100svh - 165px),740px);padding:12px 0}
 .home:before{content:"";position:absolute;inset:0 -12%;background:radial-gradient(ellipse 35% 52% at 68% 50%,#66ffb73d,transparent);pointer-events:none}
 .pitch{position:relative;z-index:2}
 .signal,.devices,.calls,.dock,.dock a,.token>div,.chat span,.chat small{display:flex;align-items:center}
@@ -37,7 +37,7 @@
 .home h1{font:730 clamp(36px,5vw,72px)/1.05 HomeDisplay,system-ui,sans-serif;letter-spacing:-.058em;margin:24px 0}
 .home h1 span{display:block}
 .home em{font-style:normal;color:#b3f5c4}
-.home p{color:#cee0d8;font-size:clamp(17px,1.4vw,20px);max-width:34ch;margin:0 0 32px}
+.home p{line-height:1.55;color:#cee0d8;font-size:clamp(17px,1.4vw,20px);max-width:34ch;margin:0 0 32px}
 .calls{gap:12px}.calls span,.open-app{font-variant-emoji:text}
 .calls a{display:inline-flex;align-items:center;justify-content:center;padding:0 24px;min-height:54px;border-radius:14px;text-decoration:none;font-size:16px;font-weight:650;border:1px solid #aecabd82}
 .calls a:first-child{color:#062619;background:#b3f5c4;gap:12px;border-color:transparent}
@@ -280,12 +280,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @media(max-width:370px){.picker{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .hero a:focus-visible{outline:3px solid #ffcf87;outline-offset:5px}
-@media(max-width:900px){.hero .devices{justify-content:center}.hero h1{font-size:clamp(26px,8.3vw,56px)}.hero{padding-top:36px}}
+@media(max-width:900px){.hero .devices{justify-content:center}}
 @media(forced-colors:active){.hero h1 strong{color:CanvasText}}
 </style></head>
 <body class="landing">
 <header><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">BharatBox</a><button class="menu" aria-controls="links" aria-expanded="false">Menu ☰</button><div id="links"><a href="photos.html">Photos</a><a href="docs.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="community.html">Community</a><a href="https://github.com/itspsr/bharatbox">GitHub ↗</a><a class="btn" href="download.html">Download ↓</a></div></nav>
-<section class="home" aria-labelledby="home-title">
+<section class="home hero" aria-labelledby="home-title">
   <div class="pitch">
     <a class="signal" href="#agents">Open source · MCP preview</a>
     <h1 id="home-title"><span>Your personal</span> <span>cloud, <em>ready for</em></span> <span><em>AI agents.</em></span></h1>
