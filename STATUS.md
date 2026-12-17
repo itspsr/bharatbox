@@ -1,5 +1,10 @@
 # Project status
 
+## MCP preview
+
+- Added the local stdio adapter, terminal sign-in, Dockerfile and [setup instructions](mcp/README.md). Four client tests passed against a temporary HTTP fixture.
+- Next verify the container against a running Compose stack and exercise a real client with a dedicated account. The session is account-wide. Tool filters are local.
+
 ## [Phases 8–13](https://github.com/itspsr/bharatbox/issues/33)
 
 - **8. Android reliability (Testing)** — Run backup and Pocket transfers on two phones. Verify a signed upgrade keeps files.

@@ -20,7 +20,7 @@
 <meta name="twitter:image" content="https://itspsr.github.io/bharatbox/social.png">
 <style>
 .landing header{background:radial-gradient(ellipse at 79% 54%,#186353,transparent 48%),linear-gradient(115deg,#061f1c,#0b392f)}
-.hero h1{font-size:clamp(44px,5.45vw,69px);letter-spacing:-.061em;line-height:1.05}
+.hero h1{font-size:clamp(36px,4.35vw,55px);letter-spacing:-.061em;line-height:1.05}
 .hero h1 strong{background:linear-gradient(110deg,#c6fac0,#72e8ce);background-clip:text;color:transparent}
 .hero .tag{letter-spacing:.08em;background:#ffffff08}
 .hero .row{gap:12px}
@@ -86,16 +86,16 @@
 @media(max-width:370px){.picker{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.transfer{max-width:370px}}
 .hero a:focus-visible{outline:3px solid #ffcf87;outline-offset:5px}
-@media(max-width:900px){.hero .devices{justify-content:center}.hero h1{font-size:clamp(32px,10vw,68px)}.hero{padding-top:36px}}
+@media(max-width:900px){.hero .devices{justify-content:center}.hero h1{font-size:clamp(26px,8.3vw,56px)}.hero{padding-top:36px}}
 @media(forced-colors:active){.hero h1 strong{color:CanvasText}}
 </style></head>
 <body class="landing">
 <header><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">BharatBox</a><button class="menu" aria-controls="links" aria-expanded="false">Menu ☰</button><div id="links"><a href="photos.html">Photos</a><a href="docs.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="community.html">Community</a><a href="https://github.com/itspsr/bharatbox">GitHub ↗</a><a class="btn" href="download.html">Download ↓</a></div></nav>
-<section class="hero split"><div><span class="tag">Open source · Personal cloud</span>
-<h1>Old hardware.<br><strong>New cloud.</strong></h1>
+<section class="hero split"><div><span class="tag">Open source · MCP preview</span>
+<h1>Your personal cloud,<br><strong>ready for AI agents.</strong></h1>
 <p>Turn a spare Android phone into Wi-Fi storage, or run your own cloud for files, photos and notes on a computer with an external drive.</p>
 <div class="row"><a class="btn" href="#hardware">Choose your setup ↓</a><a class="outline" href="try.html">Try the live demo →</a></div>
-<div class="devices"><a href="server.html#always-on">24/7 server setup →</a><a href="#comparison">Compare with Immich &amp; Google Drive</a><a href="android.html">Android Beta 15 ↓</a></div>
+<div class="devices"><a href="#agents">Connect an AI agent →</a><a href="server.html#always-on">24/7 server setup →</a><a href="#comparison">Compare with Immich &amp; Google Drive</a><a href="android.html">Android Beta 15 ↓</a></div>
 <p class="limits">Pocket Server 3.2 is in beta. Automatic backup requires both apps open on trusted Wi-Fi, up to 30 minutes per session.</p>
 </div>
 <div class="scene"><svg class="transfer" viewBox="0 0 500 430" role="img" aria-label="Files travel over Wi-Fi from one phone to a spare Android phone connected to an optional USB drive">
@@ -118,6 +118,13 @@
 <a class="shot photos-shot" href="tour/timeline.jpg"><img src="tour/timeline.jpg" alt="BharatBox photo timeline" width="1440" height="1000"><span>Photos ↗</span></a>
 </div></section></header>
 <main><div class="proof" style="flex-wrap:wrap"><div><span>AGPL-3.0 licensed</span><span>Docker Compose</span><span>English &amp; हिन्दी</span></div></div><div class="pulse" style="display:none"><a href="https://github.com/itspsr/bharatbox/stargazers"><b id="stars"></b> GitHub stars</a><a href="https://github.com/itspsr/bharatbox/releases"><b id="downloads"></b> APK downloads</a><span id="fresh" role="status">View counts on GitHub</span></div>
+<section id="agents" style="padding:42px 0 0">
+<span class="tag">Model Context Protocol · Preview</span>
+<h2>Ask about your files.</h2>
+<p>Connect a trusted local MCP client to the full BharatBox server. Search Drive and Notes, check your quota and list photos, reminders and spreadsheets. Six tools are read-only by default.</p>
+<p>From your clone with Node.js 22+ and a dedicated account, run <code style="overflow-wrap:anywhere">npm --prefix mcp run setup</code>. A hosted model can receive tool results.</p>
+<a href="https://github.com/itspsr/bharatbox/tree/main/mcp">Connect with Node.js or Docker →</a>
+</section>
 <section id="hardware" class="paths">
 <span class="tag">Setup guide</span><h2>What do you have at home?</h2>
 <fieldset class="picker"><legend>Choose your hardware or operating system</legend>

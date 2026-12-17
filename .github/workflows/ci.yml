@@ -19,6 +19,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm ci --prefix sheets
+      - run: npm ci --prefix mcp --ignore-scripts
+      - run: npm --prefix mcp run lint && npm --prefix mcp test
       - run: npm run lint
       - run: npm run build
       - run: npm test
@@ -26,6 +28,8 @@ jobs:
       - run: python -m unittest discover -s desktop
       - run: docker compose up --build --wait
       - run: curl --retry 30 --retry-all-errors --retry-delay 1 -fsS http://localhost:8080/api/health
+      - run: docker build -t bharatbox-mcp:ci mcp
+      - run: node mcp/docker-smoke.js
       - id: api
         run: node --test tests/*.integration.mjs
       - run: python desktop/compose_smoke.py

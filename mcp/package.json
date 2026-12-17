@@ -1,0 +1,23 @@
+{
+  "name": "@bharatbox/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "bharatbox-mcp": "server.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test.js",
+    "lint": "node --check server.js && node --check test.js",
+    "setup": "npm ci --ignore-scripts && node server.js login"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "^4.0.0"
+  }
+}
