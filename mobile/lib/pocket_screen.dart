@@ -7,6 +7,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart' show QrImageView;
 import 'pocket.dart';
+import 'media_session.dart';
 
 class PocketScreen extends StatefulWidget {
   const PocketScreen({super.key});
@@ -159,58 +160,70 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
   }
 
   String display(File f)=>pocketName(f);
-  Future<void> send([File? existing,bool auto=false]) async {
+  Future<PocketPair?> scanCode()=>Navigator.push<PocketPair>(context,
+      MaterialPageRoute(builder:(_)=>const _PairCamera()));
+
+  Future<void> automatic() async {
+    final target=await scanCode();
+    if(!mounted||target==null)return;
+    final path=await FilePicker.platform.getDirectoryPath();
+    if(!mounted||path==null)return;
+    final folder=Directory(path);
+    if(!await folder.exists()){message='Choose a readable media folder.';return;}
+    if(!mounted)return;
+    final approved=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Start automatic backup?'),
+      content:Text('Send photos and videos from $path and subfolders to ${target.host} on this Wi-Fi. Keep both phones open. Up to 30 minutes, 512 MiB per file. A new session can create duplicates.'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Start backup'))]));
+    if(!mounted||approved!=true)return;
+    setState(()=>watching=true);
+    final session=MediaSession(folder,target,DateTime.now().add(const Duration(minutes:30)),
+        ()=>mounted&&watching,progress:progress);
+    try{
+      while(session.running){
+        setState(()=>message='Checking for new media · ${session.summary}');
+        await session.scan();
+        if(!mounted)return;
+        setState((){fraction=null;message='${session.summary} · Checking every 15 seconds';});
+        for(var i=0;i<15&&session.running;i++){
+          await Future<void>.delayed(const Duration(seconds:1));
+        }
+      }
+      message='Backup stopped · ${session.summary}';
+    }catch(_){
+      message='${session.summary}. Check folder permissions, storage and Wi-Fi. Scan again to retry.';
+    }finally{watching=false;fraction=null;}
+  }
+
+  Future<void> send([File? existing]) async {
     final queue=<File>[];
-    Directory? folder;
-    if(auto){
-      final path=await FilePicker.platform.getDirectoryPath();
-      if(path==null)return;
-      folder=Directory(path);
-    }else if(existing==null){
+    if(existing==null){
       final choice=await FilePicker.platform.pickFiles(allowMultiple:true);
       if(choice==null)return;
       queue.addAll(choice.files.map((v)=>File(v.path!)));
     }else{queue.add(existing);}
-    final name=auto?'Back up photos and videos in ${folder!.path} and subfolders for up to 30 minutes while open?':'${queue.length} selected file(s)';
+    final name='${queue.length} selected file(s)';
     if(!mounted)return;
-    final target=await Navigator.push<PocketPair>(context,
-        MaterialPageRoute(builder:(_)=>const _PairCamera()));
+    final target=await scanCode();
     if(!mounted || target==null)return;
     final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Send file?'),content:Text('$name\nTo ${target.host} on your local network'),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
         FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Send'))]));
     if(!mounted || confirmed!=true)return;
-    final seen=<String>{};
-    final until=DateTime.now().add(const Duration(minutes:30));
-    watching=auto;
     var sent=0,skipped=0;
     try{
-      do{
+      for(final file in queue){
         if(!mounted)return;
-        setState(()=>message='Sent $sent · skipped $skipped · keep sender open');
-        if(folder!=null){
-          await for(final file in folder.list(recursive:true,followLinks:false)){
-            if(!mounted||!watching||DateTime.now().isAfter(until))return;
-            if(file is File&&RegExp(r'\.(jpe?g|png|webp|mp4|mov|heic)$',caseSensitive:false).hasMatch(file.path))queue.add(file);
-          }
-        }
-        for(final file in queue){
-          if(!mounted||(auto&&!watching)||DateTime.now().isAfter(until))return;
-          final stat=await file.stat();
-          if(auto&&DateTime.now().difference(stat.modified).inSeconds<5)continue;
-          if(!seen.add('${file.path}:${stat.size}:${stat.modified}'))continue;
-          if(stat.size<1||stat.size>pocketLimit){skipped++;continue;}
-          await sendPocketFile(target,existing==null?file.uri.pathSegments.last:display(file),file,progress:progress);
-          sent++;
-          if(mounted)setState((){fraction=null;message='Sent $sent · skipped $skipped';});
-        }
-        queue.clear();
-        for(int i=0;i<15&&watching&&mounted;i++){await Future<void>.delayed(const Duration(seconds:1));}
-      }while(watching&&mounted&&DateTime.now().isBefore(until));
+        final size=await file.length();
+        if(size<1||size>pocketLimit){skipped++;continue;}
+        await sendPocketFile(target,existing==null?file.uri.pathSegments.last:display(file),file,progress:progress);
+        sent++;
+      }
       message='Sent $sent · skipped $skipped';
     }catch(_){message='Sent $sent. Check storage access and receiver. Scan again to retry.';}
-    finally{watching=false;fraction=null;}
+    finally{fraction=null;}
   }
 
   Future<void> exportCopy(File file) async {
@@ -240,30 +253,43 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Pocket Server 3.0')),
+    appBar:AppBar(title:const Text('Pocket Server 3.1')),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
       if(pair==null)...[
+        if(!watching)...[
+          Text('Back up this phone',style:Theme.of(context).textTheme.titleLarge),
+          const Text('On the same Wi-Fi, scan the other phone’s Pocket QR and choose a media folder.'),
+          const SizedBox(height:10),
+          FilledButton.icon(onPressed:busy?null:()=>run(automatic),icon:const Icon(Icons.qr_code),label:const Text('Scan QR for automatic backup')),
+          const SizedBox(height:20),
+          Text('Use this phone as storage',style:Theme.of(context).textTheme.titleLarge),
         Row(children:[const Expanded(child:Text('Storage Hub')),IconButton(onPressed:busy?null:()=>run(()=>refresh()),icon:const Icon(Icons.refresh),tooltip:'Detect drives')]),
         storage(false),storage(true),
         const Text('App folders are erased on uninstall. Stop transfers and eject USB in Android settings.'),
+        FilledButton.icon(onPressed:busy||inbox==null?null:()=>run(receive),icon:const Icon(Icons.wifi),label:const Text('Create Personal Cloud')),
+        ExpansionTile(title:const Text('Optional browser and background access'),children:[
         SwitchListTile(value:manage,onChanged:busy?null:(v)=>setState((){manage=v;if(v)web=false;}),title:const Text('Browser file access'),subtitle:const Text('Anyone with the link can read the entire selected Pocket inbox and upload. Unencrypted HTTP · trusted Wi-Fi only.')),
         SwitchListTile(value:background,onChanged:busy?null:(v)=>setState(()=>background=v),title:const Text('Background receiver'),subtitle:const Text('Experimental · up to 30 minutes with Android foreground service')),
         if(!manage)SwitchListTile(value:web,onChanged:busy?null:(v)=>setState(()=>web=v),title:const Text('Browser dashboard'),subtitle:const Text('Progress only over local HTTP. Use trusted Wi-Fi.')),
+        ]),
+        ]else ...[
+          Text('Automatic backup',style:Theme.of(context).textTheme.titleLarge),
+          const Text('Keep this phone open. New photos and videos are checked every 15 seconds.'),
+          FilledButton(onPressed:()=>setState(()=>watching=false),child:const Text('Stop after current file')),
+        ],
       ],
-      Card(color:const Color(0xff103c34),child:Padding(padding:const EdgeInsets.all(20),child:Column(children:[
+      if(!watching)Card(color:const Color(0xff103c34),child:Padding(padding:const EdgeInsets.all(20),child:Column(children:[
         const Icon(Icons.wifi_rounded,color:Color(0xffadf6ce),size:42),
         Text(pair==null?'Your local inbox':'Ready to receive',style:const TextStyle(fontSize:24,color:Colors.white)),
         const SizedBox(height:10),
         if(pair==null)...[
           const Text('Use two phones on the same trusted Wi-Fi. Up to 512 MiB per file. Keep the sender open.',style:TextStyle(color:Colors.white),textAlign:TextAlign.center),
           const SizedBox(height:16),
-          FilledButton.icon(onPressed:busy||inbox==null?null:()=>run(receive),icon:const Icon(Icons.qr_code),label:const Text('Start receiver')),
           TextButton(onPressed:busy?null:()=>run(()=>send()),child:const Text('Send files',style:TextStyle(color:Colors.white))),
-          TextButton(onPressed:watching?()=>setState(()=>watching=false):busy?null:()=>run(()=>send(null,true)),child:Text(watching?'Stop after current file':'Back up media folder',style:const TextStyle(color:Colors.white))),
         ]else...[
           Container(color:Colors.white,child:QrImageView(data:pair!.code,size:210)),
           const SizedBox(height:10),
-          const Text('Private QR · multiple files · 30 minutes\nOn your other phone choose Send files. Only show this code to the sender.',textAlign:TextAlign.center,style:TextStyle(color:Colors.white)),
+          const Text('Private QR · multiple files · 30 minutes\nOn the other phone choose Scan QR for automatic backup or Send files. Keep this code private.',textAlign:TextAlign.center,style:TextStyle(color:Colors.white)),
           if(inbox?.dashboard!=null)SelectableText(inbox!.dashboard!,style:const TextStyle(color:Colors.white)),
           FilledButton(onPressed:stop,child:const Text('Stop receiver')),
         ],
