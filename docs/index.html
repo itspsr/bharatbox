@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BharatBox | Turn an Old Android Phone into Personal Cloud Storage</title>
+<title>BharatBox | Personal Cloud for Android, Windows, Mac and Linux</title>
 <meta name="description" content="Share files over Wi-Fi with an old Android phone or self-host a Google Drive alternative on your computer. Explore BharatBox in a no-login demo.">
 <meta name="keywords" content="BharatBox, self-hosted personal cloud, Google Drive alternative, photo backup, offline notes, file sharing, spreadsheets, Docker Compose, encrypted vault">
 <link rel="canonical" href="https://itspsr.github.io/bharatbox/">
 <link rel="icon" href="icon.svg"><meta name="theme-color" content="#0b392f">
 <meta property="og:type" content="website"><meta property="og:url" content="https://itspsr.github.io/bharatbox/">
-<meta property="og:title" content="BharatBox | Turn an Old Android Phone into Personal Cloud Storage">
+<meta property="og:title" content="BharatBox | Personal Cloud for Android, Windows, Mac and Linux">
 <meta property="og:description" content="Share files over Wi-Fi with an old Android phone or self-host a Google Drive alternative on your computer. Explore BharatBox in a no-login demo.">
 <meta property="og:image" content="https://itspsr.github.io/bharatbox/social.png">
 <meta property="og:image:alt" content="BharatBox personal cloud with a mint green open box">
@@ -15,7 +15,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"BharatBox","url":"https://itspsr.github.io/bharatbox/","codeRepository":"https://github.com/itspsr/bharatbox","license":"https://www.gnu.org/licenses/agpl-3.0.html","programmingLanguage":["TypeScript","Dart","Python"],"description":"Open-source personal cloud storage and productivity tools for self-hosting."}
 </script>
-<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="landing.css"><link rel="stylesheet" href="explore.css"><meta name="twitter:title" content="BharatBox | Turn an Old Android Phone into Personal Cloud Storage">
+<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="landing.css"><link rel="stylesheet" href="explore.css"><meta name="twitter:title" content="BharatBox | Personal Cloud for Android, Windows, Mac and Linux">
 <meta name="twitter:description" content="Share files over Wi-Fi with an old Android phone or self-host a Google Drive alternative on your computer. Explore BharatBox in a no-login demo.">
 <meta name="twitter:image" content="https://itspsr.github.io/bharatbox/social.png">
 <style>
@@ -32,11 +32,43 @@
 @keyframes send{to{stroke-dashoffset:-92}}
 @media(prefers-reduced-motion:reduce){.transfer .flow{animation:none}}
 .hero .limits{font-size:14px;max-width:52ch;margin-bottom:0;color:#bdd8cc}
-.paths{padding-block:52px}
-.paths details{border-top:1px solid #b9d2c6;padding:16px 0}
-.paths summary{font-size:clamp(18px,2vw,23px);font-weight:650;cursor:pointer}
-.paths p{max-width:72ch;margin:12px 0}
-.paths a{font-weight:650}
+.paths{padding:54px 0 0}
+.picker{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:0;padding:0;border:0;min-width:0}
+.picker legend{margin-bottom:16px}
+.picker input{position:absolute;top:0;width:1px;height:1px;opacity:0}
+.picker label{display:grid;justify-items:center;gap:10px;text-align:center;padding:19px 2px;border:1px solid #cadbd2;border-radius:16px;background:white;cursor:pointer;font-weight:650;font-size:15px}
+.picker label:hover{border-color:#258164}
+.picker input:focus-visible+label{outline:3px solid #b35816;outline-offset:2px}
+.picker input:checked+label{background:#103e34;color:#b6f8c9}
+.guide{display:none;grid-column:1/-1;border-radius:22px;background:#e0f4e8;padding:clamp(18px,3vw,36px);overflow-wrap:anywhere}
+#pick-hdd:checked~.hdd,#pick-android:checked~.android,#pick-laptop:checked~.laptop,#pick-windows:checked~.windows,#pick-mac:checked~.mac,#pick-linux:checked~.linux{display:block}
+.guide h3{margin-top:0}
+.guide ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;padding:0;list-style-position:inside;margin:22px 0}
+.guide li::marker{font-weight:800;color:#1c674e}
+.guide code{white-space:normal;overflow-wrap:anywhere}
+.guide a,#comparison a{font-weight:700}
+.matrix{border:1px solid #cddfd6;border-radius:22px;overflow:hidden;background:white;font-size:16px}
+.line{display:grid;grid-template-columns:18% repeat(3,1fr)}
+.line+.line{border-top:1px solid #dce6e0}
+.line>*{padding:18px}
+.line div:first-of-type{background:#def6e5}
+.line strong{display:block;color:#135a43;font-size:19px;margin-bottom:10px}
+.line+.line strong{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#comparison{padding-bottom:15px}
+@media(prefers-reduced-motion:no-preference){
+.guide,.transfer{animation:rise .5s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@supports(animation-timeline:view()){.line{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 85%}}}
+@media(max-width:800px){
+.picker{grid-template-columns:repeat(3,minmax(0,1fr))}
+.picker label{font-size:14px;padding:13px 2px}
+.guide ol,.line{grid-template-columns:1fr;gap:0}
+.guide li+li{margin-top:14px}
+.line>*{padding:12px}
+.line b{background:#103e34;color:white}
+.line div{display:grid;grid-template-columns:36% 1fr;gap:8px}
+.line strong,.line+.line strong{position:static;clip-path:none;width:auto;height:auto;display:block;font-size:14px;margin:0}}
+@media(max-width:370px){.picker{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.transfer{max-width:370px}}
 .hero a:focus-visible{outline:3px solid #ffcf87;outline-offset:5px}
 @media(max-width:900px){.hero .devices{justify-content:center}.hero h1{font-size:clamp(32px,10vw,68px)}.hero{padding-top:36px}}
@@ -44,12 +76,12 @@
 </style></head>
 <body class="landing">
 <header><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">BharatBox</a><button class="menu" aria-controls="links" aria-expanded="false">Menu ☰</button><div id="links"><a href="photos.html">Photos</a><a href="docs.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="community.html">Community</a><a href="https://github.com/itspsr/bharatbox">GitHub ↗</a><a class="btn" href="download.html">Download ↓</a></div></nav>
-<section class="hero split"><div><span class="tag">Pocket Server 3.2 · Android beta</span>
-<h1>Your old phone.<br><strong>Your new cloud.</strong></h1>
-<p>Turn a spare Android phone into local storage for your photos and files. Scan a QR code to send them over your home Wi-Fi.</p>
-<div class="row"><a class="btn" href="android.html">Get Android Beta 15 ↓</a><a class="outline" href="try.html">Try the web demo →</a></div>
-<div class="devices"><a href="phone.html">Set up Pocket Server</a><a href="#setup">Use a computer</a><a href="https://github.com/itspsr/bharatbox">★ Star on GitHub</a></div>
-<p class="limits">For automatic backup, keep both phones open on the same trusted Wi-Fi for up to 30 minutes per session. Device testing is ongoing.</p>
+<section class="hero split"><div><span class="tag">Open source · Personal cloud</span>
+<h1>Old hardware.<br><strong>New cloud.</strong></h1>
+<p>Turn a spare Android phone into Wi-Fi storage, or run your own cloud for files, photos and notes on a computer with an external drive.</p>
+<div class="row"><a class="btn" href="#hardware">Choose your setup ↓</a><a class="outline" href="try.html">Try the live demo →</a></div>
+<div class="devices"><a href="#comparison">Compare with Immich &amp; Google Drive</a><a href="android.html">Android Beta 15 ↓</a></div>
+<p class="limits">Pocket Server 3.2 is in beta. Automatic backup requires both apps open on trusted Wi-Fi, up to 30 minutes per session.</p>
 </div>
 <svg class="transfer" viewBox="0 0 500 430" role="img" aria-label="Files travel over Wi-Fi from one phone to a spare Android phone connected to an optional USB drive">
 <defs>
@@ -67,11 +99,29 @@
 <g transform="translate(380 297) rotate(-7)"><rect width="94" height="114" rx="15" fill="url(#case)"/><rect x="4" y="3" width="86" height="105" rx="12" fill="#193e39"/><path d="M18 21h57M18 30h57M18 39h57" stroke="#558378" stroke-width="4"/><circle cx="22" cy="87" r="4" fill="#acffb1"/><text x="40" y="92" fill="white" font-size="15">USB</text></g>
 </svg></section></header>
 <main><div class="proof" style="flex-wrap:wrap"><div><span>AGPL-3.0 licensed</span><span>Docker Compose</span><span>English &amp; हिन्दी</span></div></div><div class="pulse" style="display:none"><a href="https://github.com/itspsr/bharatbox/stargazers"><b id="stars"></b> GitHub stars</a><a href="https://github.com/itspsr/bharatbox/releases"><b id="downloads"></b> APK downloads</a><span id="fresh" role="status">View counts on GitHub</span></div>
-<section class="paths"><span class="tag">Choose your setup</span><h2>Where will your files live?</h2>
-<details open><summary>On a spare Android phone</summary><p>Choose phone storage, an SD card or a compatible USB drive. Create a personal cloud, scan its private QR code on your other phone, then select a folder and start backup. A new session can copy files twice. Keep a separate backup.</p><a href="storage.html">Check USB drive support →</a></details>
-<details><summary>On a laptop, desktop or Docker-capable NAS</summary><p>For ongoing access to Drive, Photos, Notes, Reminders, Sheets and Vault, run the full server with Docker Compose. Keep the host powered on and back up its database and storage. NAS compatibility depends on your hardware and configuration.</p><a href="#setup">See the computer setup →</a></details>
-<details><summary>How does BharatBox compare with Immich and Google Drive?</summary><p>Choose Immich for a dedicated photo library with built-in face grouping. Google Drive suits teams editing shared documents in real time. BharatBox combines a self-hosted workspace with a separate Android option for local transfers.</p><a href="compare.html">Compare features</a> · <a href="compare.html#calculator">Estimate running costs</a></details>
-</section>
+<section id="hardware" class="paths">
+<span class="tag">Setup guide</span><h2>What do you have at home?</h2>
+<fieldset class="picker"><legend>Choose your hardware or operating system</legend>
+<input type="radio" name="hardware" id="pick-hdd" checked><label for="pick-hdd"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4zM4 15h16M8 18h1"/></svg>External HDD</label>
+<input type="radio" name="hardware" id="pick-android" ><label for="pick-android"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20H6zM10 18h4"/></svg>Old Android</label>
+<input type="radio" name="hardware" id="pick-laptop" ><label for="pick-laptop"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H4zM2 19h20"/></svg>Laptop</label>
+<input type="radio" name="hardware" id="pick-windows" ><label for="pick-windows"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l18-3v20L3 19zM11 4v16M3 12h18"/></svg>Windows</label>
+<input type="radio" name="hardware" id="pick-mac" ><label for="pick-mac"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v13H2zM12 17v4M8 21h8"/></svg>Mac</label>
+<input type="radio" name="hardware" id="pick-linux" ><label for="pick-linux"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h20v18H2zM6 8l4 4-4 4M13 16h5"/></svg>Linux</label>
+<div class="guide hdd"><h3>Connect a drive to a Windows PC or Mac</h3><ol><li>Back up the drive first. Start Docker Desktop and install Python 3.11+ with Tk.</li><li>Extract the project ZIP. Open Storage Hub.cmd on Windows or run <code>python3 desktop/server.py</code> on Mac.</li><li>Choose Detect drives, select a dedicated volume and set the quota. Start the server and test a download after restarting with the disk attached.</li></ol><a href="storage.html">Drive setup and Android OTG →</a></div>
+<div class="guide android"><h3>Share storage over home Wi-Fi</h3><ol><li>Install Android Beta 15 on both phones. Join the same trusted Wi-Fi.</li><li>On the spare phone, open Pocket Server, check the storage location and tap Create Personal Cloud.</li><li>Scan the private QR from the sending phone, select a folder and start backup. Keep both apps open for up to 30 minutes. Repeat sessions can create duplicates.</li></ol><a href="phone.html">Pocket Server guide →</a></div>
+<div class="guide laptop"><h3>Keep a laptop available as a server</h3><ol><li>Plug in the laptop and keep it awake while serving files. Allow space for files and backups.</li><li>Choose Windows, Mac or Linux above for the installation steps. Keep the server running after setup.</li><li>For phone access, follow the private HTTPS guide. Test a download before leaving the laptop unattended.</li></ol><a href="server.html">Laptop and phone connection →</a></div>
+<div class="guide windows"><h3>Start on Windows</h3><ol><li>Start Docker Desktop with WSL 2 and Compose v2.</li><li>Download the server ZIP from the guide. Extract it to a permanent folder and double-click Start BharatBox.cmd.</li><li>When the browser opens, register at <code>localhost:8080</code>. Upload a test file and download it after signing back in.</li></ol><a href="server.html">Windows ZIP and instructions →</a></div>
+<div class="guide mac"><h3>Start on macOS</h3><ol><li>Start Docker Desktop and wait for the engine to be ready.</li><li>Extract the server ZIP and open Start BharatBox.command. Alternatively, open Terminal in the extracted folder and run <code>docker compose up -d --build --wait</code>.</li><li>Visit <code>http://localhost:8080</code>, create an account and verify a test upload and download.</li></ol><a href="server.html">Mac ZIP and instructions →</a></div>
+<div class="guide linux"><h3>Start on Linux</h3><ol><li>Install Git, Docker Engine and the Docker Compose v2 plugin.</li><li>Run <code>git clone https://github.com/itspsr/bharatbox.git</code> then <code>cd bharatbox</code>.</li><li>Run <code>docker compose up -d --build --wait</code>. Open <code>http://localhost:8080</code> on the host and test a file transfer.</li></ol><a href="server.html">Linux and HTTPS guide →</a></div>
+</fieldset></section>
+<section id="comparison"><span class="tag">Side by side</span><h2>Which cloud fits your needs?</h2>
+<div class="matrix" role="table" aria-label="Cloud feature comparison"><div class="line" role="row"><b role="rowheader">Best fit</b><div role="cell"><strong>BharatBox</strong>Files and everyday tools</div><div role="cell"><strong>Immich</strong>Photo and video libraries</div><div role="cell"><strong>Google Drive</strong>Shared documents</div></div>
+<div class="line" role="row"><b role="rowheader">Storage</b><div role="cell"><strong>BharatBox</strong>Your server or local phone sessions</div><div role="cell"><strong>Immich</strong>Your server</div><div role="cell"><strong>Google Drive</strong>Google’s cloud</div></div>
+<div class="line" role="row"><b role="rowheader">Photos</b><div role="cell"><strong>BharatBox</strong>Collections and duplicate review</div><div role="cell"><strong>Immich</strong>Face grouping and timeline</div><div role="cell"><strong>Google Drive</strong>Folders and file search</div></div>
+<div class="line" role="row"><b role="rowheader">Spreadsheets</b><div role="cell"><strong>BharatBox</strong>Basic XLSX and CSV</div><div role="cell"><strong>Immich</strong>Outside its scope</div><div role="cell"><strong>Google Drive</strong>Live editing with Sheets</div></div>
+<div class="line" role="row"><b role="rowheader">Maintenance</b><div role="cell"><strong>BharatBox</strong>You manage backups and updates</div><div role="cell"><strong>Immich</strong>You manage backups and updates</div><div role="cell"><strong>Google Drive</strong>Google manages the service</div></div></div>
+<p><a href="compare.html">Full comparison →</a> &nbsp; <a href="compare.html#calculator">Estimate costs →</a></p></section>
 <section class="showcase" id="watch"><div><span class="tag">30-second tour</span><h2>See it in action.</h2>
 <div class="explore"><a href="try.html">No-login demo</a><a href="android.html#video">60-second Android guide</a><a href="https://github.com/itspsr/bharatbox/discussions/34">Request a feature or vote</a><a href="https://github.com/itspsr/bharatbox" target="_blank" rel="noopener noreferrer">★ Star on GitHub</a><a href="test.html">Become a beta tester</a><a href="test.html#check">Check compatibility</a><a href="storage.html">External HDD setup</a><a href="phone.html">Pocket Server · Android + USB storage</a><a href="compare.html">Compare tools</a><a href="compare.html#calculator">Cost calculator</a><a href="hindi.html" lang="hi">हिन्दी में इंस्टॉल करें</a><a href="roadmap.html#releases">Changelog</a><a href="community.html#projects">Contribute</a></div>
 <details><summary>Video transcript</summary><p>Browse seven collections. Open Drive thumbnails, zoom and mark favourites. Share originals or invite partners to preview albums. Import local face groups and review matches. Try the demo from a phone.</p></details></div>
