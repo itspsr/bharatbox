@@ -9,7 +9,7 @@
 - **12. AI family cloud (Experiment)** — Limit local photo processing to an owned album with consent. Model and household trials are pending.
 - **13. Public stable launch (Pending)** — Require a verified signing identity, device upgrade, recovery evidence and release review.
 
-Beta 13 is a debug build. Only publish a stable release after the owner verifies the certificate, an in-place upgrade and independent restore and device reports. Preserve the previous package and data backup for rollback. Never downgrade a live database without a matching snapshot.
+Beta 14 is a debug build. Only publish a stable release after the owner verifies the certificate, an in-place upgrade and independent restore and device reports. Preserve the previous package and data backup for rollback. Never downgrade a live database without a matching snapshot.
 
 ## Verification review · 13 December 2026
 
