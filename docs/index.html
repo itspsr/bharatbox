@@ -1,28 +1,48 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Personal cloud storage without subscription | BharatBox</title>
-<meta name="description" content="Run BharatBox on your own computer with Docker Compose. Keep files, photos, notes and sheets together in English or Hindi. Budget for disks, power and backups.">
+<title>BharatBox | Open-Source, Self-Hosted Cloud Storage</title>
+<meta name="description" content="Host files, photos, notes, reminders and spreadsheets on your own hardware with BharatBox. Try the browser demo or set up a personal cloud with Docker Compose.">
 <meta name="keywords" content="BharatBox, self-hosted personal cloud, Google Drive alternative, photo backup, offline notes, file sharing, spreadsheets, Docker Compose, encrypted vault">
 <link rel="canonical" href="https://itspsr.github.io/bharatbox/">
 <link rel="icon" href="icon.svg"><meta name="theme-color" content="#0b392f">
 <meta property="og:type" content="website"><meta property="og:url" content="https://itspsr.github.io/bharatbox/">
-<meta property="og:title" content="Personal cloud storage without subscription | BharatBox">
-<meta property="og:description" content="Run BharatBox on your own computer with Docker Compose. Keep files, photos, notes and sheets together in English or Hindi. Budget for disks, power and backups.">
+<meta property="og:title" content="BharatBox | Open-Source, Self-Hosted Cloud Storage">
+<meta property="og:description" content="Host files, photos, notes, reminders and spreadsheets on your own hardware with BharatBox. Try the browser demo or set up a personal cloud with Docker Compose.">
 <meta property="og:image" content="https://itspsr.github.io/bharatbox/social.png">
 <meta property="og:image:alt" content="BharatBox personal cloud with a mint green open box">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"BharatBox","url":"https://itspsr.github.io/bharatbox/","codeRepository":"https://github.com/itspsr/bharatbox","license":"https://www.gnu.org/licenses/agpl-3.0.html","programmingLanguage":["TypeScript","Dart","Python"],"description":"Open-source personal cloud storage and productivity tools for self-hosting."}
 </script>
-<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="landing.css"><link rel="stylesheet" href="explore.css"></head>
+<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="landing.css"><link rel="stylesheet" href="explore.css"><meta name="twitter:title" content="BharatBox | Open-Source, Self-Hosted Cloud Storage">
+<meta name="twitter:description" content="Host files, photos, notes, reminders and spreadsheets on your own hardware with BharatBox. Try the browser demo or set up a personal cloud with Docker Compose.">
+<meta name="twitter:image" content="https://itspsr.github.io/bharatbox/social.png">
+<style>
+.landing header{background:radial-gradient(ellipse at 79% 54%,#186353,transparent 48%),linear-gradient(115deg,#061f1c,#0b392f)}
+.hero h1{font-size:clamp(48px,5.95vw,76px);letter-spacing:-.061em;line-height:1.05}
+.hero h1 strong{background:linear-gradient(110deg,#c6fac0,#72e8ce);background-clip:text;color:transparent}
+.hero .tag{letter-spacing:.08em;background:#ffffff08}
+.hero .row{gap:12px}
+.hero .btn{box-shadow:0 6px 28px #83ffc222}
+.hero .devices{display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:24px;font-size:14px;font-weight:600;color:#d4efdf}
+.hero .devices a{text-decoration-color:#7bb598}
+.hero .art:before,.hero .art:after{content:"";position:absolute;inset:6%;border:1px solid #acfdd744;border-radius:50%;z-index:-1}
+.hero .art:after{inset:0;border-style:dashed;border-color:#acfdd728}
+.hero img{height:auto}
+.hero a:focus-visible{outline:3px solid #ffcf87;outline-offset:5px}
+@media(max-width:900px){.hero .devices{justify-content:center}.hero h1{font-size:clamp(36px,10.6vw,68px)}.hero{padding-top:36px}}
+@media(forced-colors:active){.hero h1 strong{color:CanvasText}}
+</style></head>
 <body class="landing">
 <header><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">BharatBox</a><button class="menu" aria-controls="links" aria-expanded="false">Menu ☰</button><div id="links"><a href="photos.html">Photos</a><a href="docs.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="community.html">Community</a><a href="https://github.com/itspsr/bharatbox">GitHub ↗</a><a class="btn" href="download.html">Download ↓</a></div></nav>
-<section class="hero split"><div><span class="tag">Self-hosted · Development preview</span><h1>One box for<br><strong>Bharat.</strong></h1>
-<p>Personal cloud storage without subscription fees. Run Drive, Photos, Notes and Sheets on your own server. English और हिन्दी.</p>
-<div class="row"><a class="btn" href="try.html">Try all six apps →</a><a class="outline" href="#setup">Run locally</a><a class="outline" href="android.html">Android Beta 15 · Pocket 3.2 ↓</a><a class="outline" href="storage.html">Connect an HDD</a></div>
+<section class="hero split"><div><span class="tag">Open source · Development preview</span>
+<h1>Your cloud.<br><strong>Your hardware.</strong></h1>
+<p>Self-host your files, photos, notes, reminders and spreadsheets with BharatBox. Use your own storage without a monthly subscription.</p>
+<div class="row"><a class="btn" href="try.html">Try the demo →</a><a class="outline" href="#setup">Set up a server</a></div>
+<div class="devices"><a href="android.html">Android Beta 15 ↓</a><a href="phone.html">Pocket Server 3.2 →</a><a href="storage.html">Connect an HDD</a></div>
 </div>
-<div class="art"><picture><source media="(prefers-reduced-motion:reduce)" srcset="box.png"><img src="box.gif" width="440" height="440" alt="Animated layers of the BharatBox logo"></picture><i><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h7l2 3h9v11H3Z"/></svg></i><i><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v16H3ZM3 17l6-6 5 5 3-3 4 4M16 8h1"/></svg></i><i><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v16H3ZM3 10h18M3 15h18M10 4v16"/></svg></i><i><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></i></div></section></header>
+<div class="art"><picture><source media="(prefers-reduced-motion:reduce)" srcset="box.png"><img src="box.gif" fetchpriority="high" width="440" height="440" alt=""></picture><i><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h7l2 3h9v11H3Z"/></svg></i><i><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v16H3ZM3 17l6-6 5 5 3-3 4 4M16 8h1"/></svg></i><i><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v16H3ZM3 10h18M3 15h18M10 4v16"/></svg></i><i><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></i></div></section></header>
 <main><div class="proof" style="flex-wrap:wrap"><div><span>AGPL-3.0 licensed</span><span>Docker Compose</span><span>English &amp; हिन्दी</span></div></div><div class="pulse" style="display:none"><a href="https://github.com/itspsr/bharatbox/stargazers"><b id="stars"></b> GitHub stars</a><a href="https://github.com/itspsr/bharatbox/releases"><b id="downloads"></b> APK downloads</a><span id="fresh" role="status">View counts on GitHub</span></div>
 <section class="showcase" id="watch"><div><span class="tag">30-second tour</span><h2>See it in action.</h2>
 <div class="explore"><a href="try.html">No-login demo</a><a href="android.html#video">60-second Android guide</a><a href="https://github.com/itspsr/bharatbox/discussions/34">Request a feature or vote</a><a href="https://github.com/itspsr/bharatbox" target="_blank" rel="noopener noreferrer">★ Star on GitHub</a><a href="test.html">Become a beta tester</a><a href="test.html#check">Check compatibility</a><a href="storage.html">External HDD setup</a><a href="phone.html">Pocket Server · Android + USB storage</a><a href="compare.html">Compare tools</a><a href="compare.html#calculator">Cost calculator</a><a href="hindi.html" lang="hi">हिन्दी में इंस्टॉल करें</a><a href="roadmap.html#releases">Changelog</a><a href="community.html#projects">Contribute</a></div>
