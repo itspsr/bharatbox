@@ -59,6 +59,9 @@ def check_pages(page, base, width):
             expect(page.locator("textarea")).to_have_value("परीक्षण")
             expect(prompt).to_be_hidden()
             click("Reset now")
+            click("Finish demo")
+            expect(prompt).to_be_visible()
+            click("Keep exploring")
             expect(page.locator("h1")).to_have_text("Drive")
         if name == "test":
             expect(page.locator("#result")).to_contain_text("Stock Android")
