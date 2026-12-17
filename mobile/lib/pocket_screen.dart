@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'easy.dart';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart' show MethodChannel;
@@ -31,6 +33,11 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     if(mounted)setState(()=>fraction=offset/size);
   }
   int generation=0;
+  static const media=MethodChannel('bharatbox/folder');
+  Timer? detection;
+  String language='EN';
+  bool manual=false,checking=false;
+  String signature='';
   bool manage=false,watching=false;
   String primary='',mirror='';
   List<Map> drives=[];
@@ -40,6 +47,17 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     if(primary==(await getApplicationDocumentsDirectory()).path)return current.first['free'] as int;
     return current.firstWhere((v)=>v['path']==primary)['free'] as int;
   }
+  Future<void> detect() async {
+    if(!mounted||checking||busy||pair!=null||WidgetsBinding.instance.lifecycleState!=AppLifecycleState.resumed)return;
+    checking=true;
+    try{
+      final next=await scan();
+      if(mounted&&!busy&&pair==null&&next.skip(1).map((v)=>v['path']).join('|')!=signature){
+        await run(()=>refresh());
+      }
+    }catch(_){ /* The refresh button remains available. */ }
+    finally{checking=false;}
+  }
   Future<void> refresh([String? chosen]) async {
     final root=await getApplicationDocumentsDirectory();
     final next=await scan();
@@ -47,10 +65,13 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     next.first['path']=root.path;
     if(!mounted)return;
     drives=next;
-    primary=chosen??(primary.isEmpty?root.path:primary);
+    signature=next.skip(1).map((v)=>v['path']).join('|');
+    if(chosen!=null)manual=true;
+    primary=chosen??chooseStorage(next.map((v)=>v['path'] as String).toList(),primary,manual);
     if(primary==mirror)mirror='';
     inbox=null;
     files=[];
+    if(primary.isEmpty){message='Choose which drive should receive your files.';return;}
     if(!drives.any((v)=>v['path']==primary)){message='Drive offline. Reconnect or select storage.';return;}
     final dir=await Directory('$primary/pocket').create(recursive:true);
     await cleanPocketTemps(dir);
@@ -85,6 +106,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     run(()=>refresh());
+    detection=Timer.periodic(const Duration(seconds:4),(_)=>detect());
   }
 
   Future<void> listFiles() async {
@@ -115,6 +137,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
   @override
   void dispose(){
     generation++;
+    detection?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     inbox?.stop();
     endService();
@@ -125,6 +148,8 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     if(busy)return;
     setState((){busy=true;message='';});
     try {await action();}
+    on StateError catch(e){message=e.message;}
+    on FileSystemException{message='Check that the selected drive is connected and writable.';}
     catch(_){message='Could not finish. Check Wi-Fi, file size, storage and the receiving phone.';}
     finally {if(mounted)setState(()=>busy=false);}
   }
@@ -142,11 +167,17 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
       return;
     }
     if(!mounted || ticket!=generation)return;
-    if(await free()<16777216)throw StateError('Storage full');
+    if(!manual&&signature!=(await scan()).skip(1).map((v)=>v['path']).join('|')){
+      await refresh();
+      message='Storage changed. Check the selected drive and tap Create Personal Cloud again.';
+      return;
+    }
+    await checkStorage(inbox!.directory,await free());
     Directory? second;
     if(mirror.isNotEmpty){
-      if(mirror!=(await getApplicationDocumentsDirectory()).path&&!(await scan()).any((v)=>v['path']==mirror))throw StateError('Mirror offline');
+      if(mirror!=(await getApplicationDocumentsDirectory()).path&&!(await scan()).any((v)=>v['path']==mirror))throw StateError('Reconnect the second drive or turn off Verified second copy.');
       second=await Directory('$mirror/pocket').create(recursive:true);
+      await checkStorage(second,drives.firstWhere((v)=>v['path']==mirror)['free'] as int);
     }
     if(!mounted||ticket!=generation)return;
     final newPair=await inbox!.start(InternetAddress(ip),web:web,manage:manage,batch:true,second:second);
@@ -166,10 +197,15 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
   Future<void> automatic() async {
     final target=await scanCode();
     if(!mounted||target==null)return;
-    final path=await FilePicker.platform.getDirectoryPath();
+    try{await chooseMedia(target);}
+    finally{if(Platform.isAndroid)await media.invokeMethod<void>('pocketClose');}
+  }
+
+  Future<void> chooseMedia(PocketPair target) async {
+    final path=Platform.isAndroid?await media.invokeMethod<String>('pocketChoose'):await FilePicker.platform.getDirectoryPath();
     if(!mounted||path==null)return;
     final folder=Directory(path);
-    if(!await folder.exists()){message='Choose a readable media folder.';return;}
+    if(!Platform.isAndroid&&!await folder.exists()){message='Choose a readable media folder.';return;}
     if(!mounted)return;
     final approved=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Start automatic backup?'),
@@ -183,7 +219,13 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     try{
       while(session.running){
         setState(()=>message='Checking for new media · ${session.summary}');
-        await session.scan();
+        if(Platform.isAndroid){
+          final rows=await media.invokeListMethod<Map>('pocketScan');
+          if(rows==null)throw StateError('Folder unavailable');
+          await session.backupSelected(rows,(id) async=>File((await media.invokeMethod<String>('pocketStage',id))!));
+        }else{
+          await session.scan();
+        }
         if(!mounted)return;
         setState((){fraction=null;message='${session.summary} · Checking every 15 seconds';});
         for(var i=0;i<15&&session.running;i++){
@@ -192,7 +234,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
       }
       message='Backup stopped · ${session.summary}';
     }catch(_){
-      message='${session.summary}. Check folder permissions, storage and Wi-Fi. Scan again to retry.';
+      message='${session.summary}. Check local folder access, phone space and Wi-Fi. Scan again to retry.';
     }finally{watching=false;fraction=null;}
   }
 
@@ -253,10 +295,17 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Pocket Server 3.1')),
+    appBar:AppBar(title:const Text('Pocket Server 3.2')),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
       if(pair==null)...[
         if(!watching)...[
+          Wrap(spacing:8,children:[for(final code in ['EN','हिन्दी','বাংলা'])
+            ChoiceChip(label:Text(code),selected:language==code,onSelected:(_)=>setState(()=>language=code))]),
+          Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(language=='हिन्दी'?
+            'पुराने फ़ोन में ड्राइव लगाएँ। नाम जाँचकर Create Personal Cloud दबाएँ। दूसरे फ़ोन पर QR स्कैन करें, फ़ोल्डर चुनें और Start backup दबाएँ। दोनों फ़ोन एक ही वाई-फ़ाई पर रखें।':
+            language=='বাংলা'?'পুরনো ফোনে ড্রাইভ লাগান। নাম দেখে Create Personal Cloud চাপুন। অন্য ফোনে QR স্ক্যান করে ফোল্ডার বাছুন এবং Start backup চাপুন। দুই ফোন একই ওয়াই-ফাইয়ে রাখুন।':
+            'Connect a drive to the spare phone. Check its name, then choose Create Personal Cloud. Scan the QR on your everyday phone.')),
+          if(message.isNotEmpty)Text(message),
           Text('Back up this phone',style:Theme.of(context).textTheme.titleLarge),
           const Text('On the same Wi-Fi, scan the other phone’s Pocket QR and choose a media folder.'),
           const SizedBox(height:10),
@@ -264,7 +313,9 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
           const SizedBox(height:20),
           Text('Use this phone as storage',style:Theme.of(context).textTheme.titleLarge),
         Row(children:[const Expanded(child:Text('Storage Hub')),IconButton(onPressed:busy?null:()=>run(()=>refresh()),icon:const Icon(Icons.refresh),tooltip:'Detect drives')]),
-        storage(false),storage(true),
+        storage(false),
+        if(drives.length==1)const Text('Phone storage selected. For USB, connect a powered drive and wait for its name before starting.'),
+        if(drives.length>1)storage(true),
         const Text('App folders are erased on uninstall. Stop transfers and eject USB in Android settings.'),
         FilledButton.icon(onPressed:busy||inbox==null?null:()=>run(receive),icon:const Icon(Icons.wifi),label:const Text('Create Personal Cloud')),
         ExpansionTile(title:const Text('Optional browser and background access'),children:[
@@ -287,6 +338,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
           const SizedBox(height:16),
           TextButton(onPressed:busy?null:()=>run(()=>send()),child:const Text('Send files',style:TextStyle(color:Colors.white))),
         ]else...[
+          Text(drives.where((v)=>v['path']==primary).map(label).firstOrNull??'Check storage',style:const TextStyle(color:Colors.white)),
           Container(color:Colors.white,child:QrImageView(data:pair!.code,size:210)),
           const SizedBox(height:10),
           const Text('Private QR · multiple files · 30 minutes\nOn the other phone choose Scan QR for automatic backup or Send files. Keep this code private.',textAlign:TextAlign.center,style:TextStyle(color:Colors.white)),
@@ -297,7 +349,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
       if(busy || fraction!=null)LinearProgressIndicator(value:fraction),
       if(fraction!=null)Text('${(fraction!*100).floor()}% transferred'),
       if(copyFailed)const Text('A second copy failed. Check the primary and second drive before deleting any originals.'),
-      if(message.isNotEmpty)Padding(padding:const EdgeInsets.all(12),child:Text(message)),
+      if(message.isNotEmpty&&(watching||pair!=null))Padding(padding:const EdgeInsets.all(12),child:Text(message)),
       Text('Pocket inbox · ${files.length}',style:Theme.of(context).textTheme.titleLarge),
       const Text('Files stay in app storage. Export before uninstalling or clearing app data.'),
       for(final file in files)ListTile(title:Text(display(file)),leading:const Icon(Icons.insert_drive_file_outlined),
@@ -319,10 +371,10 @@ class _PairCamera extends StatefulWidget {
 }
 
 class _PairCameraState extends State<_PairCamera> {
-  bool done=false;
+  bool done=false,invalid=false;
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Scan Pocket QR')),
+    appBar:AppBar(title:Text(invalid?'Use a Pocket Server QR':'Scan Pocket QR')),
     body:MobileScanner(onDetect:(capture){
       if(done||!mounted)return;
       for(final barcode in capture.barcodes){
@@ -331,7 +383,7 @@ class _PairCameraState extends State<_PairCamera> {
           done=true;
           Navigator.pop(context,pair);
           return;
-        }on FormatException{continue;}
+        }on FormatException{if(!invalid&&mounted)setState(()=>invalid=true);continue;}
       }
     }));
 }

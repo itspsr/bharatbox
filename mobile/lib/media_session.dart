@@ -8,7 +8,7 @@ class MediaSession {
   final DateTime expires;
   final bool Function() active;
   final void Function(int,int)? progress;
-  final _known=<String,String>{};
+  final known=<String,String>{};
   int sent=0,skipped=0;
 
   MediaSession(this.folder,this.receiver,this.expires,this.active,{this.progress});
@@ -28,7 +28,7 @@ class MediaSession {
       if(stat.type!=FileSystemEntityType.file ||
          DateTime.now().difference(stat.modified).inSeconds<5)continue;
       final stamp='${stat.size}:${stat.modified.microsecondsSinceEpoch}';
-      if(_known[path]==stamp)continue;
+      if(known[path]==stamp)continue;
       if(stat.size<1||stat.size>pocketLimit){
         skipped++;
       }else{
@@ -36,7 +36,7 @@ class MediaSession {
         await sendPocketFile(receiver,entry.uri.pathSegments.last,entry,progress:progress);
         sent++;
       }
-      _known[path]=stamp;
+      known[path]=stamp;
     }
   }
 }

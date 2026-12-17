@@ -54,10 +54,94 @@ private fun Context.stopFolder() {
 class FolderPicker(private val activity: MainActivity) {
     private var pending: MethodChannel.Result? = null
     private var config: String? = null
+    private var pocketTree: Uri? = null
+    private var pocketPicking = false
+    private val pocketFiles = mutableMapOf<String, Pair<Uri,Long>>()
+    private val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private fun scanMedia(tree: Uri): List<Map<String,Any>> {
+        val resolver = activity.contentResolver
+        val queue = java.util.ArrayDeque<String>()
+        val visited = mutableSetOf<String>()
+        queue.add(Docs.getTreeDocumentId(tree))
+        val rows = mutableListOf<Map<String,Any>>()
+        pocketFiles.clear()
+        val columns = arrayOf(Docs.Document.COLUMN_DOCUMENT_ID, Docs.Document.COLUMN_DISPLAY_NAME,
+            Docs.Document.COLUMN_MIME_TYPE, Docs.Document.COLUMN_SIZE, Docs.Document.COLUMN_LAST_MODIFIED)
+        while (queue.isNotEmpty()) {
+            val parent = queue.removeFirst()
+            if (!visited.add(parent)) continue
+            val children = Docs.buildChildDocumentsUriUsingTree(tree, parent)
+            val cursor = resolver.query(children, columns, null, null, null) ?: error("Folder unavailable")
+            cursor.use {
+                while (it.moveToNext()) {
+                    val id = it.getString(0) ?: continue
+                    val name = it.getString(1) ?: continue
+                    if (name.startsWith(".")) continue
+                    if (it.getString(2) == Docs.Document.MIME_TYPE_DIR) {
+                        queue.add(id)
+                    } else if (name.substringAfterLast('.',"").lowercase() in setOf("jpg","jpeg","png","webp","mp4","mov","heic")) {
+                        val length = it.getLong(3)
+                        val modified = it.getLong(4)
+                        if (modified > System.currentTimeMillis()-5000) continue
+                        pocketFiles[id] = Docs.buildDocumentUriUsingTree(tree,id) to length
+                        rows.add(mapOf("id" to id, "name" to name, "size" to length, "modified" to modified))
+                    }
+                }
+            }
+        }
+        return rows
+    }
+    private fun stageMedia(id: String): String {
+        val (uri,length) = pocketFiles.getValue(id)
+        require(length in 1L..536870912L && activity.cacheDir.usableSpace > length + 16777216L)
+        val file = java.io.File.createTempFile("bb-media-", ".tmp", activity.cacheDir)
+        try {
+            val stream = activity.contentResolver.openInputStream(uri) ?: error("Media unavailable")
+            stream.use { input ->
+                file.outputStream().use { out ->
+                    val buf = ByteArray(65536)
+                    var total = 0L
+                    while (true) {
+                        val count = input.read(buf)
+                        if (count < 0) break
+                        total += count
+                        require(total <= length)
+                        out.write(buf,0,count)
+                    }
+                    require(total == length)
+                }
+            }
+            return file.absolutePath
+        } catch (e: Exception) { file.delete(); throw e }
+    }
     fun register(channel: MethodChannel) {
         channel.setMethodCallHandler { call, reply ->
             try {
                 when (call.method) {
+                    "pocketChoose" -> {
+                        check(pending == null)
+                        pocketPicking = true
+                        pending = reply
+                        activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),7821)
+                    }
+                    "pocketClose" -> {
+                        pocketTree = null
+                        executor.execute { pocketFiles.clear() }
+                        reply.success(null)
+                    }
+                    "pocketScan", "pocketStage" -> {
+                        val tree = pocketTree ?: error("Choose a folder")
+                        executor.execute {
+                            try {
+                                val value: Any = if (call.method == "pocketScan") scanMedia(tree)
+                                    else stageMedia(call.arguments as String)
+                                activity.runOnUiThread { reply.success(value) }
+                            } catch (_: Exception) {
+                                activity.runOnUiThread { reply.error("media","Check folder access and free storage",null) }
+                            }
+                        }
+                    }
                     "status" -> reply.success(activity.prefs().getString("status", "Off"))
                     "stop" -> {
                         config = null
@@ -73,12 +157,23 @@ class FolderPicker(private val activity: MainActivity) {
                     }
                     else -> reply.notImplemented()
                 }
-            } catch (_: Exception) { pending = null; config = null; reply.error("folder","Picker unavailable",null) }
+            } catch (_: Exception) { pending = null; config = null; pocketPicking = false; reply.error("folder","Picker unavailable",null) }
         }
     }
     fun selected(uri: Uri?) {
         val result = pending ?: return
         pending = null
+        if (pocketPicking) {
+            pocketPicking = false
+            if (uri == null) { result.success(null); return }
+            if (uri.authority != "com.android.externalstorage.documents") {
+                result.error("folder","Choose a local folder",null)
+                return
+            }
+            pocketTree = uri
+            result.success(Docs.getTreeDocumentId(uri))
+            return
+        }
         val encrypted = config
         config = null
         if (uri == null || encrypted == null) { result.success(null); return }

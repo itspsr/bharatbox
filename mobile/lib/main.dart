@@ -239,7 +239,7 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
                 icon:const Icon(Icons.play_circle_outline),label:const Text('Try demo')),
               if(Platform.isAndroid) TextButton.icon(onPressed:busy ? null : ()=>Navigator.push(context,
                 MaterialPageRoute<void>(builder:(_)=>const PocketScreen())),
-                icon:const Icon(Icons.wifi),label:const Text('Pocket Server')),
+                icon:const Icon(Icons.wifi),label:const Text('Pocket Server · Personal Cloud')),
               TextButton.icon(onPressed:busy ? null : ()=>run(scan),icon:const Icon(Icons.qr_code_scanner),
                 label:const Text('Scan server QR')),
             ]),
