@@ -18,6 +18,10 @@
 
 </div>
 
+**[Download Android Beta 15 · 182 MiB](https://github.com/itspsr/bharatbox/releases/download/android-v0.1.0-beta.15/BharatBox-android-beta.15.apk)** · [Setup & checksum](https://itspsr.github.io/bharatbox/android.html) · [Release notes](https://github.com/itspsr/bharatbox/releases/tag/android-v0.1.0-beta.15)
+
+Pocket Server 3.2 detects a single compatible USB drive and checks it before pairing. Choose English, हिन्दी or বাংলা for setup tips. This is a debug-signed beta. Export Pocket files before reinstalling.
+
 ## About
 
 BharatBox is an open-source personal cloud for your own server. Share a folder’s files, organize a family album or maintain a budget in a spreadsheet. The web workspace brings six tools together with one account.
@@ -259,7 +263,7 @@ Open **Vault**, download a recovery key and store it separately. Select that key
 
 ## Mobile and language support
 
-The [Flutter app](mobile/README.md) supports folder browsing, multi-file uploads, folder search, a photo grid and streaming downloads on Android 10+ (32 MiB limit on older Android). Android Beta 10 adds opt-in folder backup, extracted Takeout media import and temporary video previews. Keep the app open for manual transfers. Physical-device testing is pending.
+The [Flutter app](mobile/README.md) supports folder browsing, multi-file uploads, folder search, a photo grid and streaming downloads on Android 10+ (32 MiB limit on older Android). Android Beta 15 includes opt-in folder backup, extracted Takeout media import and temporary video previews. Keep the app open for manual transfers. Physical-device testing is pending.
 
 Choose **हिन्दी** for sign-in, navigation and common Drive actions. Detailed editors still use English. The web app follows your system’s light or dark theme.
 
