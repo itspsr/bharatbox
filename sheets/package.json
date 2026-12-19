@@ -18,5 +18,12 @@
   "devDependencies": {
     "@types/papaparse": "^5.5.2"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "glob": "^14.0.6",
+    "exceljs": {
+      "uuid": "11.1.1"
+    },
+    "unzipper": "^0.12.5"
+  }
 }
