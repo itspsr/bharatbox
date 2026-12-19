@@ -7,3 +7,7 @@ dist/
 __pycache__/
 *.pyc
 apps/web/public/workbook.*
+
+bharatbox_data/
+*.jks
+*.keystore

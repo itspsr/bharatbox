@@ -1,0 +1,174 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+const fs = require('node:fs')
+const path = require('node:path')
+const {createHash,randomBytes} = require('node:crypto')
+const {DatabaseSync} = require('node:sqlite')
+const {createServer} = require('node:http')
+const QR = require('qrcode')
+const {spawn} = require('node:child_process')
+const root = process.env.BB_DATA || path.join(require('node:sea').isSea() ? path.dirname(process.execPath) : process.cwd(),'bharatbox_data')
+fs.mkdirSync(root,{recursive:true,mode:0o700})
+const db = new DatabaseSync(path.join(root,'photos.sqlite'))
+db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
+CREATE TABLE IF NOT EXISTS photos(hash TEXT PRIMARY KEY,name TEXT,size INTEGER,added INTEGER);
+CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(name,hash UNINDEXED);`)
+const token = () => randomBytes(24).toString('hex')
+const admin = token()
+const fileKey = hash => require('node:crypto').createHmac('sha256',admin).update(hash).digest('hex')
+const jobs = new Map()
+const port = Number(process.env.BB_PORT || 8754)
+const local = 'http://127.0.0.1:'+port
+let guest, expires=0, lan
+const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BharatBox · Photo Drop</title><style>
+body{margin:auto;max-width:900px;padding:5vw;background:#f4faf7;color:#0b392f;font:17px/1.5 system-ui}
+section{background:white;border:1px solid #cedeD7;border-radius:20px;padding:24px;margin:20px 0}h1{line-height:1.1;font-size:clamp(32px,5vw,60px);letter-spacing:-.045em}
+button,input{font:inherit;padding:12px;max-width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #789789}button{background:#0b392f;color:white;cursor:pointer}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px}a{overflow-wrap:anywhere;color:inherit}img{width:100%;max-width:320px;aspect-ratio:1;object-fit:cover;border-radius:12px}progress{accent-color:#147453;width:100%}</style>
+<b>◈ BharatBox · Portable 2.0 Beta</b><h1 id="title">Photo Drop</h1><div id="health"></div>
+<section id="host" hidden><b>1 · Server chalu hai</b><p>2 · Apne Wi-Fi par phone ka camera kholo. Sirf trusted network par use karein. Transfer encrypted nahi hai. QR se 10 minute tak koi bhi upload kar sakta hai.</p>
+<button id="pair">QR dikhao</button> <button id="stop">Sharing band karo</button><div id="code"></div>
+<details><summary>Router nahi hai?</summary>Phone ka hotspot on karke laptop connect karo. Agar QR nahi chalta, device isolation check karo.</details></section>
+<section><h2>3 · Photos bhejo</h2>Original quality · JPG, PNG, WebP, MP4 · 1 GB each<p><input aria-label="Photos" id="files" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.mp4"></p>
+<button id="send">Backup shuru karo</button><progress id="bar" value="0"></progress><output id="status" aria-live="polite"></output></section>
+<section id="library" hidden><input type="search" id="query" placeholder="Goa trip 2025" aria-label="Naam se dhoondo"><p id="count"></p><div id="list"></div></section>
+<script>
+const el=id=>document.getElementById(id), key=location.hash.slice(1)
+async function api(url,body,offset=0){
+ const r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'X-Offset':String(offset)},body})
+ if(!r.ok)throw Error('Connection ya jagah check karo. QR expire hua ho toh phir scan karo.')
+ return r.json()
+}
+async function refresh(){
+ const data=await api('/photos?q='+encodeURIComponent(el('query').value))
+ el('host').hidden=el('library').hidden=false
+ el('title').textContent='Ghar ka Server Ready Hai'
+ el('health').textContent=data.free+' GB khaali · '+data.minutes+' min online'
+ el('count').textContent=data.photos.length+' results · latest 200'
+ el('list').replaceChildren()
+ for(const item of data.photos){
+  const a=document.createElement('a');a.textContent=item.name;a.download=item.name
+  a.href='/file/'+item.hash+'?k='+item.key
+  if(!/mp4$/i.test(item.name)){
+   const img=new Image();img.loading='lazy';img.src=a.href;img.alt='';a.prepend(img)
+  }
+  el('list').append(a)
+ }
+}
+const report=e=>el('status').textContent=e.message
+if(location.hostname==='127.0.0.1')refresh().catch(report)
+el('query').onchange=()=>refresh().catch(report)
+el('pair').onclick=async()=>{try{const img=new Image();img.alt='Upload QR';img.src=(await api('/pair','go')).qr;el('code').replaceChildren(img)}catch(e){report(e)}}
+el('stop').onclick=async()=>{await api('/stop','go');el('code').replaceChildren()}
+let pending
+el('files').onchange=()=>pending=null
+el('send').onclick=async()=>{
+ const btn=el('send');btn.disabled=el('files').disabled=true
+ try{
+  for(const f of el('files').files){
+   if(pending && pending.file!==f)continue
+   if(!pending||pending.file!==f)pending={file:f,id:(await api('/new',JSON.stringify({name:f.name,size:f.size}))).id}
+   let result=await api('/part/'+pending.id)
+   while(result.offset<f.size){
+    result=await api('/part/'+pending.id,f.slice(result.offset,result.offset+2097152),result.offset)
+    el('bar').value=result.offset/f.size
+   }
+   el('status').textContent=f.name+(result.duplicate?' · Pehle se saved':' · Saved')
+   pending=null
+  }
+  if(!el('library').hidden)await refresh()
+ }catch(e){report(e);btn.textContent='Retry'}finally{btn.disabled=el('files').disabled=false}
+}
+</script></html>`
+setInterval(()=>{
+ for(const [id,j] of jobs)if(Date.now()-j.updated>3600000){
+  if(fs.existsSync(j.file))fs.rmSync(j.file,{force:true})
+  jobs.delete(id)
+ }
+},60000).unref()
+const busy = new Set()
+async function handle(req,res){
+ const url=new URL(req.url,local)
+ const p=url.pathname
+ const isLocal=req.socket.localAddress==='127.0.0.1' && req.headers.host==='127.0.0.1:'+port
+ const owner=isLocal && req.headers.authorization==='Bearer '+admin
+ const json=x=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(x))}
+ const fail=n=>{res.statusCode=n;res.end()}
+ res.setHeader('Cache-Control','no-store')
+ res.setHeader('X-Content-Type-Options','nosniff')
+ res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'")
+ if(p==='/health')return json({ok:true})
+ if(p==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(page)}
+ if(isLocal && p.startsWith('/file/')){
+  const hash=p.slice(6)
+  if(url.searchParams.get('k')!==fileKey(hash))return fail(403)
+  const row=db.prepare('SELECT name FROM photos WHERE hash=?').get(hash)
+  if(!row||!/^\w{64}$/.test(hash))return fail(404)
+  res.setHeader('Content-Type',({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',mp4:'video/mp4'})[row.name.split('.').pop().toLowerCase()])
+  return fs.createReadStream(path.join(root,hash)).on('error',()=>res.destroy()).pipe(res)
+ }
+ if(!owner && !(guest && Date.now()<expires && req.headers.authorization==='Bearer '+guest))return fail(403)
+ if(owner && p==='/photos'){
+
+  const q=url.searchParams.get('q')?.slice(0,120).match(/[\p{L}\p{M}\d]+/gu)?.filter(x=>!['ka','ki','ke'].includes(x))?.map(x=>'"'+x+'"*').join(' AND ')
+  const photos=q?db.prepare('SELECT * FROM photos WHERE hash IN (SELECT hash FROM search WHERE search MATCH ?) ORDER BY added DESC LIMIT 200').all(q):db.prepare('SELECT * FROM photos ORDER BY added DESC LIMIT 200').all()
+  const s=fs.statfsSync(root)
+  return json({photos:photos.map(x=>({...x,key:fileKey(x.hash)})),free:(s.bavail*s.bsize/1e9).toFixed(1),minutes:Math.floor(process.uptime()/60)})
+ }
+ if(owner && req.method==='POST' && (p==='/pair'||p==='/stop')){
+  guest=null
+  if(lan){lan.close();lan.closeAllConnections();lan=null}
+  if(p==='/stop')return json({})
+  const ip=Object.values(require('node:os').networkInterfaces()).flat().find(x=>x.family==='IPv4'&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x.address))?.address
+  if(!ip)return fail(409)
+  const link=createServer(route)
+  await new Promise((resolve,reject)=>link.once('error',reject).listen(port,ip,resolve))
+  lan=link; guest=token();expires=Date.now()+600000
+  setTimeout(()=>{if(lan===link){guest=null;link.close();link.closeAllConnections();lan=null}},600000).unref()
+  return json({qr:await QR.toDataURL('http://'+ip+':'+port+'/#'+guest,{width:320})})
+ }
+ const id=p.slice(6), job=jobs.get(id)
+ if(p.startsWith('/part/')&&job&&job.key===req.headers.authorization&&req.method==='GET')return json({offset:job.offset,duplicate:job.duplicate})
+ if(req.method!=='POST'||Number(req.headers['content-length'])>2097152)return fail(400)
+ let n=0;const chunks=[]
+ for await(const chunk of req){n+=chunk.length;if(n>2097152)return fail(413);chunks.push(chunk)}
+ const buf=Buffer.concat(chunks)
+ if(p==='/new'){
+  const {name,size}=JSON.parse(buf)
+  if(typeof name!=='string'||name.length>200||!/^.+\.(jpe?g|png|webp|mp4)$/i.test(name)||!Number.isSafeInteger(size)||size<1||size>1e9||jobs.size>=500)return fail(400)
+  const id=token()
+  jobs.set(id,{updated:Date.now(),name,size,key:req.headers.authorization,offset:0,digest:createHash('sha256'),file:path.join(root,id+'.part')})
+  return json({id})
+ }
+ if(job && Number(req.headers['x-offset'])!==job.offset)return fail(409)
+ if(!p.startsWith('/part/')||!job||job.key!==req.headers.authorization||!n||job.offset+n>job.size||busy.has(id))return fail(409)
+ const disk=fs.statfsSync(root)
+ if(disk.bavail*disk.bsize<n+100000000)return fail(507)
+ busy.add(id)
+ try{
+  fs.writeFileSync(job.file,buf,{flag:job.offset?'a':'wx',flush:true,mode:0o600})
+  job.digest.update(buf)
+  if(job.offset+n===job.size){
+   const hash=job.digest.digest('hex'), dest=path.join(root,hash)
+   job.duplicate=fs.existsSync(dest)
+   if(job.duplicate)fs.unlinkSync(job.file)
+   else fs.renameSync(job.file,dest)
+   db.exec('BEGIN IMMEDIATE')
+   try{
+    if(db.prepare('INSERT OR IGNORE INTO photos VALUES(?,?,?,?)').run(hash,job.name,job.size,Date.now()).changes)
+     db.prepare('INSERT INTO search VALUES(?,?)').run(job.name,hash)
+    db.exec('COMMIT')
+   }catch(e){db.exec('ROLLBACK');throw e}
+  }
+  job.updated=Date.now();job.offset+=n
+  json({offset:job.offset,duplicate:job.duplicate})
+ }catch(e){jobs.delete(id);throw e}finally{busy.delete(id)}
+}
+function route(req,res){handle(req,res).catch(()=>{res.statusCode=500;res.end()})}
+createServer(route).listen(port,'127.0.0.1',()=>{
+ const url=local+'/#'+admin
+ if(process.env.BB_TEST==='1')return process.send?.(url)
+ const command=process.platform==='win32'?'explorer.exe':process.platform==='darwin'?'open':'xdg-open'
+ spawn(command,[url],{stdio:'ignore'}).on('error',()=>console.error('Open a desktop session to start BharatBox.'))
+ console.log('BharatBox Portable · Ctrl+C to stop')
+})
