@@ -12,7 +12,7 @@
 - **10. Desktop sync and remote access (CLI preview)** — Save new Drive versions locally over HTTPS. Desktop OS tests and two-way sync remain open.
 - **11. Old phone cloud server (Prototype)** — Test the local Wi-Fi inbox. Always-on hosting still needs research.
 - **12. AI family cloud (Experiment)** — Limit local photo processing to an owned album with consent. Model and household trials are pending.
-- **13. Public stable launch (Pending)** — Require a verified signing identity, device upgrade, recovery evidence and release review.
+- **13. Public stable launch (Pending)** — Require device upgrade, recovery evidence and release review.
 
 Beta 15 is a debug build. Only publish a stable release after the owner verifies the certificate, an in-place upgrade and independent restore and device reports. Preserve the previous package and data backup for rollback. Never downgrade a live database without a matching snapshot.
 
@@ -99,7 +99,7 @@ Next, test Android cold start, QR pairing and streaming downloads on a physical 
 Integrated PR #21 with corrected upload destinations. The Android guide compares demo storage and personal servers. [Flutter tests, APK and checksum](https://github.com/itspsr/bharatbox/actions/runs/49214620671) and [server CI](https://github.com/itspsr/bharatbox/actions/runs/49214620632) passed. All 12 Flutter tests passed, including the app switch and timeout checks. Next, verify exit confirmation, large downloads, QR and authenticator switching on a physical phone.
 
 ## December 17, 2026 · Discovery
-Added demo star links and optional feedback, Android installation video, comparison guides, Pocket Server sitemap entry and voting discussion #34. Google verified the project URL prefix and accepted sitemap.xml. Next, check indexing after Google processes the sitemap.
+
 
 ## December 17, 2026 · Search guides
-Matched nine search topics to existing canonical pages and linked them from the README. Next, check Google’s sitemap fetch and coverage after recrawling.
+

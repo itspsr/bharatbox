@@ -26,7 +26,7 @@
 
 **Which service?** Google Photos and iCloud provide managed photo libraries. DigiLocker is for official issued documents. BharatBox stores your personal copies on hardware you maintain. No government verification or affiliation.
 
-**No router?** Try [hotspot mode](docs/HOTSPOT_MODE.md). **Away from home?** Follow [private access](docs/REMOTE_ACCESS.md). **Drive failure?** Follow [recovery](docs/backup.md). [Build from source](docs/BUILDING.md) · [Study Hub](docs/STUDY_HUB.md) · [Mac](docs/MACOS_GATEKEEPER.md) · [Optional services design](docs/ARCHITECTURE.md).
+**No router?** Try [hotspot mode](docs/HOTSPOT_MODE.md). **Away from home?** Follow [private access](docs/REMOTE_ACCESS.md). **Drive failure?** Follow [recovery](docs/backup.md). [Study Hub](docs/STUDY_HUB.md) · [Mac](docs/MACOS_GATEKEEPER.md) · [Optional services design](docs/ARCHITECTURE.md).
 
  [Connect a local MCP client](mcp/README.md) · Six read-only tools by default · [Docker setup](mcp/README.md#docker)
 
