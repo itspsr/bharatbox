@@ -299,7 +299,8 @@ class BharatBoxController {
     const { id } = await account(req);
     const file = await drive.liveItem(db, id, requiredId(fileId));
     const types = new Map([['mp4','video/mp4'], ['m4v','video/mp4'], ['mov','video/quicktime'],
-      ['webm','video/webm'], ['3gp','video/3gpp'], ['mkv','video/x-matroska'], ['avi','video/x-msvideo']]);
+      ['webm','video/webm'], ['3gp','video/3gpp'], ['mkv','video/x-matroska'], ['avi','video/x-msvideo'],
+      ['mp3','audio/mpeg'],['ogg','audio/ogg'],['m4a','audio/mp4'],['wav','audio/wav'],['flac','audio/flac'],['aac','audio/aac']]);
     const type = types.get(file?.name.split('.').pop()?.toLowerCase() ?? '');
     if (!type || file?.kind !== 'file' || !file.object_key) throw new NotFoundException('Video unavailable');
     const size = Number(file.bytes);

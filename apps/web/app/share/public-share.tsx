@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react
 import { ApiError, request } from '../api';
 import { FilePreview } from '../file-preview';
 
-type Grant = { grantId: string; name: string; bytes: string; expiresAt: string | null };
+type Grant = { limited?: boolean; grantId: string; name: string; bytes: string; expiresAt: string | null };
 
 function subscribe(callback: () => void) {
   window.addEventListener('hashchange', callback);
@@ -69,7 +69,7 @@ function SharedFile({ token }: { token: string }) {
       <>
         <h2 className="mb-2 break-all text-xl font-semibold">{grant.name}</h2>
         <p className="mb-3 text-sm">{BigInt(grant.bytes).toLocaleString()} bytes</p>
-        <FilePreview endpoint={endpoint + '/preview'} name={grant.name} />
+        {grant.limited ? <p>Limited downloads. Starting a download uses one slot.</p> : <FilePreview endpoint={endpoint + '/preview'} name={grant.name} />}
         <a className="mt-4 inline-block underline" download href={'/api/' + endpoint + '/download'}>Download</a>
       </>
     );

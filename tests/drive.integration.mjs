@@ -175,6 +175,15 @@ test('Drive shares enforce passwords and recheck grant revocation, expiry, and a
   const open = (token, password, status = 200) => request('public/shares/open', { method: 'POST', body: { token, password }, status });
   await request(manage, { cookie: stranger, status: 404 });
 
+  const limited = await create({downloadLimit: 1});
+  const allowed = await open(limited.token);
+  const downloadPath = 'public/shares/grants/' + (await allowed.json()).grantId;
+  const grantCookie = cookieFrom(allowed);
+  await request(downloadPath + '/preview', {cookie:grantCookie,status:404});
+  assert.deepEqual(await bytes(downloadPath + '/download',grantCookie),content);
+  await request(downloadPath + '/download', {cookie:grantCookie,status:404});
+  await open(limited.token,undefined,404);
+  await request('drive/shares/' + limited.id,{method:'DELETE',cookie:owner,status:204});
   const password = randomUUID();
   const share = await create({ password });
   assert.match(share.token, /^[A-Za-z0-9_-]{43}$/);

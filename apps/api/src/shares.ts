@@ -25,6 +25,7 @@ let activePasswordWindow = -1;
 const passwordField = { type: 'string', minLength: 12, maxLength: 128, writeOnly: true };
 
 type ShareRecord = {
+  download_limit: number | null;
   id: string;
   owner_id: string;
   item_id: string;
@@ -82,18 +83,28 @@ function grantSecret(req: Request) {
     .find(piece => piece.startsWith(grantCookie + '='))?.slice(grantCookie.length + 1);
 }
 
-async function grantedFile(req: Request, grantId: string) {
+async function grantedFile(req: Request, grantId: string, download = false) {
   const value = grantSecret(req);
   if (!uuid.test(grantId) || !value || !opaque.test(value)) refused();
   const result = await db.query<ShareRecord>(
-    `SELECT s.owner_id, s.item_id FROM share_grants g JOIN drive_shares s ON g.share_id = s.id
+    `SELECT s.id, s.owner_id, s.item_id, s.download_limit FROM share_grants g JOIN drive_shares s ON g.share_id = s.id
      WHERE g.id = $1 AND g.secret_hash = $2 AND g.expires_at > now()
        AND (s.expires_at IS NULL OR s.expires_at > now())`,
     [grantId, digest(value)],
   );
   const share = result.rows[0];
   if (!share) refused();
-  return liveFile(share.owner_id, share.item_id);
+  const item = await liveFile(share.owner_id, share.item_id);
+  if (share.download_limit !== null) {
+    // A preview can expose the full file. Limited links only allow counted GETs.
+    if (!download || req.method !== 'GET') refused();
+    const claim = await db.query(
+      `UPDATE drive_shares SET downloads = downloads + 1
+       WHERE id = $1 AND downloads < download_limit
+         AND (expires_at IS NULL OR expires_at > now()) RETURNING id`, [share.id]);
+    if (!claim.rowCount) refused();
+  }
+  return item;
 }
 
 async function readFileObject(item: FileItem) {
@@ -107,21 +118,45 @@ export class ShareController {
   @Post('drive/items/:id/shares')
   @ApiCookieAuth(cookie)
   @ApiOperation({ summary: 'Create a file share and return its token once' })
-  @ApiBody({ schema: { type: 'object', properties: { password: passwordField, expiresAt: { type: 'string', format: 'date-time' } } } })
+  @ApiBody({ schema: { type: 'object', properties: { password: passwordField, downloadLimit: { type: 'integer', minimum: 1, maximum: 10000 }, expiresAt: { type: 'string', format: 'date-time' } } } })
   async create(@Req() req: Request, @Param('id') id: string, @Body() body: Record<string, unknown>) {
     const owner = (await account(req)).id;
     await liveFile(owner, id);
     const expiry = expiresAt(body?.expiresAt);
+    const limit = body?.downloadLimit;
+    if (limit !== undefined && (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 10000)) {
+      throw new BadRequestException('Download limit must be 1–10000');
+    }
     const password = body?.password;
     if (password !== undefined && !validPassword(password)) throw new BadRequestException('Use a password of 12–128 characters');
     const raw = token();
     const result = await db.query(
-      `INSERT INTO drive_shares (owner_id, item_id, token_hash, password_hash, expires_at)
-       VALUES ($1, $2, $3, $4, $5)
-       RETURNING id, expires_at AS "expiresAt", created_at AS "createdAt", password_hash IS NOT NULL AS "passwordProtected"`,
-      [owner, id, digest(raw), typeof password === 'string' ? await hashPassword(password) : null, expiry],
+      `INSERT INTO drive_shares (owner_id, item_id, token_hash, password_hash, expires_at, download_limit)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, expires_at AS "expiresAt", created_at AS "createdAt", password_hash IS NOT NULL AS "passwordProtected", download_limit AS "downloadLimit", downloads`,
+      [owner, id, digest(raw), typeof password === 'string' ? await hashPassword(password) : null, expiry, limit ?? null],
     );
     return { ...result.rows[0], token: raw };
+  }
+
+  @Get('drive/shared')
+  @ApiCookieAuth(cookie)
+  async shared(@Req() req: Request) {
+    const { id } = await account(req);
+    const result = await db.query(
+      `WITH RECURSIVE active AS (
+         SELECT id, parent_id FROM drive_items WHERE owner_id=$1 AND parent_id IS NULL AND trashed_at IS NULL
+         UNION ALL
+         SELECT d.id, d.parent_id FROM drive_items d JOIN active a ON a.id=d.parent_id
+         WHERE d.owner_id=$1 AND d.trashed_at IS NULL
+       )
+       SELECT d.id, d.name, d.kind, d.bytes, d.parent_id, d.modified_at
+       FROM drive_items d JOIN active a ON d.id=a.id WHERE d.owner_id=$1 AND EXISTS (
+         SELECT 1 FROM drive_shares s WHERE s.item_id=d.id AND s.owner_id=$1
+         AND (s.expires_at IS NULL OR s.expires_at>now())
+         AND (s.download_limit IS NULL OR s.downloads<s.download_limit)
+       ) ORDER BY d.name`, [id]);
+    return result.rows;
   }
 
   @Get('drive/items/:id/shares')
@@ -131,7 +166,7 @@ export class ShareController {
     const owner = (await account(req)).id;
     await liveFile(owner, id);
     const result = await db.query(
-      `SELECT id, expires_at AS "expiresAt", created_at AS "createdAt", password_hash IS NOT NULL AS "passwordProtected"
+      `SELECT id, expires_at AS "expiresAt", created_at AS "createdAt", password_hash IS NOT NULL AS "passwordProtected", download_limit AS "downloadLimit", downloads
        FROM drive_shares WHERE owner_id = $1 AND item_id = $2 ORDER BY created_at DESC, id`,
       [owner, id],
     );
@@ -156,8 +191,8 @@ export class ShareController {
   async open(@Body() body: Record<string, unknown>, @Res({ passthrough: true }) res: Response) {
     if (typeof body?.token !== 'string' || !opaque.test(body.token)) refused();
     const result = await db.query<ShareRecord>(
-      `SELECT id, owner_id, item_id, password_hash, expires_at FROM drive_shares
-       WHERE token_hash = $1 AND (expires_at IS NULL OR expires_at > now())`,
+      `SELECT id, owner_id, item_id, password_hash, expires_at, download_limit FROM drive_shares
+       WHERE token_hash = $1 AND (download_limit IS NULL OR downloads < download_limit) AND (expires_at IS NULL OR expires_at > now())`,
       [digest(body.token)],
     );
     const share = result.rows[0];
@@ -186,13 +221,13 @@ export class ShareController {
       path: grantsPath + id, expires: expires_at,
       httpOnly: true, sameSite: 'strict', secure: publicOrigin.startsWith('https:'),
     });
-    return { grantId: id, name: item.name, bytes: item.bytes, expiresAt: share.expires_at };
+    return { grantId: id, name: item.name, bytes: item.bytes, expiresAt: share.expires_at, limited: share.download_limit !== null };
   }
 
   @Get('public/shares/grants/:grantId/download')
   @ApiOperation({ summary: 'Download a file using an active share grant' })
   async download(@Req() req: Request, @Param('grantId') grantId: string) {
-    const item = await grantedFile(req, grantId);
+    const item = await grantedFile(req, grantId, true);
     const { stream, length } = await readFileObject(item);
     return new StreamableFile(stream, {
       type: 'application/octet-stream', length, disposition: attachmentDisposition(item.name),

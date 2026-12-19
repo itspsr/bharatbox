@@ -95,3 +95,16 @@ BEGIN
       FOREIGN KEY (owner_id, target_item_id) REFERENCES drive_items(owner_id, id);
   END IF;
 END $$;
+
+-- Leave legacy timestamps unknown until the item is edited.
+ALTER TABLE drive_items ADD COLUMN IF NOT EXISTS modified_at timestamptz;
+ALTER TABLE drive_items ALTER COLUMN modified_at SET DEFAULT now();
+CREATE OR REPLACE FUNCTION bb_touch_item() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.modified_at := now();
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS bb_item_edit ON drive_items;
+CREATE TRIGGER bb_item_edit BEFORE UPDATE OF name, parent_id, object_key, trashed_at
+ON drive_items FOR EACH ROW EXECUTE FUNCTION bb_touch_item();

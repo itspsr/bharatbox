@@ -1,0 +1,66 @@
+:root{--canvas:#f8fbfa;--ink:#102c26;--muted:#45635c;--surface:#fff;--edge:#d9e6e1;--wash:#eaf7f0;--accent:#096349;--mint:#b3f5c4;--forest:#0b392f;--shadow:0 18px 50px #0b392f0b,0 2px 6px #0b392f08;--radius:16px;color-scheme:light}
+:root[data-mode=dark]{--canvas:#081713;--ink:#f2f9f6;--muted:#b4ccc4;--surface:#102720;--edge:#28463d;--wash:#18392f;--accent:#aff4ca;--shadow:0 16px 52px #0003;color-scheme:dark}
+html{scroll-padding-top:88px}
+html body,html body.landing{background:var(--canvas);color:var(--ink);font-family:HomeDisplay,Inter,system-ui,"Noto Sans Devanagari",sans-serif}
+html :focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+html body .top{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--canvas) 93%,transparent);backdrop-filter:blur(16px);color:var(--ink);border-bottom:1px solid var(--edge);overflow:visible}
+html body .top:before{display:none}
+html body .top nav{display:flex;width:min(94%,1280px);align-items:center;margin:auto;gap:16px;border:0;padding:12px 0;min-height:72px;flex-wrap:nowrap}
+html body .top .brand{display:flex;align-items:center;gap:9px;color:var(--ink);font-weight:800;font-size:20px;width:auto;margin-right:auto;letter-spacing:-.04em}
+.top img{width:34px;height:34px}
+html body .top #links{display:flex;align-items:center;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--edge);border-radius:28px}
+html body .top :is(button,a:not(.brand)){display:inline-flex;align-items:center;justify-content:center;min-height:40px;font:600 14px system-ui;border-radius:22px;color:var(--ink);padding:0 13px;border:none;background:transparent;text-decoration:none;cursor:pointer;white-space:nowrap}
+html body .top #links a:hover,.top button:hover{background:var(--wash);color:var(--accent)}
+html body .top #links .btn{background:var(--forest);color:white;padding-inline:20px}
+html body .top .menu{display:none}
+html body .top .theme{border:1px solid var(--edge);font-size:20px;background:var(--surface)}
+.top .star span{margin-left:6px}
+.jump{position:fixed;left:8px;top:-200px;z-index:60;padding:10px;background:var(--surface)}
+.jump:focus{top:12px}
+body main :is(h1,h2,h3,h4){color:var(--ink);letter-spacing:-.037em;line-height:1.14}
+body main :is(p,li){color:var(--muted)}
+body main :is(.tag,.sub>a:first-child){color:var(--accent)}
+body main :is(.panel,.card,article,.tile,details,.guide,.matrix,.budget,.sub table){background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:var(--radius);box-shadow:var(--shadow)}
+body main details{padding:16px 20px;margin:12px 0}
+body main summary{cursor:pointer;font-weight:650}
+body main .explore a,body main .picker label{background:var(--wash);color:var(--accent);border-color:var(--edge)}
+body main .picker input:checked+label{background:var(--forest);color:white}
+body main .sub{max-width:1080px;padding:clamp(40px,6vw,80px) 0}
+body main .sub h1{font-size:clamp(36px,5vw,64px);max-width:24ch}
+body main .sub h2{font-size:clamp(24px,3vw,36px);margin:40px 0 16px}
+body main .sub p{max-width:74ch;line-height:1.75}
+body main .sub :is(button,.btn){border-radius:12px}
+body main :is(.terminal,.terminal p,.terminal a,.terminal pre,.terminal small){color:#edfff5}
+body main .terminal{background:#092e26}
+body main :is(input,textarea,select){background:var(--surface);color:var(--ink);border-color:var(--edge)}
+body footer.directory{display:grid;grid-template-columns:repeat(4,1fr);align-items:start;gap:28px;margin:auto;padding:56px 0;border-top:1px solid var(--edge);color:var(--muted);background:transparent}
+.directory div{display:grid;gap:10px}
+.directory b{color:var(--ink)}
+.directory a{text-decoration:none;font-size:15px}
+.directory a:hover{text-decoration:underline}
+@media(max-width:1100px){
+ html body .top .menu{display:flex;order:3;background:var(--wash)}
+ html body .top #links{display:none;position:absolute;top:calc(100% + 4px);right:3%;width:min(320px,94vw);padding:14px;border-radius:18px;box-shadow:0 16px 52px #02171036;max-height:75dvh;overflow:auto}
+ html body .top .menu[aria-expanded=true]+#links{display:grid;grid-template-columns:1fr}
+ html body .top nav{gap:8px;min-height:64px}
+}
+@media(max-width:640px){
+ html body .top .brand{font-size:17px;gap:5px}
+ html body .top img{width:29px;height:29px}
+ body footer.directory{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:no-preference){
+ body :is(button,a,article){transition:background-color .18s,color .18s,box-shadow .18s,transform .2s}
+ body main article:hover{transform:translateY(-4px);box-shadow:0 12px 35px #07392a15}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+body:has(#pane){--blue:var(--accent);background:var(--canvas);color:var(--ink)}
+body:has(#pane) :is(header a,footer,p,a,b,small){color:var(--muted)}
+body:has(#pane) :is(aside,section,button,input,textarea,select,.row,main){background-color:var(--surface);border-color:var(--edge);color:var(--ink)}
+body:has(#pane) :is(.action,button[aria-pressed=true],input::file-selector-button){background-color:#0b392f;color:white}
+body:has(#pane) .row{background:transparent}
+body:has(#pane) .grid button{background-color:#0b392f}
+body:has(#pane) #pane input[type=file]{background:var(--wash)}
+html body main .grid article :is(p,a){color:var(--muted)}
+html body main .grid article{background:var(--surface);color:var(--ink)}
+@media(min-width:1101px){html body .top nav button.menu{display:none}}

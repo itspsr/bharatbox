@@ -113,6 +113,11 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
   return (
     <section className="panel rounded-2xl p-5 md:p-8" aria-labelledby="security-heading">
       <h2 id="security-heading" className="mb-5 text-2xl font-semibold">Security settings</h2>
+      <div className="account-card">
+        <strong>{account.email}</strong>
+        <p>{account.is_admin?'Administrator':'Personal account'} · {(Number(account.used_bytes)/1048576).toFixed(1)} of {(Number(account.quota_bytes)/1048576).toFixed(1)} MiB</p>
+        <progress aria-label="Account storage" max={Math.max(1,Number(account.quota_bytes))} value={Number(account.used_bytes)}/>
+      </div>
       <ConnectPhone />
       {error && <p role="alert" className="mb-4">{error}</p>}
       <section className="mb-8" aria-labelledby="totp-heading">

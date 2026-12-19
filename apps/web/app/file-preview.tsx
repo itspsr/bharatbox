@@ -60,12 +60,39 @@ export function Thumbnail({ src }: { src: string }) {
     <Image unoptimized src={src} alt="" width={480} height={360} loading="lazy" onError={()=>setFailed(true)} />;
 }
 
-export function PreviewDialog({ item, onClose }: { item: Item; onClose: () => void }) {
-  const endpoint = driveFilePath(item);
-  return (
-    <DriveDialog title={'Preview ' + item.name} onClose={onClose}>
-      <FilePreview endpoint={isPicture(item) ? 'photos/'+item.id+'/image' : endpoint + '/preview'} name={item.name} />
-      <a className="mt-4 inline-block underline" download href={'/api/' + endpoint}>Download</a>
-    </DriveDialog>
-  );
+function PDF({endpoint}:{endpoint:string}){
+  const [url,setUrl]=useState('');
+  useEffect(()=>{
+    const controller=new AbortController();
+    let resource='';
+    fetch('/api/'+endpoint,{signal:controller.signal,cache:'no-store'}).then(async response=>{
+      if(!response.ok)throw new Error();
+      const blob=await response.blob();
+      if(await blob.slice(0,5).text()!=='%PDF-')throw new Error();
+      if(!controller.signal.aborted){
+        resource=URL.createObjectURL(blob.slice(0,blob.size,'application/pdf'));
+        setUrl(resource);
+      }
+    }).catch(()=>{if(!controller.signal.aborted)setUrl('failed')});
+    return ()=>{controller.abort();if(resource)URL.revokeObjectURL(resource)};
+  },[endpoint]);
+  return url==='failed'?<p>PDF unavailable.</p>:url?<iframe className="w-full h-[55vh]" src={url} title="PDF preview"/>:<p>Loading PDF…</p>;
+}
+
+export function PreviewDialog({item,files,change,onClose}:{item:Item;files:Item[];change:(item:Item)=>void;onClose:()=>void}){
+  const endpoint=driveFilePath(item);
+  const index=files.findIndex(f=>f.id===item.id);
+  return <DriveDialog title={'Preview '+item.name} onClose={onClose}>
+    {/\.(mp4|mov|webm|mkv|m4v|avi|3gp)$/i.test(item.name)?
+      <video controls playsInline preload="metadata" className="w-full max-h-[55vh]" src={'/api/'+endpoint+'/video'}/>:
+      /\.(mp3|wav|m4a|ogg|flac|aac)$/i.test(item.name)?
+      <audio controls preload="metadata" className="w-full" src={'/api/'+endpoint+'/video'}/>:
+      /\.pdf$/i.test(item.name)&&Number(item.bytes)<=33554432?<PDF endpoint={endpoint}/>:
+      <FilePreview endpoint={isPicture(item)?'photos/'+item.id+'/image':endpoint+'/preview'} name={item.name}/>}
+    <div className="mt-4 flex items-center justify-between">
+      <button disabled={index<=0} onClick={()=>change(files[index-1])}>Previous</button>
+      <a className="underline" download href={'/api/'+endpoint}>Download</a>
+      <button disabled={index<0||index>=files.length-1} onClick={()=>change(files[index+1])}>Next</button>
+    </div>
+  </DriveDialog>;
 }

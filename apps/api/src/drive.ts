@@ -10,7 +10,7 @@ type Item = {
 };
 type Version = { id: string; object_key: string; bytes: string; created_at: Date };
 
-const fields = 'id, parent_id, name, kind, bytes, trashed_at';
+const fields = 'id, parent_id, name, kind, bytes, trashed_at, modified_at';
 const pageSize = 100;
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -157,7 +157,7 @@ export async function search(db: Database, owner: string, value: unknown, cursor
     `WITH RECURSIVE visible AS (
        SELECT ${fields} FROM drive_items WHERE owner_id = $1 AND parent_id IS NULL AND trashed_at IS NULL
        UNION ALL
-       SELECT child.id, child.parent_id, child.name, child.kind, child.bytes, child.trashed_at
+       SELECT child.id, child.parent_id, child.name, child.kind, child.bytes, child.trashed_at, child.modified_at
        FROM drive_items child JOIN visible parent ON child.parent_id = parent.id
        WHERE child.owner_id = $1 AND child.trashed_at IS NULL
      )

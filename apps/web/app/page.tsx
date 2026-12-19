@@ -1,8 +1,11 @@
 'use client';
+import {Mode,ItemMenu,Info} from './desk';
+import {useTransfers,TransferPanel} from './transfer-panel';
+import {DriveDialog} from './drive-dialog';
 import { Vault } from './vault';
 import { Photos } from './photos';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, useRef, type FormEvent } from 'react';
 
 import { ApiError, request, type Account } from './api';
 import { Sheets } from './sheets';
@@ -66,9 +69,20 @@ export default function Home() {
   const [revision, setRevision] = useState(0);
   const [selection, setSelection] = useState<{ item: Item; operation: Operation }>();
   const [loadedRevision, setLoadedRevision] = useState(-1);
+  const [shared,setShared]=useState(false);
+  const [slim,setSlim]=useState(false);
+  const [drawer,setDrawer]=useState(false);
+  const [menu,setMenu]=useState<{item:Item;x:number;y:number}>();
+  const [info,setInfo]=useState<Item>();
+  const [confirm,setConfirm]=useState(false);
+  const [checked,check]=useState<string[]>([]);
+  const [notice,notify]=useState('');
+  const hold=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+  const transfers=useTransfers(refresh);
   const parent = path.at(-1)?.id;
 
   function refresh() {
+    check([]);
     setRevision(current => current + 1);
   }
 
@@ -104,7 +118,7 @@ export default function Home() {
     let active = true;
     loadUploads().then(result => { if (active) setUploads(result); })
       .catch(error => { if (active) setError(error.message); });
-    const results = trash ? request<Item[]>('drive/trash') : query ? searchItems(query) : loadItems(parent);
+    const results = shared ? request<Item[]>('drive/shared') : trash ? request<Item[]>('drive/trash') : query ? searchItems(query) : loadItems(parent);
     results.then(result => {
       if (!active) return;
       setItems(Array.isArray(result) ? result : result.items);
@@ -116,7 +130,7 @@ export default function Home() {
       setLoadedRevision(revision);
     });
     return () => { active = false; };
-  }, [account, parent, query, trash, revision, view]);
+  }, [account, parent, query, trash, revision, view, shared]);
 
   async function action(work: () => Promise<void>) {
     setBusy(true);
@@ -182,6 +196,7 @@ export default function Home() {
     setItems([]);
     setCursor(null);
     setPath(next);
+    setShared(false);
     setTrash(false);
     setQuery('');
     refresh();
@@ -194,7 +209,9 @@ export default function Home() {
     setError('');
     setItems([]);
     setCursor(null);
+    setShared(false);
     setTrash(false);
+    activateView('drive');
     setQuery(value.trim());
     refresh();
   }
@@ -203,6 +220,7 @@ export default function Home() {
     setError('');
     setItems([]);
     setCursor(null);
+    setShared(false);
     setTrash(true);
     setQuery('');
     refresh();
@@ -217,11 +235,13 @@ export default function Home() {
   function activateView(destination: WorkspaceView) {
     setError('');
     setSecurity(false);
+    setDrawer(false);
     setView(destination);
     if (destination === 'notes') setNotesOpened(true);
   }
 
   function returnToSignIn() {
+    transfers.clear();setUploads([]);setMenu(undefined);setInfo(undefined);setConfirm(false);notify('');
     setAccount(undefined);
     setSecurity(false);
     setView('drive');
@@ -232,22 +252,88 @@ export default function Home() {
     navigate([]);
   }
 
+  useEffect(()=>{
+    if(!notice)return;
+    const timer=setTimeout(()=>notify(''),3000);
+    return ()=>clearTimeout(timer);
+  },[notice]);
+  useEffect(()=>{
+    function shortcuts(event:KeyboardEvent){
+      if(!account||busy||document.querySelector('dialog[open]')||event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable=true]'))return;
+      if(event.key==='Escape'){setDrawer(false);check([])}
+      if(view!=='drive'||security)return;
+      if(event.key==='/'){event.preventDefault();document.querySelector<HTMLInputElement>('.bb-search input')?.focus()}
+      if(trash)return;
+      if((event.ctrlKey||event.metaKey)&&event.key==='a'){event.preventDefault();check(items.map(i=>i.id))}
+      if(event.key==='Delete'&&checked.length)setConfirm(true);
+      const item=items.find(i=>i.id===checked[0]);
+      if(event.key==='F2'&&checked.length===1&&item)setSelection({item,operation:'rename'});
+    }
+    window.addEventListener('keydown',shortcuts);
+    return ()=>window.removeEventListener('keydown',shortcuts);
+  },[account,busy,security,view,trash,items,checked]);
+
+  function perform(item:Item,key:string){
+    setMenu(undefined);
+    if(key==='details'){setInfo(item);return}
+    if(key==='open'&&item.kind==='folder'){navigate(query?[item]:[...path,item]);return}
+    if(key==='copy'){
+      void action(async()=>{
+        if(Number(item.bytes)>64*1024*1024)throw new Error('Browser copies support files up to 64 MiB.');
+        const response=await fetch('/api/'+driveFilePath(item));
+        if(!response.ok)throw new Error('Could not read this file.');
+        transfers.enqueue([new File([await response.blob()],'Copy of '+item.name)],item.parent_id);
+      });
+      return;
+    }
+    setSelection({item,operation:key==='open'?'preview':key as Operation});
+  }
+  async function changeMany(ids:string[],destination?:string){
+    let done=0;
+    try{
+      for(const id of ids){
+        if(destination)await request('drive/items/'+id,'PATCH',{parent:destination});
+        else await request('drive/items/'+id+'/trash','POST');
+        done++;
+      }
+    }finally{
+      refresh();setConfirm(false);
+      notify(done+' of '+ids.length+(destination?' moved':' moved to trash'));
+    }
+  }
   const visibleItems = order === 'default' ? items : [...items].sort((a, b) => {
     if (a.kind !== b.kind) return a.kind === 'folder' ? -1 : 1;
     if (order === 'size' && a.kind === 'file') return Number(b.bytes) - Number(a.bytes);
     return a.name.localeCompare(b.name, hindi ? 'hi' : 'en', { numeric: true }) * (order === 'reverse' ? -1 : 1);
   });
+  const files=visibleItems.filter(item=>item.kind==='file');
   return (
-    <main className="bb-shell mx-auto max-w-6xl px-4 py-5 md:px-8">
+    <main data-slim={slim} data-drawer={drawer} className="bb-shell mx-auto max-w-6xl px-4 py-5 md:px-8">
       <header className="bb-head mb-6 flex flex-wrap items-center justify-between gap-2">
+        {account && <button className="rail-toggle" aria-label="Toggle sidebar" aria-controls="workspace-nav" onClick={()=>matchMedia('(max-width:900px)').matches?setDrawer(!drawer):setSlim(!slim)}>☰</button>}
         <h1 className="bb-brand text-2xl font-bold tracking-tight">BharatBox</h1>
+        {account && <>
+          <form className="bb-search" onSubmit={findItems}>
+            <input name="query" aria-label={translate('Search Drive', 'ड्राइव में खोजें')} placeholder={translate('Search Drive', 'ड्राइव में खोजें')} maxLength={200} required />
+            <button className="primary" disabled={busy}>{translate('Search', 'खोजें')}</button>
+          </form>
+          <button className="primary quick-upload" disabled={busy} onClick={()=>document.getElementById('quick-file')?.click()}>↑ {translate('Upload','अपलोड')}</button>
+          <input hidden id="quick-file" type="file" multiple onChange={event=>{
+            transfers.enqueue(Array.from(event.target.files??[]),view==='drive'&&!trash&&!query&&!shared?parent??null:null);
+            event.target.value='';
+          }}/>
+        </>}
+        <Mode/>
         <button className="underline" lang={hindi ? 'en' : 'hi'} onClick={() => {
           const lang = hindi ? 'en' : 'hi';
           localStorage.setItem('bharatbox-language', lang);
           document.documentElement.lang = lang;
           setHindi(!hindi);
         }}>{hindi ? 'English' : 'हिन्दी'}</button>
-        {account && <div className="flex flex-wrap justify-end">
+        {account && <div className="account-bar">
+          <details className="avatar"><summary aria-label="Profile">{account.email[0].toUpperCase()}</summary>
+          <div className="panel"><strong>{account.email}</strong><p>{account.is_admin?'Administrator':'Personal account'}</p>
+          <button onClick={e=>{e.currentTarget.closest('details')!.open=false;setSecurity(true)}}>Profile &amp; sessions</button></div></details>
           <button disabled={busy} onClick={() => { setSecurity(!security); setError(''); }}>
             {security ? translate('Back to workspace', 'वापस जाएँ') : translate('Security settings', 'सुरक्षा सेटिंग्स')}
           </button>
@@ -257,13 +343,18 @@ export default function Home() {
           })}>{translate('Sign out', 'साइन आउट')}</button>
         </div>}
       </header>
-      {account && <nav aria-label={translate('Workspace', 'कार्यस्थान')} className="bb-tabs mb-5 flex flex-wrap gap-2">
-        <button type="button" aria-current={!security && view === 'drive' ? 'page' : undefined} disabled={busy} onClick={() => activateView('drive')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v11H3Z" /></svg>{translate('Files', 'फ़ाइलें')}</button>
+      {account && <TransferPanel jobs={transfers.jobs} update={transfers.update}/>}
+      {notice&&<div className="bb-toast" role="status">{notice}</div>}
+      {drawer&&<button aria-label="Close sidebar" className="shade" onClick={()=>setDrawer(false)}/>}
+      {account && <nav id="workspace-nav" aria-label={translate('Workspace', 'कार्यस्थान')} className="bb-tabs mb-5 flex flex-wrap gap-2">
+        <button type="button" aria-current={!security && view === 'drive' && !trash && !shared ? 'page' : undefined} disabled={busy} onClick={() => {activateView('drive');if(trash||shared)navigate([])}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v11H3Z" /></svg>{translate('Files', 'फ़ाइलें')}</button>
         <button type="button" aria-current={!security && view === 'notes' ? 'page' : undefined} disabled={busy} onClick={() => activateView('notes')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v13l-5 5H5ZM9 8h6M9 12h5M14 21v-5h5" /></svg>{translate('Notes', 'नोट्स')}</button>
         <button type="button" aria-current={!security && view === 'reminders' ? 'page' : undefined} disabled={busy} onClick={() => activateView('reminders')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4ZM10 20h4" /></svg>{translate('Reminders', 'रिमाइंडर')}</button>
         <button type="button" aria-current={!security && view === 'sheets' ? 'page' : undefined} disabled={busy} onClick={() => activateView('sheets')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3ZM3 10h18M3 15h18M10 4v16" /></svg>{translate('Sheets', 'शीट्स')}</button>
         <button type="button" aria-current={!security && view === 'vault' ? 'page' : undefined} disabled={busy} onClick={() => activateView('vault')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg>{translate('Vault', 'तिजोरी')}</button>
         <button type="button" aria-current={!security && view === 'photos' ? 'page' : undefined} disabled={busy} onClick={() => activateView('photos')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3ZM3 17l6-6 5 5 3-3 4 4M16 8h1" /></svg>{translate('Photos', 'फ़ोटो')}</button>
+        <button aria-current={view==='drive'&&shared&&!security?'page':undefined} disabled={busy} onClick={()=>{activateView('drive');navigate([]);setShared(true)}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6m-3-3 2-2a5 5 0 0 1 7 7l-3 3M6 10l-3 3a5 5 0 0 0 7 7l2-2"/></svg>{translate('Shared','साझा')}</button>
+        <button aria-current={view==='drive'&&trash&&!security?'page':undefined} disabled={busy} onClick={()=>{activateView('drive');showTrash()}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>{translate('Trash','कूड़ेदान')}</button>
         <div className="bb-meter">
           <strong>{translate('Storage', 'स्टोरेज')}</strong>
           <progress max={Math.max(1, Number(account.quota_bytes))} value={Number(account.used_bytes)} aria-label={translate('Storage used', 'इस्तेमाल किया गया स्टोरेज')} />
@@ -278,39 +369,33 @@ export default function Home() {
       {account && security ? <SecuritySettings account={account} onAccountChange={updated => setAccount(current => current?.email === updated.email ? updated : current)} onSignOut={returnToSignIn} /> : account && view === 'reminders' ? <Reminders key={account.id} /> : account && view === 'drive' ? (
         <section className="bb-drive panel rounded-2xl p-5 md:p-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div><h2 className="text-2xl font-semibold">{translate('My files', 'मेरी फ़ाइलें')}</h2><p className="break-all text-sm opacity-75">{account.email}</p></div>
-            <button disabled={busy} onClick={showTrash}>{translate('Trash', 'कूड़ेदान')}</button>
+            <div><h2 className="text-2xl font-semibold">{shared?translate('Shared files','साझा फ़ाइलें'):translate('My files', 'मेरी फ़ाइलें')}</h2><p className="break-all text-sm opacity-75">{account.email}</p></div>
+
           </div>
-          <form className="mb-3 flex flex-wrap gap-3" onSubmit={findItems}>
-            <input name="query" aria-label={translate('Search Drive', 'ड्राइव में खोजें')} placeholder={translate('Search Drive', 'ड्राइव में खोजें')} maxLength={200} required />
-            <button className="primary" disabled={busy}>{translate('Search', 'खोजें')}</button>
-          </form>
           <nav aria-label="Current folder" className="mb-4 flex flex-wrap">
             <button disabled={busy} onClick={() => navigate([])}>{translate('Drive', 'ड्राइव')}</button>
-            {!trash && !query && path.map((folder, index) => <button disabled={busy} key={folder.id} onClick={() => navigate(path.slice(0, index + 1))}>/ {folder.name}</button>)}
+            {!trash && !query && !shared && path.map((folder, index) => <button disabled={busy} key={folder.id} onClick={() => navigate(path.slice(0, index + 1))}>/ {folder.name}</button>)}
           </nav>
           {trash && <h2 className="mb-4 text-xl font-semibold">{translate('Trash', 'कूड़ेदान')}</h2>}
           {query && <h2 className="mb-4 break-all text-xl font-semibold">Results for “{query}”</h2>}
-          {!trash && !query && <>
+          {!trash && !query && !shared && <>
           <form className="mb-6 flex flex-wrap gap-3" onSubmit={createFolder}>
             <input name="name" aria-label={translate('Folder name', 'फ़ोल्डर का नाम')} placeholder={translate('Folder name', 'फ़ोल्डर का नाम')} required maxLength={255} />
             <button disabled={busy} className="primary">{translate('Create folder', 'फ़ोल्डर बनाएँ')}</button>
           </form>
           <div className="bb-drop mb-5 rounded-lg border border-dashed p-4" onDragOver={event => event.preventDefault()} onDrop={event => {
             event.preventDefault();
-            const file = event.dataTransfer.files[0];
-            if (file && !busy) uploadFile(file);
+            if(!busy)transfers.enqueue(Array.from(event.dataTransfer.files),parent??null);
           }}>
             <label className="grid gap-2">{translate('Upload a file or drop it here', 'फ़ाइल अपलोड करें या यहाँ छोड़ें')}
-              <input aria-label={translate('Upload a file', 'फ़ाइल अपलोड करें')} type="file" disabled={busy} onChange={event => {
-                const file = event.target.files?.[0];
+              <input aria-label={translate('Upload a file', 'फ़ाइल अपलोड करें')} type="file" multiple disabled={busy} onChange={event => {
+                transfers.enqueue(Array.from(event.target.files??[]),parent??null);
                 event.target.value = '';
-                if (file) uploadFile(file);
               }} />
             </label>
             {progress !== undefined && <progress aria-label="Upload progress" value={progress} max={100} className="mt-3 w-full" />}
           </div>
-          {uploads.filter(upload => upload.parent_id === (parent ?? null)).map(upload => (
+          {uploads.filter(upload => !transfers.jobs.some(job=>job.session?.id===upload.id) && upload.parent_id === (parent ?? null)).map(upload => (
             <div key={upload.id} className="panel mb-3 rounded-lg p-3">
               <label className="grid gap-2">Resume {upload.name}
                 <input type="file" disabled={busy} onChange={event => {
@@ -326,9 +411,11 @@ export default function Home() {
             </div>
           ))}
           </>}
-          {loadedRevision !== revision ? <p role="status">Loading items…</p> : items.length ? (
+          {loadedRevision !== revision ? <p role="status" className="skeleton">Loading items…</p> : items.length ? (
             <>
             <div className="bb-tools">
+              {!trash&&<input aria-label="Select all loaded items" type="checkbox" checked={checked.length===items.length} onChange={e=>check(e.target.checked?items.map(i=>i.id):[])}/>}
+              {!!checked.length&&!trash&&<button disabled={busy} onClick={()=>setConfirm(true)}>Trash selected ({checked.length})</button>}
               <strong>{items.length}{cursor ? '+' : ''} {translate('items', 'आइटम')}</strong>
               <select aria-label={translate('Sort loaded items', 'आइटम क्रम')} value={order} onChange={e => setOrder(e.target.value)}>
                 <option value="default">{translate('Default order','मूल क्रम')}</option>
@@ -341,7 +428,24 @@ export default function Home() {
             </div>
             <ul className={compact ? 'bb-list' : 'bb-grid'}>
               {visibleItems.map(item => (
-                <li aria-label={item.name} data-kind={item.kind} className="bb-item panel grid content-start gap-1 rounded-lg p-2" key={item.id}>
+                <li draggable={!trash&&!busy} onDragStart={e=>e.dataTransfer.setData('application/x-bharatbox',item.id)}
+                  onDragOver={e=>{if(item.kind==='folder'&&!trash)e.preventDefault()}}
+                  onDrop={e=>{
+                    e.preventDefault();
+                    if(trash||busy||item.kind!=='folder')return;
+                    if(e.dataTransfer.files.length){transfers.enqueue(Array.from(e.dataTransfer.files),item.id);return}
+                    const id=e.dataTransfer.getData('application/x-bharatbox');
+                    if(!items.some(i=>i.id===id))return;
+                    const ids=checked.includes(id)?checked:[id];
+                    if(!ids.includes(item.id))void action(()=>changeMany(ids,item.id));
+                  }}
+                  onContextMenu={e=>{if(!trash&&!busy){e.preventDefault();setMenu({item,x:e.clientX,y:e.clientY})}}}
+                  onPointerDown={e=>{if(e.pointerType==='touch'&&!trash&&!busy){
+                    const {clientX:x,clientY:y}=e;
+                    hold.current=setTimeout(()=>setMenu({item,x,y}),550);
+                  }}}
+                  onPointerUp={()=>clearTimeout(hold.current)} onPointerCancel={()=>clearTimeout(hold.current)} onPointerMove={()=>clearTimeout(hold.current)}
+                  aria-label={item.name} data-kind={item.kind} className="bb-item panel grid content-start gap-1 rounded-lg p-2" key={item.id}>
                   {trash ? (
                     <div className="flex flex-wrap items-center justify-between gap-2 p-1">
                       <span className="break-all">{item.name}</span>
@@ -349,6 +453,7 @@ export default function Home() {
                     </div>
                   ) : (
                     <>
+                      <input className="bb-check" aria-label={'Select '+item.name} type="checkbox" checked={checked.includes(item.id)} onChange={e=>check(e.target.checked?[...checked,item.id]:checked.filter(id=>id!==item.id))}/>
                       {isPicture(item) && <button className="bb-thumb" aria-label={'Open photo '+item.name}
                         disabled={busy} onClick={()=>setSelection({item,operation:'preview'})}>
                         <Thumbnail src={'/api/photos/'+item.id+'/image'} />
@@ -359,9 +464,12 @@ export default function Home() {
                         <a className="block break-all p-3 underline" href={'/api/' + driveFilePath(item)} download>{item.name}</a>
                       )}
                       {item.kind === 'file' && <small className="bb-size">{Number(item.bytes)<1024 ? item.bytes+' B' : (Number(item.bytes)/1024).toFixed(1)+' KiB'}</small>}
+                      {compact&&<small className="modified">{item.modified_at?new Date(item.modified_at).toLocaleDateString():'—'}</small>}
                       <details className="p-1">
                         <summary aria-label={'Actions for ' + item.name} className="cursor-pointer px-2">Actions</summary>
                         <div className="flex flex-wrap gap-1 pt-1">
+                          <button onClick={()=>setInfo(item)}>Details</button>
+                          {item.kind==='file'&&<button onClick={()=>perform(item,'copy')}>Make a copy</button>}
                           {itemActions.filter(action => !action.filesOnly || item.kind === 'file').map(action => (
                             <button key={action.id} disabled={busy} onClick={event => {
                               const menu = event.currentTarget.closest('details');
@@ -377,17 +485,21 @@ export default function Home() {
               ))}
             </ul>
             </>
-          ) : <p>{trash ? 'Trash is empty.' : query ? 'No matching items.' : 'This folder is empty.'}</p>}
+          ) : <p className="bb-empty">{shared?'No active file links.':trash ? 'Trash is empty.' : query ? 'No matching items.' : 'This folder is empty.'}</p>}
           {query && cursor && <button className="mt-3 underline" disabled={busy} onClick={() => void action(async () => {
             const next = await searchItems(query, cursor);
             setItems(current => [...current, ...next.items]);
             setCursor(next.nextCursor);
           })}>Load more results</button>}
+          {menu&&<ItemMenu {...menu} close={()=>setMenu(undefined)} choose={key=>perform(menu.item,key)}/>}
+          {info&&<Info item={info} close={()=>setInfo(undefined)} versions={()=>{setSelection({item:info,operation:'versions'});setInfo(undefined)}}/>}
+          {confirm&&<DriveDialog title={'Move '+checked.length+' items to Trash?'} busy={busy} onClose={()=>setConfirm(false)}>
+            <button className="primary" disabled={busy||!checked.length} onClick={()=>void action(()=>changeMany(checked))}>Confirm move to trash</button></DriveDialog>}
           {selection && (
             selection.operation === 'preview'
-              ? <PreviewDialog item={selection.item} onClose={() => setSelection(undefined)} />
+              ? <PreviewDialog key={selection.item.id} files={files} change={item=>setSelection({item,operation:'preview'})} item={selection.item} onClose={() => setSelection(undefined)} />
               : selection.operation === 'share'
-                ? <ShareDialog item={selection.item} onClose={() => setSelection(undefined)} />
+                ? <ShareDialog item={selection.item} onClose={() => {setSelection(undefined);if(shared)refresh()}} />
                 : selection.operation === 'versions'
                   ? <VersionsDialog item={selection.item} onClose={() => setSelection(undefined)} onChange={refresh}
                       onUpload={(file, item) => uploadFile(file, undefined, item)} uploading={busy} progress={progress} revision={revision} uploadError={error} />

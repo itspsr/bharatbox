@@ -17,3 +17,6 @@ CREATE TABLE IF NOT EXISTS share_grants (
   expires_at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS grants_by_share ON share_grants (share_id, expires_at);
+
+ALTER TABLE drive_shares ADD COLUMN IF NOT EXISTS download_limit integer CHECK (download_limit BETWEEN 1 AND 10000);
+ALTER TABLE drive_shares ADD COLUMN IF NOT EXISTS downloads integer NOT NULL DEFAULT 0;

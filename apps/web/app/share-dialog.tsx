@@ -5,7 +5,7 @@ import { request } from './api';
 import { DriveDialog } from './drive-dialog';
 import { driveItemPath, type Item } from './drive-model';
 
-type Share = { id: string; expiresAt: string | null; createdAt: string; passwordProtected: boolean };
+type Share = { downloadLimit?: number; downloads: number; id: string; expiresAt: string | null; createdAt: string; passwordProtected: boolean };
 
 export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void }) {
   const endpoint = driveItemPath(item) + '/shares';
@@ -43,6 +43,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
     const expiration = values.get('expiresAt');
     void action(async () => {
       const result = await request<Share & { token: string }>(endpoint, 'POST', {
+        ...(values.get('limit') ? { downloadLimit: Number(values.get('limit')) } : {}),
         ...(password ? { password } : {}),
         ...(typeof expiration === 'string' && expiration ? { expiresAt: new Date(expiration).toISOString() } : {}),
       });
@@ -61,6 +62,10 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
         </label>
         <label className="grid gap-1">Optional expiration
           <input type="datetime-local" name="expiresAt" />
+        </label>
+        <label className="grid gap-1">Download limit (optional)
+          <input type="number" min="1" max="10000" name="limit" placeholder="Unlimited" />
+          <small>Counts started downloads, including interrupted transfers. Limited links disable previews.</small>
         </label>
         <label><input type="checkbox" name="credit" /> Show Powered by BharatBox on this link</label>
         <button className="primary justify-self-start" disabled={busy || !shares}>Create share link</button>
@@ -84,6 +89,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
             <li className="panel flex flex-wrap items-center justify-between gap-2 rounded-lg p-3" key={share.id}>
               <div className="text-sm">
                 <p>{share.passwordProtected ? 'Password protected' : 'Anyone with the link'}</p>
+                {share.downloadLimit && <p>{share.downloads} / {share.downloadLimit} downloads</p>}
                 <p>{share.expiresAt ? 'Expires ' + new Date(share.expiresAt).toLocaleString() : 'No expiration'}</p>
               </div>
               <button disabled={busy} onClick={() => void action(async () => {
