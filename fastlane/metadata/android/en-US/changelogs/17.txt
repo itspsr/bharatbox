@@ -1,0 +1,1 @@
+Android beta with private QR photo uploads and transfer retry. Requires the matching desktop preview.
