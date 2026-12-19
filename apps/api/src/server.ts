@@ -278,7 +278,7 @@ class BharatBoxController {
   @HttpCode(200)
   async complete(@Req() req: Request, @Param('uploadId') uploadId: string) {
     const { id } = await account(req);
-    return storage.finishUpload(db, id, requiredId(uploadId));
+    return storage.finishUpload(db, id, requiredId(uploadId), req.get('X-BharatBox-Backup') === '1');
   }
 
   @Delete('drive/uploads/:uploadId')

@@ -8,8 +8,9 @@ import { setTimeout } from 'node:timers/promises';
 
 const base = process.env.TEST_ORIGIN ?? 'http://localhost:8080';
 
-async function request(path, { method = 'GET', body, cookie, status = 200 } = {}) {
+async function request(path, { method = 'GET', body, cookie, backup, status = 200 } = {}) {
   const headers = { Origin: base };
+  if (backup) headers['X-BharatBox-Backup'] = '1';
   if (cookie) headers.Cookie = cookie;
   if (body) headers['Content-Type'] = Buffer.isBuffer(body) ? 'application/octet-stream' : 'application/json';
   const response = await fetch(base + '/api/' + path, {
@@ -38,13 +39,13 @@ async function folder(cookie, name, parent) {
   return (await request('drive/folders', { method: 'POST', body: { name, parent }, cookie, status: 201 })).json();
 }
 
-async function upload(cookie, { name, content, parent, fileId }) {
+async function upload(cookie, { name, content, parent, fileId, backup }) {
   const start = await request('drive/uploads', {
     method: 'POST', body: { name, bytes: content.length, parent, fileId }, cookie, status: 201,
   });
   const { id } = await start.json();
   await request(`drive/uploads/${id}/parts/1`, { method: 'PUT', body: content, cookie, status: 204 });
-  const complete = await request(`drive/uploads/${id}/complete`, { method: 'POST', cookie });
+  const complete = await request(`drive/uploads/${id}/complete`, { method: 'POST', cookie, backup });
   return complete.json();
 }
 
@@ -354,4 +355,15 @@ test('Video playback supports seeking and suffix ranges', async () => {
   }
   const invalid = await fetch(url,{headers:{Cookie:cookie,Origin:base,Range:'bytes=11-'}});
   assert.equal(invalid.status,416);
+});
+
+test('background duplicates stay in the account and ordinary copies remain possible', async () => {
+  const owner = await signUp();
+  const content = Buffer.from('backup test');
+  const first = await upload(owner, { name: 'first.jpg', content, backup: true });
+  const second = await upload(owner, { name: 'second.jpg', content, backup: true });
+  assert.equal(second.id, first.id);
+  assert.equal(second.duplicate, true);
+  assert.notEqual((await upload(owner, { name: 'manual.jpg', content })).id, first.id);
+  assert.notEqual((await upload(await signUp(), { name: 'other.jpg', content, backup: true })).id, first.id);
 });

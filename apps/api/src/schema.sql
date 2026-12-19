@@ -108,3 +108,6 @@ $$;
 DROP TRIGGER IF EXISTS bb_item_edit ON drive_items;
 CREATE TRIGGER bb_item_edit BEFORE UPDATE OF name, parent_id, object_key, trashed_at
 ON drive_items FOR EACH ROW EXECUTE FUNCTION bb_touch_item();
+
+ALTER TABLE drive_file_versions ADD COLUMN IF NOT EXISTS part_fingerprint text;
+CREATE INDEX IF NOT EXISTS backup_fingerprint ON drive_file_versions(owner_id,part_fingerprint) WHERE part_fingerprint IS NOT NULL;

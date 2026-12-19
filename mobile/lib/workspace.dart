@@ -135,7 +135,7 @@ class _WorkspaceState extends State<Workspace> {
       title:const Text('Media backup'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         Text(status??'Off'),
-        const Text('One local folder at a time. A new selection replaces the old job. Media goes to Drive root on unmetered networks, even while locked. The active session is encrypted on this phone until stopped, expired or signed out.'),
+        const Text('One local folder at a time. A new selection replaces the old job. Auto backup ke liye charging aur unmetered Wi-Fi chahiye. Media goes to Drive, even while locked. The active session is encrypted on this phone until stopped, expired or signed out.'),
         ListTile(title:const Text('Automatic folder backup'),subtitle:const Text('Camera or WhatsApp Images / Video. Direct files only, including existing media.'),
           onTap:()=>Navigator.pop(ctx,'watch')),
         ListTile(title:const Text('Import Google Takeout'),subtitle:const Text('Choose an extracted Google Photos folder. Includes subfolders. Skips JSON and album metadata.'),

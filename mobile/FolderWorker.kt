@@ -184,9 +184,9 @@ class FolderPicker(private val activity: MainActivity) {
             activity.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             val id = UUID.randomUUID().toString()
             activity.prefs().edit().putString("folder", uri.toString()).putString("config", encrypted)
-                .putString("id",id).putString("status","Queued · waiting for unmetered network").commit()
+                .putString("id",id).putString("status","Queued · Wi-Fi aur charging ka intezaar").commit()
             val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED)
-                .setRequiresBatteryNotLow(true).build()
+                .setRequiresCharging(mode != "import").setRequiresBatteryNotLow(true).build()
             val request = PeriodicWorkRequestBuilder<FolderWorker>(30,TimeUnit.MINUTES)
                 .setConstraints(constraints).setInputData(workDataOf("id" to id)).build()
             WorkManager.getInstance(activity).enqueueUniquePeriodicWork(job,ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,request)
@@ -210,6 +210,7 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
             connection.connectTimeout = 15000
             connection.readTimeout = 45000
             connection.requestMethod = method
+            if (path.endsWith("/complete")) connection.setRequestProperty("X-BharatBox-Backup","1")
             connection.setRequestProperty("Origin",origin)
             connection.setRequestProperty("Cookie",config.getString("cookie"))
             if (data != null) {
@@ -252,6 +253,13 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
         try {
             config = open(prefs.getString("config",null)!!)
             val once = config.getString("mode") == "import"
+            if (!once) {
+                val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+                if (cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) != true) {
+                    status("Wi-Fi ka intezaar")
+                    return Result.retry()
+                }
+            }
             val root = Uri.parse(prefs.getString("folder",null))
             val dirs = ArrayDeque<String>()
             dirs.add(Docs.getTreeDocumentId(root))

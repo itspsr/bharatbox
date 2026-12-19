@@ -189,14 +189,27 @@ export async function putPart(db: Pool, owner: string, id: string, part: number,
   });
 }
 
-export function finishUpload(db: Pool, owner: string, id: string) {
+export function finishUpload(db: Pool, owner: string, id: string, backup = false) {
   return accountTransaction(db, owner, async tx => {
     const upload = await lockedUpload(tx, owner, id);
     if (upload.completed_item) return { id: upload.completed_item };
     ensureUploadActive(upload);
-    const { rows } = await tx.query('SELECT number, etag FROM upload_parts WHERE upload_id = $1 ORDER BY number', [id]);
+    const { rows } = await tx.query('SELECT number, etag, sha256 FROM upload_parts WHERE upload_id = $1 ORDER BY number', [id]);
     const bytes = Number(upload.bytes);
     if (rows.length !== Math.ceil(bytes / partBytes)) throw new ConflictException('Upload has missing parts');
+    // Fixed-size parts use server-computed SHA-256 digests.
+    const fingerprint = createHash('sha256').update(rows.map(p => p.sha256).join('')).digest('hex');
+    if (backup && !upload.target_item_id && !upload.parent_id) {
+      const match = await tx.query(
+        `SELECT d.id FROM drive_items d JOIN drive_file_versions v
+         ON v.owner_id=d.owner_id AND v.object_key=d.object_key AND v.item_id=d.id
+         WHERE d.owner_id=$1 AND d.parent_id IS NULL AND d.trashed_at IS NULL
+           AND d.bytes=$2 AND v.part_fingerprint=$3 LIMIT 1`, [owner, bytes, fingerprint]);
+      if (match.rowCount) {
+        await discardUpload(tx, upload);
+        return { id: match.rows[0].id, duplicate: true };
+      }
+    }
     let itemId = upload.target_item_id;
     if (itemId) {
       if ((await liveItem(tx, owner, itemId))?.kind !== 'file') throw new NotFoundException('File unavailable');
@@ -227,8 +240,8 @@ export function finishUpload(db: Pool, owner: string, id: string) {
     const verified = head ?? await s3.send(new HeadObjectCommand(key));
     if (verified.ContentLength !== bytes) throw new ConflictException('Stored file size does not match');
     await tx.query(
-      'INSERT INTO drive_file_versions (owner_id, item_id, object_key, bytes) VALUES ($1,$2,$3,$4)',
-      [owner, itemId, id, bytes],
+      'INSERT INTO drive_file_versions (owner_id, item_id, object_key, bytes, part_fingerprint) VALUES ($1,$2,$3,$4,$5)',
+      [owner, itemId, id, bytes, fingerprint],
     );
     if (upload.target_item_id) {
       await tx.query('UPDATE drive_items SET object_key = $3, bytes = $4 WHERE owner_id = $1 AND id = $2', [owner, itemId, id, bytes]);
