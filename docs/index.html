@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" as="image" href="tour/workspace.webp" imagesrcset="tour/workspace-small.webp 640w, tour/workspace.webp 1390w" imagesizes="(max-width:700px) 80vw, 1000px" fetchpriority="high">
-<title>BharatBox | Self-Hosted Cloud Storage for Files &amp; Photos</title>
-<meta name="description" content="Self-host files, photos, notes, reminders and spreadsheets with BharatBox. Try six open-source tools without signing in, or connect AI agents through MCP.">
+<title>BharatBox | Family Photo Backup &amp; Private Locker</title>
+<meta name="description" content="Keep family photos on your hardware and encrypt personal copies in Vault. Zero software subscription. Try the free BharatBox demo.">
 <meta name="keywords" content="BharatBox, self-hosted personal cloud, Google Drive alternative, photo backup, offline notes, file sharing, spreadsheets, Docker Compose, encrypted vault">
 <link rel="canonical" href="https://itspsr.github.io/bharatbox/">
 <link rel="icon" href="icon.svg"><meta name="theme-color" content="#0b392f">
@@ -11,16 +11,16 @@
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="twitter:image:alt" content="BharatBox personal cloud with a mint green open box">
 <meta property="og:type" content="website"><meta property="og:url" content="https://itspsr.github.io/bharatbox/">
-<meta property="og:title" content="BharatBox | Self-Hosted Cloud Storage for Files &amp; Photos">
-<meta property="og:description" content="Self-host files, photos, notes, reminders and spreadsheets with BharatBox. Try six open-source tools without signing in, or connect AI agents through MCP.">
+<meta property="og:title" content="BharatBox | Family Photo Backup &amp; Private Locker">
+<meta property="og:description" content="Keep family photos on your hardware and encrypt personal copies in Vault. Zero software subscription. Try the free BharatBox demo.">
 <meta property="og:image" content="https://itspsr.github.io/bharatbox/social.png">
 <meta property="og:image:alt" content="BharatBox personal cloud with a mint green open box">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"BharatBox","url":"https://itspsr.github.io/bharatbox/","codeRepository":"https://github.com/itspsr/bharatbox","license":"https://www.gnu.org/licenses/agpl-3.0.html","programmingLanguage":["TypeScript","Dart","Python"],"description":"Self-host files, photos, notes, reminders and spreadsheets with BharatBox. Try six open-source tools without signing in, or connect AI agents through MCP."}
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"BharatBox","url":"https://itspsr.github.io/bharatbox/","codeRepository":"https://github.com/itspsr/bharatbox","license":"https://www.gnu.org/licenses/agpl-3.0.html","programmingLanguage":["TypeScript","Dart","Python"],"description":"Keep family photos on your hardware and encrypt personal copies in Vault. Zero software subscription. Try the free BharatBox demo."}
 </script>
-<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="landing.css"><link rel="stylesheet" href="explore.css"><meta name="twitter:title" content="BharatBox | Self-Hosted Cloud Storage for Files &amp; Photos">
-<meta name="twitter:description" content="Self-host files, photos, notes, reminders and spreadsheets with BharatBox. Try six open-source tools without signing in, or connect AI agents through MCP.">
+<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="landing.css"><link rel="stylesheet" href="explore.css"><meta name="twitter:title" content="BharatBox | Family Photo Backup &amp; Private Locker">
+<meta name="twitter:description" content="Keep family photos on your hardware and encrypt personal copies in Vault. Zero software subscription. Try the free BharatBox demo.">
 <meta name="twitter:image" content="https://itspsr.github.io/bharatbox/social.png">
 <style>
 /* Product launch */
@@ -177,12 +177,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <a class="star" href="https://github.com/itspsr/bharatbox">☆ GitHub <span></span></a><a href="hindi.html" lang="hi">EN / हिन्दी</a><a class="btn" href="download.html">Download ↓</a></div>
 <button type="button" class="theme" aria-label="Dark mode">☾</button></nav></header><div class="stage"><section class="home hero" aria-labelledby="home-title">
   <div class="pitch">
-    <a class="signal" href="#agents">Open source · MCP preview</a>
-    <h1 id="home-title" aria-label="Your own cloud for your files.">Your own cloud for <em id="typed">your files.</em></h1>
-    <p>Keep photos, files and notes on your hardware. Let AI agents search your Drive with the MCP preview.</p>
-    <div class="calls"><a href="try.html">Try live demo <span>→</span></a><a href="#setup">Install with Docker</a></div>
+    <a class="signal" href="#family">Open source · Full workspace + Portable beta</a>
+    <h1 id="home-title" >Ghar ka apna Google Photos <em>+ Family Locker</em></h1>
+    <p>₹0/month software. Apne Wi-Fi par photos rakho. Private documents ke liye encrypted Vault use karo.</p>
+    <div class="calls"><a href="try.html">Try live demo <span>→</span></a><a href="#setup">Set up at home</a></div>
     <div class="devices"><a href="#hardware">Choose a device</a><a href="android.html">Android beta</a></div>
-    <div class="pledge"><span>AGPL-3.0</span><span>Docker Compose</span><span>EN &amp; हिन्दी</span></div>
+    <div class="pledge"><span>AGPL-3.0</span><span>Own hardware</span><span>EN &amp; हिन्दी</span></div>
   </div>
   <div class="scene">
     <div class="depth">
@@ -260,31 +260,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     });
   }
   const cta = hero.querySelector('.calls a');
-  const typed = document.getElementById('typed');
-  const words = ['your files.', 'your photos.', 'your notes.', 'your family.'];
-  let timer;
-  function headline(){
-    clearTimeout(timer);
-    typed.textContent = words[0];
-    if (still.matches) return;
-    let n = 0;
-    function step(){
-      if (still.matches) return;
-      const target = words[n];
-      const current = typed.textContent;
-      if (current === target) {
-        n++;
-        if (n === words.length) n = 0;
-        if (!n) {typed.textContent = words[0]; return;}
-      }
-      const remove = !words[n].startsWith(current);
-      typed.textContent = remove ? current.slice(0,-1) : words[n].slice(0,current.length+1);
-      timer = setTimeout(step, typed.textContent === words[n] ? 1600 : remove ? 38 : 80);
-    }
-    timer = setTimeout(step,1800);
-  }
-  headline();
-  still.addEventListener('change',headline);
   if ('IntersectionObserver' in window) {
     const reveal = new IntersectionObserver(entries => {
       for(const {target,isIntersecting} of entries) if(isIntersecting){
@@ -320,6 +295,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <p>From your clone with Node.js 22+ and a dedicated account, run <code style="overflow-wrap:anywhere">npm --prefix mcp run setup</code>. A hosted model can receive tool results.</p>
 <a href="https://github.com/itspsr/bharatbox/tree/main/mcp">Connect with Node.js or Docker →</a>
 </div><div class="prompt"><small>Read-only MCP · Illustration</small><p>Search my Drive for Goa</p><code>Goa itinerary.txt<br>Goa budget.csv</code></div></section>
+<section id="family"><span class="tag">Family setup · Beta</span><h2>15 GB storage full?</h2>
+<p>Goa ki photos apne laptop par rakho. Insurance aur PAN ki copies ke liye full workspace ka encrypted Vault use karo. Original delete karne se pehle second backup khol kar dekho.</p>
+<div class="family-grid">
+<article><b>01 · Computer</b><h3>Server chalu karo</h3><p>Portable app ko writable folder mein rakho. Start BharatBox kholo. Photos uske saath bharatbox_data mein rahengi.</p></article>
+<article><b>02 · Phone</b><h3>QR scan karo</h3><p>Same trusted Wi-Fi par phone camera se scan karo. QR 10 minute tak uploads leta hai. Router nahi hai? Personal hotspot try karo.</p></article>
+<article><b>03 · Photo Drop</b><h3>Backup shuru karo</h3><p>Photos chuno aur tab khula rakho. Computer par check karo. Transfer encrypted nahi hai. Private documents yahan mat bhejo.</p></article>
+</div><a href="download.html#builds">Get the family preview →</a>
+<div class="family-grid">
+<article><b>Portable · Beta</b><h3>Pendrive Plug &amp; Play</h3><p>Run from a writable USB drive. Start manually, stop before ejecting. Automatic launch is planned.</p></article>
+<article><b>Web beta</b><h3>Study Hub</h3><p>Read Drive PDFs with your notes and reminders. Bookmark a page on your device. Shared batch folders are planned.</p></article>
+<article><b>Coming soon</b><h3>Raspberry Pi image</h3><p>No flashable image yet. Start with a spare computer and test your backup first.</p><a href="server.html">Setup options</a></article>
+</div></section>
 <section id="hardware" class="paths">
 <span class="tag">Setup guide</span><h2>What do you have at home?</h2><p><a href="server.html#always-on">24/7 hosting guide</a> · <a href="#comparison">Compare cloud tools</a></p>
 <fieldset class="picker"><legend>Choose your hardware or operating system</legend>
@@ -377,7 +364,12 @@ docker compose up -d --build --wait</pre><button data-copy="commands">Copy comma
 <a href="personal-cloud-no-subscription.html"><small>08</small>Personal cloud without a monthly subscription</a>
 <a href="home-nas-india.html"><small>09</small>How to build a NAS at home in India</a>
 <a href="hindi.html"><small>10</small>घर पर अपना क्लाउड स्टोरेज कैसे बनाएं</a>
-</div></section><section id="questions"><h2>Before you start</h2><details><summary>Where are my files stored?</summary><p>On the server you configure. Keep an independent backup and practise restoring it.</p></details><details><summary>Can I use a spare phone?</summary><p>Pocket Server runs a temporary inbox on trusted Wi-Fi. The six-tool workspace needs a computer with Docker Compose. <a href="phone.html">Phone guide</a></p></details><details><summary>Does the demo need an account?</summary><p>No. Changes stay in the tab and disappear on reset.</p></details><a href="faq.html">All questions →</a></section><footer class="directory"><div><b>Download</b><a href="server.html">Server</a><a href="android.html">Android</a><a href="ios.html">iOS</a></div><div><b>Resources</b><a href="photos.html">Photos</a><a href="sitemap.xml">Sitemap</a><a href="community.html#projects">Contributor guide</a><a href="hindi.html">हिन्दी</a><a href="docs.html">Documentation</a><a href="api.html">API</a><a href="data.html">Data</a><a href="faq.html">FAQ</a></div><div><b>Project</b><a href="about.html">About</a><a href="roadmap.html">Roadmap</a><a href="./#support">Donate</a><a href="https://github.com/itspsr/bharatbox">GitHub</a></div><div><b>BharatBox</b><a href="privacy.html">Privacy</a><a href="https://github.com/itspsr/bharatbox/security">Security</a><a href="https://github.com/itspsr/bharatbox/blob/main/LICENSE">License</a><a href="https://github.com/itspsr/bharatbox/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/itspsr/bharatbox#contributors">Contributors</a><a href="sitemap.xml">XML sitemap</a></div></footer>
+</div></section><section id="family-compare"><span class="tag">Choose by use case</span><h2>Family files kahan rakhein?</h2>
+<div class="family-grid"><article><h3>BharatBox</h3><p>Apni hardware capacity, local photo library aur full server par 32 MiB per-file encrypted Vault. Backup ki zimmedari aapki.</p></article><article><h3>Google Drive &amp; Photos</h3><p>Hosted files and photo sync for a Google account. Choose this if you prefer a managed library.</p></article><article><h3>iCloud</h3><p>Apple account ke saath managed device sync.</p></article><article><h3>DigiLocker</h3><p>Use it for issuer-provided documents. BharatBox holds personal copies and cannot issue or verify official records.</p></article></div>
+<h2>Pro · Coming soon</h2><p>Core free rahega. Optional services mein interest hai? Public waitlist par sirf apni choice share karein. Email, phone aur document details mat daalein.</p>
+<form method="get" action="https://github.com/itspsr/bharatbox/issues/new"><label>Service <select name="title"><option>Waitlist request – Encrypted relay</option><option>Waitlist request – Emergency backup</option><option>Waitlist request – Studio support</option></select></label> <button type="submit">Review public GitHub request ↗</button></form>
+<p>No automatic registration. Your GitHub username will be public if you submit.</p></section>
+<section id="questions"><h2>Before you start</h2><details><summary>5 minute mein setup ho jayega?</summary><p>Portable ka target 5 minute hai. Computer, permissions aur network par time depend karta hai. Full server ko zyada time lag sakta hai.</p></details><details><summary>Free hai?</summary><p>Software ka monthly charge nahi hai. Storage, power aur backup drive ka kharcha aapka hai.</p></details><details><summary>Where are my files stored?</summary><p>On the server you configure. Keep an independent backup and practise restoring it.</p></details><details><summary>Can I use a spare phone?</summary><p>Pocket Server runs a temporary inbox on trusted Wi-Fi. The six-tool workspace needs a computer with Docker Compose. <a href="phone.html">Phone guide</a></p></details><details><summary>Does the demo need an account?</summary><p>No. Changes stay in the tab and disappear on reset.</p></details><a href="faq.html">All questions →</a></section><footer class="directory"><div><b>Download</b><a href="server.html">Server</a><a href="android.html">Android</a><a href="ios.html">iOS</a></div><div><b>Resources</b><a href="photos.html">Photos</a><a href="sitemap.xml">Sitemap</a><a href="community.html#projects">Contributor guide</a><a href="hindi.html">हिन्दी</a><a href="docs.html">Documentation</a><a href="api.html">API</a><a href="data.html">Data</a><a href="faq.html">FAQ</a></div><div><b>Project</b><a href="about.html">About</a><a href="roadmap.html">Roadmap</a><a href="./#support">Donate</a><a href="https://github.com/itspsr/bharatbox">GitHub</a></div><div><b>BharatBox</b><a href="privacy.html">Privacy</a><a href="https://github.com/itspsr/bharatbox/security">Security</a><a href="https://github.com/itspsr/bharatbox/blob/main/LICENSE">License</a><a href="https://github.com/itspsr/bharatbox/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/itspsr/bharatbox#contributors">Contributors</a><a href="sitemap.xml">XML sitemap</a></div></footer>
 <script>
 const shots=document.querySelectorAll('[data-shot]')
 for(const choice of shots)choice.onclick=()=>{

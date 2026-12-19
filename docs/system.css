@@ -64,3 +64,13 @@ body:has(#pane) #pane input[type=file]{background:var(--wash)}
 html body main .grid article :is(p,a){color:var(--muted)}
 html body main .grid article{background:var(--surface);color:var(--ink)}
 @media(min-width:1101px){html body .top nav button.menu{display:none}}
+.family-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin:24px auto}
+.family-grid>article{min-width:0;overflow-wrap:anywhere;padding:24px;border:1px solid var(--edge);background:var(--surface);border-radius:16px;box-shadow:var(--shadow)}
+.family-grid>article.preferred{border:2px solid var(--accent);background:var(--wash)}
+.family-grid article :is(h3,p){color:var(--ink);margin:8px 0}
+.family-grid article a,.family-grid small{display:block;margin-top:12px;color:var(--accent)}
+.family-grid small{font:12px/1.55 monospace}
+.family-grid b{color:var(--accent);font-size:14px}
+.family-grid input,.family-grid select{color:var(--ink);background:var(--canvas);border:1px solid var(--edge);border-radius:10px;padding:12px;max-width:100%}
+#home-title{max-width:22ch;text-wrap:balance}
+#home-title em{color:var(--accent);font-style:normal}
