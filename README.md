@@ -48,6 +48,8 @@
 
 </div>
 
+**[v2.0.0 family preview](https://github.com/itspsr/bharatbox/releases/tag/v2.0.0) · [Android debug APK](https://github.com/itspsr/bharatbox/releases/download/v2.0.0/BharatBox-v2.0.0-debug.apk) · [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.0.0/SHA256SUMS)**
+
 **[Previous Android Beta 15 · 182 MiB](https://github.com/itspsr/bharatbox/releases/download/android-v0.1.0-beta.15/BharatBox-android-beta.15.apk)** · [Setup & checksum](https://itspsr.github.io/bharatbox/android.html) · [Release notes](https://github.com/itspsr/bharatbox/releases/tag/android-v0.1.0-beta.15)
 
 Pocket Server 3.2 detects a single compatible USB drive and checks it before pairing. Choose English, हिन्दी or বাংলা for setup tips. This is a debug-signed beta. Export Pocket files before reinstalling.
@@ -74,7 +76,7 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 
 <img src="docs/box.gif" alt="BharatBox layered logo" width="100" align="right">
 
-- **Explore on Android** · [Get Beta 15](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
+- **Explore on Android** · [Get v2.0.0 preview](https://itspsr.github.io/bharatbox/android.html) and choose **Try demo**.
 - **Host on your computer** · Start Docker with Compose v2, [download the ZIP](https://github.com/itspsr/bharatbox/archive/refs/heads/main.zip) and extract it to a permanent folder. In the folder containing `compose.yaml`, run `docker compose up -d --build --wait`. Open [localhost:8080](http://localhost:8080). For easier updates, use the [Git installation](#local-setup).
 - **Connect your phone** · Follow the [private HTTPS guide](https://itspsr.github.io/bharatbox/server.html). Scan the server QR or enter the hostname. Tap **Where do I get a server?** for in-app help.
 
@@ -82,7 +84,7 @@ BharatBox is an open-source personal cloud for your own server. Share a folder�
 
 On the receiving phone, open Pocket Server · Personal Cloud, check the selected drive name and tap Create Personal Cloud. On the sending phone, tap Scan QR for automatic backup, scan the private QR, select a readable folder and confirm Start backup. Keep both phones open on the same trusted Wi-Fi. Files are checked every 15 seconds for up to 30 minutes. Starting a new session can create duplicates.
 
-**[Pocket Server 3.2](https://itspsr.github.io/bharatbox/phone.html)** · [Try Storage Hub](https://itspsr.github.io/bharatbox/pocket-demo.html) · Spare Android phone + compatible SD or USB drive. Transfer files over local Wi-Fi, upload folders from a browser, or copy new files [both ways on desktop](desktop/README.md). Beta 15 · 30 minutes per session · 512 MiB per file.
+**[Pocket Server 3.2](https://itspsr.github.io/bharatbox/phone.html)** · [Try Storage Hub](https://itspsr.github.io/bharatbox/pocket-demo.html) · Spare Android phone + compatible SD or USB drive. Transfer files over local Wi-Fi, upload folders from a browser, or copy new files [both ways on desktop](desktop/README.md). v2.0.0 preview · 30 minutes per session · 512 MiB per file.
 
 Browser file access uses unencrypted HTTP. Anyone with the link on your network can read the entire selected Pocket inbox and upload files. Use trusted Wi-Fi only. Export before uninstalling. Hardware tests pending.
 
@@ -185,7 +187,7 @@ In the server folder, set `DEFAULT_QUOTA_GIB=100` in your local `.env` before st
 
 | Host | Start | Limits |
 |---|---|---|
-| Android + powered USB | Beta 15 → Pocket Server → Storage Hub → Create Personal Cloud | 30 minutes, trusted Wi-Fi only |
+| Android + powered USB | v2.0.0 preview → Pocket Server → Storage Hub → Create Personal Cloud | 30 minutes, trusted Wi-Fi only |
 | Windows + HDD | Docker Desktop + Python 3.11 with Tk → Storage Hub.cmd | Dedicated server, local access |
 | Mac + HDD | Docker Desktop + Python 3.11 with Tk → `python3 desktop/server.py` | Keep Mac awake and drive mounted |
 
@@ -293,7 +295,7 @@ Open **Vault**, download a recovery key and store it separately. Select that key
 
 ## Mobile and language support
 
-The [Flutter app](mobile/README.md) supports folder browsing, multi-file uploads, folder search, a photo grid and streaming downloads on Android 10+ (32 MiB limit on older Android). Android Beta 15 includes opt-in folder backup, extracted Takeout media import and temporary video previews. Keep the app open for manual transfers. Physical-device testing is pending.
+The [Flutter app](mobile/README.md) supports folder browsing, multi-file uploads, folder search, a photo grid and streaming downloads on Android 10+ (32 MiB limit on older Android). Android v2.0.0 preview includes opt-in folder backup, extracted Takeout media import and temporary video previews. Keep the app open for manual transfers. Physical-device testing is pending.
 
 Choose **हिन्दी** for sign-in, navigation and common Drive actions. Detailed editors still use English. The web app follows your system’s light or dark theme.
 
