@@ -36,6 +36,7 @@ export function useTransfers(refresh:()=>void) {
           job.status='Finishing';paint();
           await request('drive/uploads/'+job.session.id+'/complete','POST');
           job.status='Complete';job.percent=100;
+          setTimeout(()=>{queue.current=queue.current.filter(item=>item!==job);paint()},1200);
         }catch(error){
           job.status=job.stop?'Paused':'Failed';
           if(!job.stop)job.error=error instanceof Error?error.message:'Transfer failed';
