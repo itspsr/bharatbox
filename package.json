@@ -1,6 +1,6 @@
 {
   "name": "bharatbox",
-  "version": "0.0.1",
+  "version": "2.0.0",
   "description": "Self-hosted workspace for personal files and productivity",
   "scripts": {
     "test": "node --import tsx --test tests/*.test.ts",
