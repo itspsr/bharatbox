@@ -1,3 +1,4 @@
+import 'drop.dart';
 import 'dart:io';
 import 'dart:async';
 import 'brand.dart';
@@ -147,6 +148,10 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
     code.clear();
     final origin = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const ScanServer()));
     if (!mounted || origin == null) return;
+    if(origin.startsWith('bbdrop:v1:')){
+      await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>PhotoDrop(DropTarget.parse(origin))));
+      return;
+    }
     final accept = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(
       title: const Text('Confirm your server'),
       content: Text('Compare this address with your computer before signing in.\n\n$origin'),

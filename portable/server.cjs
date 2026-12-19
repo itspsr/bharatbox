@@ -1,3 +1,4 @@
+/* global BB_TOOLS */
 /* eslint-disable @typescript-eslint/no-require-imports */
 const fs = require('node:fs')
 const path = require('node:path')
@@ -11,6 +12,7 @@ fs.mkdirSync(root,{recursive:true,mode:0o700})
 const db = new DatabaseSync(path.join(root,'photos.sqlite'))
 db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
 CREATE TABLE IF NOT EXISTS photos(hash TEXT PRIMARY KEY,name TEXT,size INTEGER,added INTEGER);
+CREATE TABLE IF NOT EXISTS desk(id INTEGER PRIMARY KEY,revision INTEGER,data TEXT);
 CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(name,hash UNINDEXED);`)
 const token = () => randomBytes(24).toString('hex')
 const admin = token()
@@ -24,15 +26,24 @@ const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="v
 body{margin:auto;max-width:900px;padding:5vw;background:#f4faf7;color:#0b392f;font:17px/1.5 system-ui}
 section{background:white;border:1px solid #cedeD7;border-radius:20px;padding:24px;margin:20px 0}h1{line-height:1.1;font-size:clamp(32px,5vw,60px);letter-spacing:-.045em}
 button,input{font:inherit;padding:12px;max-width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #789789}button{background:#0b392f;color:white;cursor:pointer}
-#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px}a{overflow-wrap:anywhere;color:inherit}img{width:100%;max-width:320px;aspect-ratio:1;object-fit:cover;border-radius:12px}progress{accent-color:#147453;width:100%}</style>
-<b>◈ BharatBox · Portable 2.0 Beta</b>
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px}a{overflow-wrap:anywhere;color:inherit}img{width:100%;max-width:320px;aspect-ratio:1;object-fit:cover;border-radius:12px}progress{accent-color:#147453;width:100%}details{padding:16px 0;border-bottom:1px solid #daebe2}summary{font-weight:bold;cursor:pointer}textarea{width:100%;box-sizing:border-box;font:inherit;padding:12px}#sheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}#sheet input{min-width:0}input,button{margin:3px 0}button:hover{background:#145744}#code img{object-fit:contain}</style>
+<b>◈ BharatBox · Portable 2.1 Beta</b>
 <select id="lang" aria-label="Language"><option>हिन्दी</option><option>English</option><option>தமிழ்</option><option>తెలుగు</option><option>मराठी</option><option>বাংলা</option><option>ગુજરાતી</option></select><h1 id="title">Photo Drop</h1><div id="health"></div>
-<section id="host" hidden><b>1 · Server chalu hai</b><p>2 · Apne Wi-Fi par phone ka camera kholo. Sirf trusted network par use karein. Transfer encrypted nahi hai. QR se 10 minute tak koi bhi upload kar sakta hai.</p>
+<section id="host" hidden><b>1 · Server chalu hai</b><p>2 · BharatBox app mein Scan server QR chuno. Sirf apne private Wi-Fi par use karo. QR se 10 minute tak koi bhi upload kar sakta hai.</p>
 <button id="pair">QR dikhao</button> <button id="stop">Sharing band karo</button><div id="code"></div>
 <details><summary>Router nahi hai?</summary>Phone ka hotspot on karke laptop connect karo. Agar QR nahi chalta, device isolation check karo.</details></section>
-<section><h2>3 · Photos bhejo</h2>Original quality · JPG, PNG, WebP, MP4 · 1 GB each<p><input aria-label="Photos" id="files" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.mp4"></p>
+<section><h2>3 · Photos bhejo</h2>Original quality · 1 GB each<p><input aria-label="Photos" id="files" type="file" multiple ></p>
 <button id="send">Backup shuru karo</button><progress id="bar" value="0"></progress><output id="status" aria-live="polite"></output></section>
-<section id="library" hidden><button id="wa">WhatsApp media</button> <button id="all">Sab dekho</button><p>Naam se filter hota hai. Delete se pehle original check karo.</p><input type="search" id="query" placeholder="Goa trip 2025" aria-label="Naam se dhoondo"><p id="count"></p><div id="list"></div></section>
+<section id="library" hidden><h2>Drive · Photos</h2><button id="wa">WhatsApp media</button> <button id="all">Sab dekho</button><p>Naam se filter hota hai. Delete se pehle original check karo.</p><input type="search" id="query" placeholder="Goa trip 2025" aria-label="Naam se dhoondo"><p id="count"></p><div id="list"></div></section>
+<section id="desk" hidden><h2>Family workspace</h2>
+<details><summary>Notes</summary><textarea maxlength="60000" id="notes" rows="6" aria-label="Family note"></textarea></details>
+<details><summary>Reminders <span id="due"></span></summary><input id="task" placeholder="Renew insurance" aria-label="Reminder"><input type="datetime-local" aria-label="Due" id="when"></details>
+<details><summary>Sheets</summary><p>Household budget</p><div id="sheet"></div><output id="total"></output></details>
+<button id="save">Save workspace</button> <output id="saved"></output>
+<details><summary>Vault · 4 GiB beta</summary><p>Keep the recovery file offline. Select it to encrypt or recover. Download a saved .bbvault from Drive before opening it.</p>
+<button id="recover">Create recovery file</button><p><label>Recovery file <input type="file" id="backup"></label></p>
+<label>Document <input type="file" id="private"></label><p><label>Passphrase (12+ characters) <input type="password" id="pass" autocomplete="off"></label></p>
+<button id="lock">Encrypt and save</button><button id="unlock">Decrypt copy</button> <output id="state"></output></details></section>
 <script>
 const el=id=>document.getElementById(id), key=location.hash.slice(1)
 const labels=[
@@ -69,7 +80,7 @@ async function refresh(){
  for(const item of data.photos){
   const a=document.createElement('a');a.textContent=item.name;a.download=item.name
   a.href='/file/'+item.hash+'?k='+item.key
-  if(!/mp4$/i.test(item.name)){
+  if(/\\.(jpg|jpeg|png|webp)$/i.test(item.name)){
    const img=new Image();img.loading='lazy';img.src=a.href;img.alt='';a.prepend(img)
   }
   el('list').append(a)
@@ -99,6 +110,7 @@ el('send').onclick=async()=>{
   if(!el('library').hidden)await refresh()
  }catch(e){report(e);btn.textContent='Retry'}finally{btn.disabled=el('files').disabled=false}
 }
+${typeof BB_TOOLS==='string'?BB_TOOLS:''}
 </script></html>`
 setInterval(()=>{
  for(const [id,j] of jobs)if(Date.now()-j.updated>3600000){
@@ -110,7 +122,7 @@ const busy = new Set()
 async function handle(req,res){
  const url=new URL(req.url,local)
  const p=url.pathname
- const isLocal=req.socket.localAddress==='127.0.0.1' && req.headers.host==='127.0.0.1:'+port
+ const isLocal=!req.socket.encrypted && req.socket.localAddress==='127.0.0.1' && req.headers.host==='127.0.0.1:'+port
  const owner=isLocal && req.headers.authorization==='Bearer '+admin
  const json=x=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(x))}
  const fail=n=>{res.statusCode=n;res.end()}
@@ -124,10 +136,15 @@ async function handle(req,res){
   if(url.searchParams.get('k')!==fileKey(hash))return fail(403)
   const row=db.prepare('SELECT name FROM photos WHERE hash=?').get(hash)
   if(!row||!/^\w{64}$/.test(hash))return fail(404)
-  res.setHeader('Content-Type',({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',mp4:'video/mp4'})[row.name.split('.').pop().toLowerCase()])
+  res.setHeader('Content-Disposition','attachment')
+  res.setHeader('Content-Type',({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',mp4:'video/mp4'})[row.name.split('.').pop().toLowerCase()]||'application/octet-stream')
   return fs.createReadStream(path.join(root,hash)).on('error',()=>res.destroy()).pipe(res)
  }
  if(!owner && !(guest && Date.now()<expires && req.headers.authorization==='Bearer '+guest))return fail(403)
+ if(owner && p==='/desk' && req.method==='GET'){
+  const record=db.prepare('SELECT revision,data FROM desk WHERE id=1').get()
+  return json(record?{...JSON.parse(record.data),revision:record.revision}:{revision:0})
+ }
  if(owner && p==='/photos'){
 
   const q=url.searchParams.get('q')?.slice(0,120).match(/[\p{L}\p{M}\d]+/gu)?.filter(x=>!['ka','ki','ke'].includes(x))?.map(x=>'"'+x+'"*').join(' AND ')
@@ -141,11 +158,13 @@ async function handle(req,res){
   if(p==='/stop')return json({})
   const ip=Object.values(require('node:os').networkInterfaces()).flat().find(x=>x.family==='IPv4'&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x.address))?.address
   if(!ip)return fail(409)
-  const link=createServer(route)
+  const pair=await require('selfsigned').generate([{name:'commonName',value:'BharatBox'}],{keySize:2048,algorithm:'sha256'})
+  const fingerprint=new (require('node:crypto').X509Certificate)(pair.cert).fingerprint256.replaceAll(':','').toLowerCase()
+  const link=require('node:https').createServer({key:pair.private,cert:pair.cert,minVersion:'TLSv1.2'},route)
   await new Promise((resolve,reject)=>link.once('error',reject).listen(port,ip,resolve))
   lan=link; guest=token();expires=Date.now()+600000
   setTimeout(()=>{if(lan===link){guest=null;link.close();link.closeAllConnections();lan=null}},600000).unref()
-  return json({qr:await QR.toDataURL('http://'+ip+':'+port+'/#'+guest,{width:320})})
+  return json({qr:await QR.toDataURL('bbdrop:v1:'+ip+':'+port+':'+fingerprint+':'+guest,{width:320})})
  }
  const id=p.slice(6), job=jobs.get(id)
  if(p.startsWith('/part/')&&job&&job.key===req.headers.authorization&&req.method==='GET')return json({offset:job.offset,duplicate:job.duplicate})
@@ -153,9 +172,17 @@ async function handle(req,res){
  let n=0;const chunks=[]
  for await(const chunk of req){n+=chunk.length;if(n>2097152)return fail(413);chunks.push(chunk)}
  const buf=Buffer.concat(chunks)
+ if(owner&&p==='/desk'){
+  const data=JSON.parse(buf)
+  if(!Array.isArray(data.cells)||data.cells.length!==24||buf.length>400000)return fail(400)
+  const old=db.prepare('SELECT revision FROM desk WHERE id=1').get()?.revision||0
+  if(old!==data.revision)return fail(409)
+  db.prepare('INSERT OR REPLACE INTO desk VALUES(1,?,?)').run(old+1,buf.toString())
+  return json({revision:old+1})
+ }
  if(p==='/new'){
   const {name,size}=JSON.parse(buf)
-  if(typeof name!=='string'||name.length>200||!/^.+\.(jpe?g|png|webp|mp4)$/i.test(name)||!Number.isSafeInteger(size)||size<1||size>1e9||jobs.size>=500)return fail(400)
+  if(typeof name!=='string'||name.length>200||!name||/[\x00-\x1f/\\]/.test(name)||(!owner&&!/^.+\.(jpe?g|png|webp|mp4)$/i.test(name))||!Number.isSafeInteger(size)||size<1||size>(owner&&name.endsWith(".bbvault")?4295000000:1e9)||jobs.size>=500)return fail(400)
   const id=token()
   jobs.set(id,{updated:Date.now(),name,size,key:req.headers.authorization,offset:0,digest:createHash('sha256'),file:path.join(root,id+'.part')})
   return json({id})

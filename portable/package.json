@@ -1,1 +1,1 @@
-{"private":true,"name":"bharatbox-portable","version":"2.0.0","dependencies":{"qrcode":"1.5.4"}}
+{"private":true,"name":"bharatbox-portable","version":"2.0.0","dependencies":{"qrcode":"1.5.4","selfsigned":"^5.5.0"}}
