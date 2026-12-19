@@ -20,6 +20,11 @@ test('private uploads, chunk recovery, SHA dedup and Hindi filler search',async(
    assert.equal((await request(part,'cd',2)).duplicate,name==='copy.png')
   }
   assert.equal((await request('/photos?q=goa+ka+trip')).photos.length,1)
+  const photo=(await request('/photos')).photos[0]
+  await request('/trash/'+photo.hash,'go')
+  assert.equal((await request('/photos?q=goa')).photos.length,0)
+  assert.equal((await request('/trash')).photos.length,1)
+  await request('/restore/'+photo.hash,'go')
   assert.equal((await request('/photos')).photos.length,1)
  }finally{child.kill();await once(child,'close');rmSync(dir,{recursive:true,force:true})}
 })

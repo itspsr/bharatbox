@@ -42,7 +42,7 @@ class _PhotoDropState extends State<PhotoDrop> {
   void initState(){
     super.initState();
     client=HttpClient(context:SecurityContext(withTrustedRoots:false))
-      ..findProxy=(_)=>'DIRECT'
+      ..findProxy=((_) => 'DIRECT')
       ..connectionTimeout=const Duration(seconds:12)
       ..badCertificateCallback=(cert,host,port)=>host==widget.target.address.host&&port==widget.target.address.port&&sha256.convert(cert.der).toString()==widget.target.pin;
   }

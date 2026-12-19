@@ -73,3 +73,50 @@ async function sendFile(file){
   offset=data.offset
  }
 }
+
+async function review(trash){
+ const panel=el('review')
+ panel.replaceChildren()
+ const seen=[]
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=8
+ const ctx=canvas.getContext('2d',{willReadFrequently:true})
+ const {photos}=await api(trash?'/trash':'/photos')
+ for(const item of photos){
+  if(!/\.(jpe?g|png|webp)$/i.test(item.name))continue
+  const image=new Image()
+  image.alt=item.name
+  image.width=180
+  image.src='/file/'+item.hash+'?k='+item.key
+  try{await image.decode()}catch{continue}
+  let reason='Trash'
+  if(!trash){
+   ctx.clearRect(0,0,8,8)
+   ctx.drawImage(image,0,0,8,8)
+   const pixels=ctx.getImageData(0,0,8,8).data
+   const gray=Array.from({length:64},(_,i)=>(pixels[i*4]+pixels[i*4+1]+pixels[i*4+2])/3)
+   const mean=gray.reduce((a,b)=>a+b)/64
+   const bits=gray.map(x=>x>mean)
+   const similar=seen.some(prev=>bits.filter((v,i)=>v!==prev[i]).length<=4)
+   seen.push(bits)
+   reason=/whatsapp|[-_]wa\d|good.?morning|forward|meme/i.test(item.name)?'Possible forward':similar?'Similar photo':Math.max(...gray)-Math.min(...gray)<15?'Low contrast':''
+   if(!reason)continue
+  }
+  const card=document.createElement('figure')
+  const button=document.createElement('button')
+  button.textContent=trash?'Restore':'Trash mein bhejo'
+  button.onclick=async()=>{
+   button.disabled=true
+   try{
+    await api((trash?'/restore/':'/trash/')+item.hash,'go')
+    card.remove()
+    await refresh()
+   }catch(e){button.disabled=false;report(e)}
+  }
+  card.append(image,document.createElement('br'),reason+' · '+item.name+' ',button)
+  panel.append(card)
+ }
+ if(!panel.childElementCount)panel.textContent='Koi photo nahi mili'
+}
+el('checkphotos').onclick=()=>review(false).catch(report)
+el('trash').onclick=()=>review(true).catch(report)

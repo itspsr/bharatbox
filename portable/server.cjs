@@ -13,6 +13,7 @@ const db = new DatabaseSync(path.join(root,'photos.sqlite'))
 db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
 CREATE TABLE IF NOT EXISTS photos(hash TEXT PRIMARY KEY,name TEXT,size INTEGER,added INTEGER);
 CREATE TABLE IF NOT EXISTS pending(id TEXT PRIMARY KEY,name TEXT,size INTEGER,sha TEXT,updated INTEGER);
+CREATE TABLE IF NOT EXISTS trash(hash TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS desk(id INTEGER PRIMARY KEY,revision INTEGER,data TEXT);
 CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(name,hash UNINDEXED);`)
 const token = () => randomBytes(24).toString('hex')
@@ -35,11 +36,12 @@ button,input{font:inherit;padding:12px;max-width:100%;box-sizing:border-box;bord
 <details><summary>Router nahi hai?</summary>Phone ka hotspot on karke laptop connect karo. Agar QR nahi chalta, device isolation check karo.</details></section>
 <section><h2>3 · Photos bhejo</h2>Original quality · 1 GB each<p><input aria-label="Photos" id="files" type="file" multiple ></p>
 <button id="send">Backup shuru karo</button><progress id="bar" value="0"></progress><output id="status" aria-live="polite"></output></section>
-<section id="library" hidden><h2>Drive · Photos</h2><button id="wa">WhatsApp media</button> <button id="all">Sab dekho</button><p>Naam se filter hota hai. Delete se pehle original check karo.</p><input type="search" id="query" placeholder="Goa trip 2025" aria-label="Naam se dhoondo"><p id="count"></p><div id="list"></div></section>
+<section id="library" hidden><h2>Drive · Photos</h2><button id="wa">WhatsApp media</button> <button id="all">Sab dekho</button><button id="checkphotos">Review · Beta</button><button id="trash">Trash</button><p>Latest 200 files · Photo dekhkar decide karo. Trash se restore kar sakte ho. Disk space free nahi hoga.</p><div id="review"></div><input type="search" id="query" placeholder="Goa trip 2025" aria-label="Naam se dhoondo"><p id="count"></p><div id="list"></div></section>
 <section id="desk" hidden><h2>Family workspace</h2>
 <details><summary>Notes</summary><textarea maxlength="60000" id="notes" rows="6" aria-label="Family note"></textarea></details>
 <details><summary>Reminders <span id="due"></span></summary><input id="task" placeholder="Renew insurance" aria-label="Reminder"><input type="datetime-local" aria-label="Due" id="when"></details>
 <details><summary>Sheets</summary><p>Household budget</p><div id="sheet"></div><output id="total"></output></details>
+<details><summary>Live Sheets · Beta</summary><p>Same computer par do tabs kholo. Offline edits ke liye tab khula rakho. <output id="presence"></output></p><div id="live" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr))"></div></details>
 <button id="save">Save workspace</button> <output id="saved"></output>
 <details><summary>Vault · 4 GiB beta</summary><p>Keep the recovery file offline. Select it to encrypt or recover. Download a saved .bbvault from Drive before opening it.</p>
 <button id="recover">Create recovery file</button><p><label>Recovery file <input type="file" id="backup"></label></p>
@@ -140,7 +142,7 @@ async function handle(req,res){
  const fail=n=>{res.statusCode=n;res.end()}
  res.setHeader('Cache-Control','no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
- res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'")
+ res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws://127.0.0.1:"+port+"")
  if(p==='/health')return json({ok:true})
  if(p==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(page)}
  if(isLocal && p.startsWith('/file/')){
@@ -157,10 +159,10 @@ async function handle(req,res){
   const record=db.prepare('SELECT revision,data FROM desk WHERE id=1').get()
   return json(record?{...JSON.parse(record.data),revision:record.revision}:{revision:0})
  }
- if(owner && p==='/photos'){
+ if(owner && (p==='/photos'||p==='/trash')){
 
   const q=url.searchParams.get('q')?.slice(0,120).match(/[\p{L}\p{M}\d]+/gu)?.filter(x=>!['ka','ki','ke'].includes(x))?.map(x=>'"'+x+'"*').join(' AND ')
-  const photos=q?db.prepare('SELECT * FROM photos WHERE hash IN (SELECT hash FROM search WHERE search MATCH ?) ORDER BY added DESC LIMIT 200').all(q):db.prepare('SELECT * FROM photos ORDER BY added DESC LIMIT 200').all()
+  const photos=p==='/trash'?db.prepare('SELECT photos.* FROM photos JOIN trash USING(hash) ORDER BY added DESC LIMIT 200').all():q?db.prepare('SELECT * FROM photos WHERE hash NOT IN (SELECT hash FROM trash) AND hash IN (SELECT hash FROM search WHERE search MATCH ?) ORDER BY added DESC LIMIT 200').all(q):db.prepare('SELECT * FROM photos WHERE hash NOT IN (SELECT hash FROM trash) ORDER BY added DESC LIMIT 200').all()
   const s=fs.statfsSync(root)
   return json({photos:photos.map(x=>({...x,key:fileKey(x.hash)})),free:(s.bavail*s.bsize/1e9).toFixed(1),minutes:Math.floor(process.uptime()/60)})
  }
@@ -184,6 +186,13 @@ async function handle(req,res){
  let n=0;const chunks=[]
  for await(const chunk of req){n+=chunk.length;if(n>2097152)return fail(413);chunks.push(chunk)}
  const buf=Buffer.concat(chunks)
+ if(owner&&/^\/(trash|restore)\/[0-9a-f]{64}$/.test(p)){
+  const hash=p.split('/')[2]
+  const row=db.prepare('SELECT name FROM photos WHERE hash=?').get(hash)
+  if(!row||!/[.](jpe?g|png|webp)$/i.test(row.name))return fail(404)
+  db.prepare(p.startsWith('/trash/')?'INSERT OR IGNORE INTO trash VALUES(?)':'DELETE FROM trash WHERE hash=?').run(hash)
+  return json({})
+ }
  if(owner&&p==='/desk'){
   const data=JSON.parse(buf)
   if(!Array.isArray(data.cells)||data.cells.length!==24||buf.length>400000)return fail(400)
@@ -244,7 +253,9 @@ async function handle(req,res){
  }catch(e){jobs.delete(id);throw e}finally{busy.delete(id)}
 }
 function route(req,res){handle(req,res).catch(()=>{res.statusCode=500;res.end()})}
-createServer(route).listen(port,'127.0.0.1',()=>{
+const localServer=createServer(route)
+require('./live.cjs')(localServer,db,local,admin)
+localServer.listen(port,'127.0.0.1',()=>{
  const url=local+'/#'+admin
  if(process.env.BB_TEST==='1')return process.send?.(url)
  const command=process.platform==='win32'?'explorer.exe':process.platform==='darwin'?'open':'xdg-open'
