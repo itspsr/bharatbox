@@ -12,8 +12,8 @@ import 'backup.dart';
 
 void main() => runApp(MaterialApp(
   title: 'BharatBox',
-  theme: ThemeData(colorSchemeSeed: Colors.teal),
-  darkTheme: ThemeData(colorSchemeSeed: Colors.teal, brightness: Brightness.dark),
+  theme: ThemeData(colorSchemeSeed: const Color(0xff3265da)),
+  darkTheme: ThemeData(colorSchemeSeed: const Color(0xff3265da), brightness: Brightness.dark),
   home: const LaunchScreen(),
 ));
 

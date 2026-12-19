@@ -29,7 +29,8 @@ function input(parent,label,value=''){
   return el
 }
 const files=[new File(['Kolkata → Darjeeling\nTrain at 7am'],'Itinerary.txt'),new File(['Item,INR\nTrain,850\nStay,1800'],'Budget.csv')]
-let trash=false
+let trash=false, cards=true, sortMode='Default'
+const previews = new Map()
 function Drive(){
   pane.replaceChildren()
   const r=row()
@@ -43,14 +44,42 @@ function Drive(){
       const file=upload.files[0]
       if(!file)return
       if(file.size>5000000||files.length>=20)return add(pane,'p','Limit reached. Use up to 20 files of 5 MB each.')
+      if (['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)) previews.set(file,URL.createObjectURL(file))
       files.push(file)
       Drive()
     }
   }
   const list=files.filter(f=>!!f.deleted===trash)
   if(!list.length)add(pane,'p','Nothing here yet.')
+  if (!list.length) return
+  const controls=row()
+  const order=add(controls,'select')
+  order.setAttribute('aria-label','Sort files')
+  for (const label of ['Default','Name A–Z','Largest first']) add(order,'option',label)
+  order.value=sortMode
+  order.onchange=()=>{sortMode=order.value;Drive()}
+  if(sortMode==='Name A–Z') list.sort((a,b)=>a.name.localeCompare(b.name))
+  if(sortMode==='Largest first') list.sort((a,b)=>b.size-a.size)
+  for(const label of ['Grid','List']){
+    const toggle=add(controls,'button',label,()=>{cards=label==='Grid';Drive()})
+    toggle.setAttribute('aria-pressed',String(cards===(label==='Grid')))
+  }
+  const container=add(pane,'div')
+  if(cards) container.className='files-grid'
   for(const f of list){
-    const line=row()
+    const line=add(container,'div')
+    line.className='row'
+    if(!trash && previews.has(f)){
+      const view=add(line,'button','',()=>{
+        $('dialog .action')?.remove()
+        $('dialog img').src=previews.get(f)
+        $('dialog').showModal()
+      })
+      view.className='file-photo'
+      const img=add(view,'img')
+      img.src=previews.get(f)
+      img.alt='Preview '+f.name
+    }
     add(line,'span',f.name)
     if(!trash)add(line,'button','Download',()=>{
       const a=document.createElement('a')

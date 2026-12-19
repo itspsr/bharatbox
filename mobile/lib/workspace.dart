@@ -31,6 +31,7 @@ class _WorkspaceState extends State<Workspace> {
   String space(int bytes) => bytes>=1073741824 ?
     '${(bytes/1073741824).toStringAsFixed(2)} GiB' :
     '${(bytes/1048576).toStringAsFixed(1)} MiB';
+  String order = "default";
   bool photos = false, busy = false, creating = false;
   String message = '';
   double? progress;
@@ -284,7 +285,10 @@ class _WorkspaceState extends State<Workspace> {
     final clip=!directory && !widget.demo && Platform.isAndroid && ['mp4','webm','mov','m4v','3gp'].contains(ext) && size<=268435456;
     final picture=!directory && ['jpg','jpeg','webp','gif','png'].contains(ext) && size<=33554432;
     return ListTile(
-      leading:picture ? SizedBox.square(dimension:52,child:_Photo(key:ValueKey(row['id']),api:widget.api,row:row)) : CircleAvatar(child:Icon(clip?Icons.play_circle_outline:icon)),
+      contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:4),
+      shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16)),
+      tileColor:Theme.of(context).colorScheme.surface,
+      leading:picture ? SizedBox.square(dimension:52,child:_Photo(key:ValueKey(row['id']),api:widget.api,row:row)) : CircleAvatar(backgroundColor:directory ? const Color(0xfffff1ce) : Theme.of(context).colorScheme.primaryContainer, foregroundColor:directory ? const Color(0xff986000) : null,child:Icon(clip?Icons.play_circle_outline:icon)),
       title:Text(name,maxLines:1,overflow:TextOverflow.ellipsis),
       subtitle:directory ? null : Text(size<1024 ? '$size B' : size<1048576 ?
         '${(size/1024).toStringAsFixed(1)} KiB' : '${(size/1048576).toStringAsFixed(1)} MiB'),
@@ -324,6 +328,16 @@ class _WorkspaceState extends State<Workspace> {
     }
     final source=photos ? sets[shelf]??sets['recent']! : rows;
     final items=source.where((r)=>r['name'].toString().toLowerCase().contains(search.text.toLowerCase())).toList();
+    if (!photos && order != 'default') {
+      items.sort((a,b) {
+        if (a['kind'] != b['kind']) return a['kind']=='folder' ? -1 : 1;
+        if (order=='size' && a['kind']=='file') {
+          return (int.tryParse(b['bytes'].toString())??0).compareTo(int.tryParse(a['bytes'].toString())??0);
+        }
+        final result=a['name'].toString().toLowerCase().compareTo(b['name'].toString().toLowerCase());
+        return order=='reverse' ? -result : result;
+      });
+    }
     final width=MediaQuery.sizeOf(context).width;
     final rail=width>=650 && MediaQuery.sizeOf(context).height>=480;
     final nested=!photos && path.isNotEmpty;
@@ -361,7 +375,15 @@ class _WorkspaceState extends State<Workspace> {
           TextField(controller:search,onChanged:(_)=>setState((){}),
             decoration:InputDecoration(filled:true,border:const OutlineInputBorder(
               borderRadius:BorderRadius.all(Radius.circular(28)),borderSide:BorderSide.none),
-              prefixIcon:const Icon(Icons.search),hintText:photos ? 'Search photos' : 'Search this folder',
+              prefixIcon:photos ? const Icon(Icons.search) : PopupMenuButton<String>(
+                tooltip:'Sort files',initialValue:order,icon:const Icon(Icons.sort_rounded),
+                onSelected:(value)=>setState(()=>order=value),
+                itemBuilder:(_)=>const [
+                  PopupMenuItem(value:'default',child:Text('Default order')),
+                  PopupMenuItem(value:'name',child:Text('Name A–Z')),
+                  PopupMenuItem(value:'reverse',child:Text('Name Z–A')),
+                  PopupMenuItem(value:'size',child:Text('Largest first')),
+                ]),hintText:photos ? 'Search photos' : 'Search this folder',
               suffixIcon:search.text.isEmpty ? null : IconButton(icon:const Icon(Icons.clear),
                 onPressed:()=>setState(search.clear)))),
           if (creating) TextField(controller:folder,autofocus:true,enabled:!busy,
@@ -411,7 +433,7 @@ class _WorkspaceState extends State<Workspace> {
                 return InkWell(onTap:busy ? null : ()=>view(row),
                   child:_Photo(key:ValueKey(row['id']),api:widget.api,row:row));
               }) :
-          ListView.builder(itemCount:items.length,itemBuilder:(_,i)=>tile(items[i]))),
+          ListView.separated(padding:const EdgeInsets.all(12),separatorBuilder:(_,i)=>const SizedBox(height:6),itemCount:items.length,itemBuilder:(_,i)=>tile(items[i]))),
       ]))),
       ])),
       bottomNavigationBar:rail ? null : NavigationBar(selectedIndex:photos ? 1 : 0,

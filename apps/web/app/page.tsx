@@ -48,6 +48,8 @@ export default function Home() {
   }, []);
   const [account, setAccount] = useState<Account>();
   const [path, setPath] = useState<Folder[]>([]);
+  const [compact, setCompact] = useState(false);
+  const [order, setOrder] = useState('default');
   const [items, setItems] = useState<Item[]>([]);
   const [uploads, setUploads] = useState<PendingUpload[]>([]);
   const [progress, setProgress] = useState<number>();
@@ -80,6 +82,18 @@ export default function Home() {
       } else setError(error.message);
     });
   }, []);
+
+  const accountId = account?.id;
+  useEffect(() => {
+    if (!accountId || !revision) return;
+    let active = true;
+    request<Account>('account').then(latest => {
+      if (active) setAccount(current => current?.id === latest.id && current &&
+        (current.used_bytes !== latest.used_bytes || current.quota_bytes !== latest.quota_bytes)
+        ? { ...current, used_bytes: latest.used_bytes, quota_bytes: latest.quota_bytes } : current);
+    }).catch(() => { /* Preserve the last reported usage while offline. */ });
+    return () => { active = false; };
+  }, [accountId, revision]);
 
   function loadUploads() {
     return request<PendingUpload[]>('drive/uploads');
@@ -218,6 +232,11 @@ export default function Home() {
     navigate([]);
   }
 
+  const visibleItems = order === 'default' ? items : [...items].sort((a, b) => {
+    if (a.kind !== b.kind) return a.kind === 'folder' ? -1 : 1;
+    if (order === 'size' && a.kind === 'file') return Number(b.bytes) - Number(a.bytes);
+    return a.name.localeCompare(b.name, hindi ? 'hi' : 'en', { numeric: true }) * (order === 'reverse' ? -1 : 1);
+  });
   return (
     <main className="bb-shell mx-auto max-w-6xl px-4 py-5 md:px-8">
       <header className="bb-head mb-6 flex flex-wrap items-center justify-between gap-2">
@@ -245,6 +264,11 @@ export default function Home() {
         <button type="button" aria-current={!security && view === 'sheets' ? 'page' : undefined} disabled={busy} onClick={() => activateView('sheets')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3ZM3 10h18M3 15h18M10 4v16" /></svg>{translate('Sheets', 'शीट्स')}</button>
         <button type="button" aria-current={!security && view === 'vault' ? 'page' : undefined} disabled={busy} onClick={() => activateView('vault')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg>{translate('Vault', 'तिजोरी')}</button>
         <button type="button" aria-current={!security && view === 'photos' ? 'page' : undefined} disabled={busy} onClick={() => activateView('photos')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3ZM3 17l6-6 5 5 3-3 4 4M16 8h1" /></svg>{translate('Photos', 'फ़ोटो')}</button>
+        <div className="bb-meter">
+          <strong>{translate('Storage', 'स्टोरेज')}</strong>
+          <progress max={Math.max(1, Number(account.quota_bytes))} value={Number(account.used_bytes)} aria-label={translate('Storage used', 'इस्तेमाल किया गया स्टोरेज')} />
+          <small>{(Number(account.used_bytes)/1048576).toFixed(1)} / {(Number(account.quota_bytes)/1048576).toFixed(1)} MiB</small>
+        </div>
       </nav>}
       {error && <p role="alert" className="mb-4 font-medium">{error}</p>}
       {account && !security && view === 'sheets' && <Sheets />}
@@ -303,8 +327,20 @@ export default function Home() {
           ))}
           </>}
           {loadedRevision !== revision ? <p role="status">Loading items…</p> : items.length ? (
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {items.map(item => (
+            <>
+            <div className="bb-tools">
+              <strong>{items.length}{cursor ? '+' : ''} {translate('items', 'आइटम')}</strong>
+              <select aria-label={translate('Sort loaded items', 'आइटम क्रम')} value={order} onChange={e => setOrder(e.target.value)}>
+                <option value="default">{translate('Default order','मूल क्रम')}</option>
+                <option value="name">{translate('Name A–Z','नाम A–Z')}</option>
+                <option value="reverse">{translate('Name Z–A','नाम Z–A')}</option>
+                <option value="size">{translate('Largest first','बड़ी फ़ाइलें पहले')}</option>
+              </select>
+              <button type="button" aria-pressed={!compact} onClick={()=>setCompact(false)}>{translate('Grid','ग्रिड')}</button>
+              <button type="button" aria-pressed={compact} onClick={()=>setCompact(true)}>{translate('List','सूची')}</button>
+            </div>
+            <ul className={compact ? 'bb-list' : 'bb-grid'}>
+              {visibleItems.map(item => (
                 <li aria-label={item.name} data-kind={item.kind} className="bb-item panel grid content-start gap-1 rounded-lg p-2" key={item.id}>
                   {trash ? (
                     <div className="flex flex-wrap items-center justify-between gap-2 p-1">
@@ -322,6 +358,7 @@ export default function Home() {
                       ) : (
                         <a className="block break-all p-3 underline" href={'/api/' + driveFilePath(item)} download>{item.name}</a>
                       )}
+                      {item.kind === 'file' && <small className="bb-size">{Number(item.bytes)<1024 ? item.bytes+' B' : (Number(item.bytes)/1024).toFixed(1)+' KiB'}</small>}
                       <details className="p-1">
                         <summary aria-label={'Actions for ' + item.name} className="cursor-pointer px-2">Actions</summary>
                         <div className="flex flex-wrap gap-1 pt-1">
@@ -339,6 +376,7 @@ export default function Home() {
                 </li>
               ))}
             </ul>
+            </>
           ) : <p>{trash ? 'Trash is empty.' : query ? 'No matching items.' : 'This folder is empty.'}</p>}
           {query && cursor && <button className="mt-3 underline" disabled={busy} onClick={() => void action(async () => {
             const next = await searchItems(query, cursor);
