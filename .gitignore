@@ -11,3 +11,5 @@ apps/web/public/workbook.*
 bharatbox_data/
 *.jks
 *.keystore
+
+artifacts/

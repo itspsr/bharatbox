@@ -138,6 +138,17 @@ test('Drive version history keeps immutable bytes, charges retained versions, an
   assert.deepEqual(await bytes(`drive/files/${file.id}`, owner), first);
   assert.deepEqual(await bytes(versionPath + '/' + versions[0].id, owner), second);
   assert.equal((await (await request('account', { cookie: owner })).json()).used_bytes, String(first.length + second.length));
+
+  // Backup deduplication shares these fixtures to respect the signup limit.
+  {
+    const content = Buffer.from('backup test');
+    const first = await upload(owner, { name: 'first.jpg', content, backup: true });
+    const second = await upload(owner, { name: 'second.jpg', content, backup: true });
+    assert.equal(second.id, first.id);
+    assert.equal(second.duplicate, true);
+    assert.notEqual((await upload(owner, { name: 'manual.jpg', content })).id, first.id);
+    assert.notEqual((await upload(stranger, { name: 'other.jpg', content, backup: true })).id, first.id);
+  }
 });
 
 test('Drive previews allow bounded text and verified raster files and reject active content', async () => {
@@ -355,15 +366,4 @@ test('Video playback supports seeking and suffix ranges', async () => {
   }
   const invalid = await fetch(url,{headers:{Cookie:cookie,Origin:base,Range:'bytes=11-'}});
   assert.equal(invalid.status,416);
-});
-
-test('background duplicates stay in the account and ordinary copies remain possible', async () => {
-  const owner = await signUp();
-  const content = Buffer.from('backup test');
-  const first = await upload(owner, { name: 'first.jpg', content, backup: true });
-  const second = await upload(owner, { name: 'second.jpg', content, backup: true });
-  assert.equal(second.id, first.id);
-  assert.equal(second.duplicate, true);
-  assert.notEqual((await upload(owner, { name: 'manual.jpg', content })).id, first.id);
-  assert.notEqual((await upload(await signUp(), { name: 'other.jpg', content, backup: true })).id, first.id);
 });

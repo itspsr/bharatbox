@@ -8,3 +8,5 @@ dist
 bharatbox_data/
 *.jks
 *.keystore
+
+artifacts/
