@@ -46,7 +46,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
         ...(password ? { password } : {}),
         ...(typeof expiration === 'string' && expiration ? { expiresAt: new Date(expiration).toISOString() } : {}),
       });
-      setCreated({ id: result.id, link: window.location.origin + '/share#' + result.token });
+      setCreated({ id: result.id, link: window.location.origin + '/share' + (values.has('credit') ? '?credit=1' : '') + '#' + result.token });
       setShares(current => [result, ...(current ?? [])]);
       form.reset();
     });
@@ -62,6 +62,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
         <label className="grid gap-1">Optional expiration
           <input type="datetime-local" name="expiresAt" />
         </label>
+        <label><input type="checkbox" name="credit" /> Show Powered by BharatBox on this link</label>
         <button className="primary justify-self-start" disabled={busy || !shares}>Create share link</button>
       </form>
       {created && <div className="mb-4 grid gap-2">

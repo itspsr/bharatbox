@@ -75,7 +75,9 @@ export default function Home() {
       setView(landingView());
       setAccount(user);
     }).catch(error => {
-      if (!(error instanceof ApiError && error.status === 401)) setError(error.message);
+      if (error instanceof ApiError && error.status === 401) {
+        if (location.hash === '#family') setMode('signup');
+      } else setError(error.message);
     });
   }, []);
 

@@ -282,6 +282,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .hero a:focus-visible{outline:3px solid #ffcf87;outline-offset:5px}
 @media(max-width:900px){.hero .devices{justify-content:center}}
 @media(forced-colors:active){.hero h1 strong{color:CanvasText}}
+</style><style>
+#guides{max-width:1200px;margin:auto;padding:56px 6%;background:#082d25;color:#f7f5ee;border-radius:24px}
+#guides h2{color:inherit;font-size:clamp(28px,4vw,48px);margin:0 0 24px}
+#guides div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:0 36px}
+#guides a{display:flex;align-items:center;gap:16px;padding:18px 0;color:inherit;border-top:1px solid #ffffff36;text-decoration:none}
+#guides a:hover,#guides small{color:#b3f5c4}
 </style></head>
 <body class="landing">
 <header><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">BharatBox</a><button class="menu" aria-controls="links" aria-expanded="false">Menu ☰</button><div id="links"><a href="photos.html">Photos</a><a href="docs.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="community.html">Community</a><a href="https://github.com/itspsr/bharatbox">GitHub ↗</a><a class="btn" href="download.html">Download ↓</a></div></nav>
@@ -424,7 +430,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div class="line" role="row"><b role="rowheader">Maintenance</b><div role="cell"><strong>BharatBox</strong>You manage backups and updates</div><div role="cell"><strong>Immich</strong>You manage backups and updates</div><div role="cell"><strong>Google Drive</strong>Google manages the service</div></div></div>
 <p><a href="compare.html">Full comparison →</a> &nbsp; <a href="compare.html#calculator">Estimate costs →</a></p></section>
 <section class="showcase" id="watch"><div><span class="tag">30-second tour</span><h2>See it in action.</h2>
-<div class="explore"><a href="try.html">No-login demo</a><a href="android.html#video">60-second Android guide</a><a href="https://github.com/itspsr/bharatbox/discussions/34">Request a feature or vote</a><a href="https://github.com/itspsr/bharatbox" target="_blank" rel="noopener noreferrer">★ Star on GitHub</a><a href="test.html">Become a beta tester</a><a href="test.html#check">Check compatibility</a><a href="storage.html">External HDD setup</a><a href="phone.html">Pocket Server · Android + USB storage</a><a href="compare.html">Compare tools</a><a href="compare.html#calculator">Cost calculator</a><a href="hindi.html" lang="hi">हिन्दी में इंस्टॉल करें</a><a href="roadmap.html#releases">Changelog</a><a href="community.html#projects">Contribute</a></div>
+<div class="explore"><a href="try.html">No-login demo</a><a href="server.html">Desktop quick start</a><a href="phone.html#share-tool">Invite a tester</a><a href="#guides">Setup guides</a><a href="android.html#video">60-second Android guide</a><a href="https://github.com/itspsr/bharatbox/discussions/34">Request a feature or vote</a><a href="https://github.com/itspsr/bharatbox" target="_blank" rel="noopener noreferrer">★ Star on GitHub</a><a href="test.html">Become a beta tester</a><a href="test.html#check">Check compatibility</a><a href="storage.html">External HDD setup</a><a href="phone.html">Pocket Server · Android + USB storage</a><a href="compare.html">Compare tools</a><a href="compare.html#calculator">Cost calculator</a><a href="hindi.html" lang="hi">हिन्दी में इंस्टॉल करें</a><a href="roadmap.html#releases">Changelog</a><a href="community.html#projects">Contribute</a></div>
 <details><summary>Video transcript</summary><p>Browse seven collections. Open Drive thumbnails, zoom and mark favourites. Share originals or invite partners to preview albums. Import local face groups and review matches. Try the demo from a phone.</p></details></div>
 <video controls playsinline preload="none" poster="tour/collections.jpg" aria-label="Silent BharatBox product tour with on-screen captions" src="tour.mp4"><a href="tour.mp4">Watch the tour</a></video></section>
 <section id="features"><span class="tag">Inside BharatBox</span><h2>One workspace, six tools.</h2><a href="#preview">View app screenshots ↓</a>
@@ -456,7 +462,17 @@ docker compose up -d --build --wait</pre><button data-copy="commands">Copy comma
 <section class="split" id="support"><div><span class="tag">Optional donations</span><h2>Support BharatBox.</h2><p>Found BharatBox useful? Star the repository, contribute a fix or donate Bitcoin. All features are free to use.</p><b>Bitcoin · BTC mainnet</b>
 <code id="btc">bc1qgragphxhay3882rktetftvtkwejewskmaxtj64</code><div class="row"><button data-copy="btc">Copy address</button><a href="https://github.com/itspsr/bharatbox/blob/main/CONTRIBUTING.md">Contribute ↗</a><a href="https://github.com/itspsr/bharatbox/labels/good%20first%20issue">Good first issues ↗</a></div></div>
 <img src="bitcoin-qr.jpg" alt="Bitcoin donation QR code for the address shown" width="256" height="376"></section></main>
-<footer><div><b>Download</b><a href="server.html">Server</a><a href="android.html">Android</a><a href="ios.html">iOS</a></div><div><b>Resources</b><a href="community.html#projects">Contributor guide</a><a href="hindi.html">हिन्दी</a><a href="docs.html">Documentation</a><a href="api.html">API</a><a href="data.html">Data</a><a href="faq.html">FAQ</a></div><div><b>Project</b><a href="about.html">About</a><a href="roadmap.html">Roadmap</a><a href="./#support">Donate</a><a href="https://github.com/itspsr/bharatbox">GitHub</a></div><div><b>BharatBox</b><a href="privacy.html">Privacy</a><a href="https://github.com/itspsr/bharatbox/security">Security</a><a href="https://github.com/itspsr/bharatbox/blob/main/LICENSE">License</a><a href="https://github.com/itspsr/bharatbox/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/itspsr/bharatbox#contributors">Contributors</a><a href="sitemap.xml">XML sitemap</a></div></footer>
+<section id="guides" aria-labelledby="guides-title"><h2 id="guides-title">Personal cloud guides</h2><div><a href="bharatbox-vs-google-drive.html"><small>01</small>Free Google Drive alternative</a>
+<a href="photos.html"><small>02</small>Self-hosted Google Photos alternative</a>
+<a href="phone.html"><small>03</small>How to turn an old Android phone into a server</a>
+<a href="storage.html"><small>04</small>How to make an external HDD a personal cloud</a>
+<a href="icloud-storage-full.html"><small>05</small>iCloud storage full? What to do first</a>
+<a href="bharatbox-vs-immich.html"><small>06</small>Immich vs BharatBox</a>
+<a href="bharatbox-vs-nextcloud.html"><small>07</small>Nextcloud vs BharatBox</a>
+<a href="personal-cloud-no-subscription.html"><small>08</small>Personal cloud without a monthly subscription</a>
+<a href="home-nas-india.html"><small>09</small>How to build a NAS at home in India</a>
+<a href="hindi.html"><small>10</small>घर पर अपना क्लाउड स्टोरेज कैसे बनाएं</a>
+</div></section><footer><div><b>Download</b><a href="server.html">Server</a><a href="android.html">Android</a><a href="ios.html">iOS</a></div><div><b>Resources</b><a href="community.html#projects">Contributor guide</a><a href="hindi.html">हिन्दी</a><a href="docs.html">Documentation</a><a href="api.html">API</a><a href="data.html">Data</a><a href="faq.html">FAQ</a></div><div><b>Project</b><a href="about.html">About</a><a href="roadmap.html">Roadmap</a><a href="./#support">Donate</a><a href="https://github.com/itspsr/bharatbox">GitHub</a></div><div><b>BharatBox</b><a href="privacy.html">Privacy</a><a href="https://github.com/itspsr/bharatbox/security">Security</a><a href="https://github.com/itspsr/bharatbox/blob/main/LICENSE">License</a><a href="https://github.com/itspsr/bharatbox/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/itspsr/bharatbox#contributors">Contributors</a><a href="sitemap.xml">XML sitemap</a></div></footer>
 <script>
 const menu=document.querySelector('.menu')
 menu.onclick=()=>menu.setAttribute('aria-expanded',String(menu.getAttribute('aria-expanded')!=='true'))

@@ -12,15 +12,20 @@ function subscribe(callback: () => void) {
 }
 
 function hash() {
-  return window.location.hash.slice(1);
+  return window.location.search + window.location.hash;
 }
 
 export function PublicShare() {
-  const token = useSyncExternalStore(subscribe, hash, () => undefined);
+  const address = useSyncExternalStore(subscribe, hash, () => undefined);
+  const token = address === undefined ? undefined : address.slice(address.indexOf('#') + 1);
+  const credit = address?.startsWith('?credit=1#');
   return (
     <section className="panel rounded-2xl p-5 md:p-7">
       {token === undefined ? <p role="status">Loading share link…</p> : /^[A-Za-z0-9_-]{43}$/.test(token) ? (
-        <SharedFile key={token} token={token} />
+        <>
+          <SharedFile key={token} token={token} />
+          {credit && <a className="underline" href="https://itspsr.github.io/bharatbox/" rel="noreferrer" target="_blank">Powered by BharatBox</a>}
+        </>
       ) : <h2 className="text-xl font-semibold">Share link unavailable</h2>}
     </section>
   );

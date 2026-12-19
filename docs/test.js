@@ -25,7 +25,7 @@ function preview(){
   ].join('\n')
   byId('copy').textContent='Copy report'
 }
-byId('report').addEventListener('change',preview)
+byId('report').addEventListener('change',e=>{if(e.target.id!=='draft')preview()})
 preview()
 byId('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(byId('draft').value);byId('copy').textContent='Copied'}

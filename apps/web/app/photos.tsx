@@ -29,6 +29,7 @@ export function Photos() {
   const [message, setMessage] = useState('');
   const [filter, setFilter] = useState('');
   const [name, setName] = useState('');
+  const [credit, setCredit] = useState(false);
   const [link, setLink] = useState('');
   const [movie,setMovie] = useState<Photo | null>(null);
   const [slideshow,setSlideshow] = useState(false);
@@ -190,8 +191,9 @@ export function Photos() {
         }}>Delete album</button>
       </div>
       {album.shared && album.expiresAt && <p>Expires {new Date(album.expiresAt).toLocaleString()}</p>}
-      {link && <button onClick={async()=>{try{await navigator.clipboard.writeText(link);setMessage('Copied link.');}catch{setMessage('Select the link and copy manually.');}}}>Copy link</button>}
-      {link && <input aria-label="Album share link" readOnly value={link} onFocus={e => e.currentTarget.select()} />}
+      {link && <label><input type="checkbox" checked={credit} onChange={e => setCredit(e.target.checked)} /> Show Powered by BharatBox on the copied link</label>}
+      {link && <button onClick={async()=>{try{await navigator.clipboard.writeText(credit ? link.replace('/album#', '/album?credit=1#') : link);setMessage('Copied link.');}catch{setMessage('Select the link and copy manually.');}}}>Copy link</button>}
+      {link && <input aria-label="Album share link" readOnly value={credit ? link.replace('/album#', '/album?credit=1#') : link} onFocus={e => e.currentTarget.select()} />}
     </fieldset>}
     {status}
     {!busy && filter!=="collections" && !visible.length && <p>No items in this collection.</p>}

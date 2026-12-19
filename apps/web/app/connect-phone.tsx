@@ -16,8 +16,14 @@ export function ConnectPhone() {
             <p className="break-all font-semibold">{origin}</p>
             <p>In the Android app choose Scan server QR. Compare the address before signing in. This code only contains the server address.</p>
           </div>
+          <details className="w-full">
+            <summary className="cursor-pointer font-semibold">Invite family by QR</summary>
+            <p className="my-3">Scan with a phone camera on your private network. Each person creates a separate account. This QR only opens signup and grants no file access.</p>
+            <QRCodeSVG value={origin + '/#family'} size={210} level="M" marginSize={4} title="Family signup" className="max-w-full h-auto" />
+          </details>
         </div>
       : <p className="my-3">Open BharatBox using the private HTTPS address reachable from your phone. Localhost only works on this computer.</p>}
     <a className="underline" href="https://itspsr.github.io/bharatbox/server.html" target="_blank" rel="noreferrer">Computer and phone setup guide</a>
+  <p className="mt-3"><a className="underline" href="https://itspsr.github.io/bharatbox/test.html#report" rel="noreferrer" target="_blank">Give optional installation feedback</a></p>
   </details>;
 }
