@@ -57,4 +57,12 @@ restic snapshots
 restic restore latest --target "$(mktemp -d)"
 ```
 
-Initialize only once. Save the expected ID locally. Repeat the mirror command with that ID on each connection. It checks the mount, marker and repository, backs up a consistent SQLite snapshot plus immutable photo files and runs restic check. The restored database is under a temporary-directory path inside the restore target. Copy photos.sqlite and the hash files together into a fresh data folder, start offline, compare hashes and open several photos. Keep an independent offsite copy for 3-2-1. No automatic drive watcher yet.
+Initialize only once. Save the expected ID locally. Add `--watch` to the mirror command to back up when the selected disk mounts. It checks the mount, marker and repository, backs up a consistent SQLite snapshot plus immutable photo files and runs restic check. The restored database is under a temporary-directory path inside the restore target. Copy photos.sqlite and the hash files together into a fresh data folder, start offline, compare hashes and open several photos. Keep an independent offsite copy for 3-2-1. No automatic drive watcher yet.
+
+For a test restore, select a full snapshot ID from the same repository. Use a new destination on your computer.
+
+```sh
+python3 scripts/mirror.py ./bharatbox_data "$drive" "$id" --restore ./restored-test --snapshot "$snapshot"
+```
+
+Open the restored library separately and compare a sample before changing the original. Physical drive recovery is untested.
