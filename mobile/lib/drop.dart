@@ -69,7 +69,15 @@ class _PhotoDropState extends State<PhotoDrop> {
       final source=file!;
       final size=await source.length();
       if(size<1||size>1000000000){file=null;throw const FormatException();}
-      id??=(await send('/new',utf8.encode(jsonEncode({'name':source.uri.pathSegments.last,'size':size}))))['id'] as String;
+      if(mounted)setState(()=>status='File check ho rahi hai…');
+      final digest=(await sha256.bind(source.openRead()).first).toString();
+      final info={'name':source.uri.pathSegments.last,'size':size,'sha':digest};
+      try {
+        id=(await send('/new',utf8.encode(jsonEncode({...info,if(id!=null)'resume':id}))))['id'] as String;
+      } on HttpException {
+        if(id==null)rethrow;
+        id=(await send('/new',utf8.encode(jsonEncode(info))))['id'] as String;
+      }
       final path='/part/$id';
       var offset=(await send(path))['offset'] as int;
       while(offset<size&&mounted){

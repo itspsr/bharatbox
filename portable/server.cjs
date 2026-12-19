@@ -12,6 +12,7 @@ fs.mkdirSync(root,{recursive:true,mode:0o700})
 const db = new DatabaseSync(path.join(root,'photos.sqlite'))
 db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
 CREATE TABLE IF NOT EXISTS photos(hash TEXT PRIMARY KEY,name TEXT,size INTEGER,added INTEGER);
+CREATE TABLE IF NOT EXISTS pending(id TEXT PRIMARY KEY,name TEXT,size INTEGER,sha TEXT,updated INTEGER);
 CREATE TABLE IF NOT EXISTS desk(id INTEGER PRIMARY KEY,revision INTEGER,data TEXT);
 CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(name,hash UNINDEXED);`)
 const token = () => randomBytes(24).toString('hex')
@@ -112,13 +113,24 @@ el('send').onclick=async()=>{
 }
 ${typeof BB_TOOLS==='string'?BB_TOOLS:''}
 </script></html>`
+function cleanParts(){
+ const cutoff=Date.now()-3600000
+ for(const entry of fs.readdirSync(root,{withFileTypes:true})){
+  if(!entry.isFile()||!/^([a-f0-9]{48})[.]part$/.test(entry.name))continue
+  const file=path.join(root,entry.name)
+  if(fs.statSync(file).mtimeMs<cutoff&&!busy.has(entry.name.slice(0,48)))fs.rmSync(file,{force:true})
+ }
+ db.prepare('DELETE FROM pending WHERE updated<?').run(cutoff)
+}
 setInterval(()=>{
+ cleanParts()
  for(const [id,j] of jobs)if(Date.now()-j.updated>3600000){
   if(fs.existsSync(j.file))fs.rmSync(j.file,{force:true})
   jobs.delete(id)
  }
 },60000).unref()
 const busy = new Set()
+cleanParts()
 async function handle(req,res){
  const url=new URL(req.url,local)
  const p=url.pathname
@@ -140,7 +152,7 @@ async function handle(req,res){
   res.setHeader('Content-Type',({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',mp4:'video/mp4'})[row.name.split('.').pop().toLowerCase()]||'application/octet-stream')
   return fs.createReadStream(path.join(root,hash)).on('error',()=>res.destroy()).pipe(res)
  }
- if(!owner && !(guest && Date.now()<expires && req.headers.authorization==='Bearer '+guest))return fail(403)
+ if(!owner && !(req.socket.encrypted && guest && Date.now()<expires && req.headers.authorization==='Bearer '+guest))return fail(403)
  if(owner && p==='/desk' && req.method==='GET'){
   const record=db.prepare('SELECT revision,data FROM desk WHERE id=1').get()
   return json(record?{...JSON.parse(record.data),revision:record.revision}:{revision:0})
@@ -181,10 +193,27 @@ async function handle(req,res){
   return json({revision:old+1})
  }
  if(p==='/new'){
-  const {name,size}=JSON.parse(buf)
+  const {name,size,sha,resume}=JSON.parse(buf)
   if(typeof name!=='string'||name.length>200||!name||/[\x00-\x1f/\\]/.test(name)||(!owner&&!/^.+\.(jpe?g|png|webp|mp4)$/i.test(name))||!Number.isSafeInteger(size)||size<1||size>(owner&&name.endsWith(".bbvault")?4295000000:1e9)||jobs.size>=500)return fail(400)
-  const id=token()
-  jobs.set(id,{updated:Date.now(),name,size,key:req.headers.authorization,offset:0,digest:createHash('sha256'),file:path.join(root,id+'.part')})
+  if(sha!==undefined&&(typeof sha!=='string'||!/^[a-f0-9]{64}$/.test(sha)))return fail(400)
+  if(resume!==undefined&&(!sha||typeof resume!=='string'||!/^[a-f0-9]{48}$/.test(resume)))return fail(400)
+  const id=resume||token(),file=path.join(root,id+'.part')
+  const digest=createHash('sha256')
+  let offset=0
+  if(resume){
+   const row=db.prepare('SELECT * FROM pending WHERE id=?').get(id)
+   if(!row||row.name!==name||row.size!==size||row.sha!==sha||busy.has(id)||Date.now()-row.updated>3600000)return fail(409)
+   busy.add(id)
+   try{
+    if(fs.existsSync(file)){
+     if(!fs.lstatSync(file).isFile())return fail(409)
+     for await(const part of fs.createReadStream(file)){digest.update(part);offset+=part.length}
+    }
+    if(offset>=size)return fail(409)
+   }finally{busy.delete(id)}
+  }
+  if(sha)db.prepare('INSERT OR REPLACE INTO pending VALUES(?,?,?,?,?)').run(id,name,size,sha,Date.now())
+  jobs.set(id,{updated:Date.now(),name,size,sha,key:req.headers.authorization,offset,digest,file})
   return json({id})
  }
  if(job && Number(req.headers['x-offset'])!==job.offset)return fail(409)
@@ -197,6 +226,8 @@ async function handle(req,res){
   job.digest.update(buf)
   if(job.offset+n===job.size){
    const hash=job.digest.digest('hex'), dest=path.join(root,hash)
+   db.prepare('DELETE FROM pending WHERE id=?').run(id)
+   if(job.sha&&job.sha!==hash){fs.unlinkSync(job.file);jobs.delete(id);return fail(422)}
    job.duplicate=fs.existsSync(dest)
    if(job.duplicate)fs.unlinkSync(job.file)
    else fs.renameSync(job.file,dest)
@@ -207,6 +238,7 @@ async function handle(req,res){
     db.exec('COMMIT')
    }catch(e){db.exec('ROLLBACK');throw e}
   }
+  if(job.sha)db.prepare('UPDATE pending SET updated=? WHERE id=?').run(Date.now(),id)
   job.updated=Date.now();job.offset+=n
   json({offset:job.offset,duplicate:job.duplicate})
  }catch(e){jobs.delete(id);throw e}finally{busy.delete(id)}
