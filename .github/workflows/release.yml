@@ -30,7 +30,8 @@ jobs:
       - run: npm run lint && npm run build && npm test && node --test portable/test.mjs && python3 -m unittest portable.test_index
   desktop:
     needs: verify
-    if: github.ref != 'refs/heads/main' || !startsWith(github.event.head_commit.message, 'chore: publish v2.0.0 family preview')
+    if: >-
+      github.ref != 'refs/heads/main' || !startsWith(github.event.head_commit.message, 'chore: publish v2.0.0 family preview')
     strategy:
       fail-fast: false
       matrix:
@@ -69,7 +70,8 @@ jobs:
           if-no-files-found: error
   phone:
     needs: verify
-    if: github.ref != 'refs/heads/main' || !startsWith(github.event.head_commit.message, 'chore: publish v2.0.0 family preview')
+    if: >-
+      github.ref != 'refs/heads/main' || !startsWith(github.event.head_commit.message, 'chore: publish v2.0.0 family preview')
     strategy:
       fail-fast: false
       matrix:
