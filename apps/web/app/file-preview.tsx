@@ -62,6 +62,16 @@ export function Thumbnail({ src }: { src: string }) {
 
 function PDF({endpoint}:{endpoint:string}){
   const [url,setUrl]=useState('');
+  const [night,toggle]=useState(false);
+  const [page,setPage]=useState('1');
+  const [saved,save]=useState('');
+  const key='bb-page:'+endpoint;
+  useEffect(()=>{
+    try{
+      const prior=localStorage.getItem(key);
+      if(prior)queueMicrotask(()=>{setPage(prior);save(prior)});
+    }catch{}
+  },[key]);
   useEffect(()=>{
     const controller=new AbortController();
     let resource='';
@@ -76,7 +86,11 @@ function PDF({endpoint}:{endpoint:string}){
     }).catch(()=>{if(!controller.signal.aborted)setUrl('failed')});
     return ()=>{controller.abort();if(resource)URL.revokeObjectURL(resource)};
   },[endpoint]);
-  return url==='failed'?<p>PDF unavailable.</p>:url?<iframe className="w-full h-[55vh]" src={url} title="PDF preview"/>:<p>Loading PDF…</p>;
+  return url==='failed'?<p>PDF unavailable.</p>:url?<><div className="my-3 flex flex-wrap gap-3">
+    <label>Page <input type="number" min={1} className="w-20 border p-2" value={page} onChange={e=>setPage(e.target.value)}/></label>
+    <button disabled={!/^[1-9]\d{0,5}$/.test(page)} onClick={()=>{save(page);try{localStorage.setItem(key,page)}catch{}}}>Bookmark &amp; open</button>
+    <button aria-pressed={night} onClick={()=>toggle(!night)}>Night reading</button>
+    </div><iframe key={saved} style={{filter:night?'invert(1) hue-rotate(180deg)':'none'}} className="w-full h-[55vh]" src={url+'#page='+(saved||1)} title="PDF preview"/></>:<p>Loading PDF…</p>;
 }
 
 export function PreviewDialog({item,files,change,onClose}:{item:Item;files:Item[];change:(item:Item)=>void;onClose:()=>void}){
@@ -87,7 +101,7 @@ export function PreviewDialog({item,files,change,onClose}:{item:Item;files:Item[
       <video controls playsInline preload="metadata" className="w-full max-h-[55vh]" src={'/api/'+endpoint+'/video'}/>:
       /\.(mp3|wav|m4a|ogg|flac|aac)$/i.test(item.name)?
       <audio controls preload="metadata" className="w-full" src={'/api/'+endpoint+'/video'}/>:
-      /\.pdf$/i.test(item.name)&&Number(item.bytes)<=33554432?<PDF endpoint={endpoint}/>:
+      /\.pdf$/i.test(item.name)&&Number(item.bytes)<=33554432?<PDF key={endpoint} endpoint={endpoint}/>:
       <FilePreview endpoint={isPicture(item)?'photos/'+item.id+'/image':endpoint+'/preview'} name={item.name}/>}
     <div className="mt-4 flex items-center justify-between">
       <button disabled={index<=0} onClick={()=>change(files[index-1])}>Previous</button>

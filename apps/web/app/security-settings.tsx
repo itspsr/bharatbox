@@ -19,6 +19,16 @@ function dateLabel(date: string) {
 }
 
 export function SecuritySettings({ account, onAccountChange, onSignOut }: Props) {
+  const [version,showVersion]=useState('');
+  async function checkVersion(){
+    showVersion('Checking…');
+    try{
+      const r=await fetch('https://api.github.com/repos/itspsr/bharatbox/releases?per_page=10',{referrerPolicy:'no-referrer',credentials:'omit'});
+      if(!r.ok)throw Error();
+      const releases:{tag_name:string}[]=await r.json();
+      showVersion(releases.find(x=>/^v\d+\.\d+\.\d+$/.test(x.tag_name))?.tag_name || 'No numbered workspace release found');
+    }catch{showVersion('Update check unavailable');}
+  }
   const [enrollment, setEnrollment] = useState<Enrollment>();
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>();
   const [activity, setActivity] = useState<{sequence: string; category: string; operation: string; recordedAt: string}[]>([]);
@@ -125,6 +135,11 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
         <p>3 · Naye address se sign in karke neeche ka QR scan karo. Phone par backup folder chuno.</p>
       </details>
       <ConnectPhone />
+      <details className="my-4"><summary>BharatBox 2.0.0 · Updates</summary>
+        <p>Check karne par browser GitHub se release list maangega. Update se pehle backup lo.</p>
+        <button onClick={checkVersion}>Check GitHub releases</button> <span role="status">{version}</span>
+        <a className="underline" href="https://github.com/itspsr/bharatbox/releases" rel="noreferrer" target="_blank">Release notes</a>
+      </details>
       {error && <p role="alert" className="mb-4">{error}</p>}
       <section className="mb-8" aria-labelledby="totp-heading">
         <h3 id="totp-heading" className="mb-3 text-lg font-semibold">Two-factor authentication</h3>

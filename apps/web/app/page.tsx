@@ -1,5 +1,6 @@
 'use client';
 import {Mode,ItemMenu,Info} from './desk';
+import {Study} from './study';
 import {useTransfers,TransferPanel} from './transfer-panel';
 import {DriveDialog} from './drive-dialog';
 import { Vault } from './vault';
@@ -19,7 +20,7 @@ import { driveFilePath, loadItems, searchItems, type Folder, type Item } from '.
 import { PreviewDialog, Thumbnail, isPicture } from './file-preview';
 import { ShareDialog } from './share-dialog';
 
-type WorkspaceView = 'drive' | 'notes' | 'reminders' | 'photos' | 'vault' | 'sheets';
+type WorkspaceView = 'drive' | 'notes' | 'reminders' | 'photos' | 'vault' | 'sheets' | 'study';
 
 function landingView(): WorkspaceView {
   return new URLSearchParams(window.location.search).get('view') === 'reminders' ? 'reminders' : 'drive';
@@ -237,7 +238,7 @@ export default function Home() {
     setSecurity(false);
     setDrawer(false);
     setView(destination);
-    if (destination === 'notes') setNotesOpened(true);
+    if (destination === 'notes' || destination === 'study') setNotesOpened(true);
   }
 
   function returnToSignIn() {
@@ -355,6 +356,7 @@ export default function Home() {
         <button type="button" aria-current={!security && view === 'photos' ? 'page' : undefined} disabled={busy} onClick={() => activateView('photos')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3ZM3 17l6-6 5 5 3-3 4 4M16 8h1" /></svg>{translate('Photos', 'फ़ोटो')}</button>
         <button aria-current={view==='drive'&&shared&&!security?'page':undefined} disabled={busy} onClick={()=>{activateView('drive');navigate([]);setShared(true)}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6m-3-3 2-2a5 5 0 0 1 7 7l-3 3M6 10l-3 3a5 5 0 0 0 7 7l2-2"/></svg>{translate('Shared','साझा')}</button>
         <button aria-current={view==='drive'&&trash&&!security?'page':undefined} disabled={busy} onClick={()=>{activateView('drive');showTrash()}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>{translate('Trash','कूड़ेदान')}</button>
+        <button type="button" aria-current={!security && view==='study'?'page':undefined} disabled={busy} onClick={()=>activateView('study')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Study Hub</button>
         <div className="bb-meter">
           <strong>{translate('Storage', 'स्टोरेज')}</strong>
           <progress max={Math.max(1, Number(account.quota_bytes))} value={Number(account.used_bytes)} aria-label={translate('Storage used', 'इस्तेमाल किया गया स्टोरेज')} />
@@ -365,8 +367,9 @@ export default function Home() {
       {account && !security && view === 'sheets' && <Sheets />}
       {account && !security && view === 'vault' && <Vault key={account.id} onChange={refresh} />}
       {account && !security && view === 'photos' && <Photos key={account.id} />}
-      {account && notesOpened && <div hidden={security || view !== 'notes'}><Notes key={account.id} accountId={account.id} /></div>}
-      {account && security ? <SecuritySettings account={account} onAccountChange={updated => setAccount(current => current?.email === updated.email ? updated : current)} onSignOut={returnToSignIn} /> : account && view === 'reminders' ? <Reminders key={account.id} /> : account && view === 'drive' ? (
+      {account && !security && view==='study' && <Study key={account.id}/>}
+      {account && notesOpened && <div hidden={security || (view !== 'notes' && view !== 'study')}><Notes key={account.id} accountId={account.id} /></div>}
+      {account && security ? <SecuritySettings account={account} onAccountChange={updated => setAccount(current => current?.email === updated.email ? updated : current)} onSignOut={returnToSignIn} /> : account && (view === 'reminders'||view==='study') ? <Reminders key={account.id} /> : account && view === 'drive' ? (
         <section className="bb-drive panel rounded-2xl p-5 md:p-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="text-2xl font-semibold">{shared?translate('Shared files','साझा फ़ाइलें'):translate('My files', 'मेरी फ़ाइलें')}</h2><p className="break-all text-sm opacity-75">{account.email}</p></div>
@@ -510,7 +513,7 @@ export default function Home() {
         <div className="bb-auth">
           <div className="bb-intro">
             <p>{translate('PERSONAL CLOUD','निजी क्लाउड')}</p>
-            <h2>{translate('Your cloud.', 'आपका क्लाउड।')}<br /><span>{translate('Your server.', 'आपका सर्वर।')}</span></h2>
+            <h2>{translate('Ghar ki photos.', 'घर की तस्वीरें।')}<br /><span>{translate('Family Locker.', 'फ़ैमिली लॉकर।')}</span></h2>
             <div aria-hidden="true" className="bb-art" />
           </div>
         <section className="bb-login">
