@@ -25,25 +25,45 @@ body{margin:auto;max-width:900px;padding:5vw;background:#f4faf7;color:#0b392f;fo
 section{background:white;border:1px solid #cedeD7;border-radius:20px;padding:24px;margin:20px 0}h1{line-height:1.1;font-size:clamp(32px,5vw,60px);letter-spacing:-.045em}
 button,input{font:inherit;padding:12px;max-width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #789789}button{background:#0b392f;color:white;cursor:pointer}
 #list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px}a{overflow-wrap:anywhere;color:inherit}img{width:100%;max-width:320px;aspect-ratio:1;object-fit:cover;border-radius:12px}progress{accent-color:#147453;width:100%}</style>
-<b>◈ BharatBox · Portable 2.0 Beta</b><h1 id="title">Photo Drop</h1><div id="health"></div>
+<b>◈ BharatBox · Portable 2.0 Beta</b>
+<select id="lang" aria-label="Language"><option>हिन्दी</option><option>English</option><option>தமிழ்</option><option>తెలుగు</option><option>मराठी</option><option>বাংলা</option><option>ગુજરાતી</option></select><h1 id="title">Photo Drop</h1><div id="health"></div>
 <section id="host" hidden><b>1 · Server chalu hai</b><p>2 · Apne Wi-Fi par phone ka camera kholo. Sirf trusted network par use karein. Transfer encrypted nahi hai. QR se 10 minute tak koi bhi upload kar sakta hai.</p>
 <button id="pair">QR dikhao</button> <button id="stop">Sharing band karo</button><div id="code"></div>
 <details><summary>Router nahi hai?</summary>Phone ka hotspot on karke laptop connect karo. Agar QR nahi chalta, device isolation check karo.</details></section>
 <section><h2>3 · Photos bhejo</h2>Original quality · JPG, PNG, WebP, MP4 · 1 GB each<p><input aria-label="Photos" id="files" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.mp4"></p>
 <button id="send">Backup shuru karo</button><progress id="bar" value="0"></progress><output id="status" aria-live="polite"></output></section>
-<section id="library" hidden><input type="search" id="query" placeholder="Goa trip 2025" aria-label="Naam se dhoondo"><p id="count"></p><div id="list"></div></section>
+<section id="library" hidden><button id="wa">WhatsApp media</button> <button id="all">Sab dekho</button><p>Naam se filter hota hai. Delete se pehle original check karo.</p><input type="search" id="query" placeholder="Goa trip 2025" aria-label="Naam se dhoondo"><p id="count"></p><div id="list"></div></section>
 <script>
 const el=id=>document.getElementById(id), key=location.hash.slice(1)
+const labels=[
+ ['Photos bhejo','Backup shuru karo','QR dikhao'],
+ ['Send photos','Start backup','Show QR'],
+ ['படங்களை அனுப்பு','காப்பெடுக்கத் தொடங்கு','QR காட்டு'],
+ ['ఫోటోలు పంపండి','బ్యాకప్ ప్రారంభించండి','QR చూపించు'],
+ ['फोटो पाठवा','बॅकअप सुरू करा','QR दाखवा'],
+ ['ছবি পাঠান','ব্যাকআপ শুরু করুন','QR দেখান'],
+ ['ફોટા મોકલો','બેકઅપ શરૂ કરો','QR બતાવો']
+]
+el('lang').onchange=()=>{
+ const [heading,send,pair]=labels[el('lang').selectedIndex]
+ document.querySelector('h2').textContent=heading
+ el('send').textContent=send
+ el('pair').textContent=pair
+}
 async function api(url,body,offset=0){
  const r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'X-Offset':String(offset)},body})
  if(!r.ok)throw Error('Connection ya jagah check karo. QR expire hua ho toh phir scan karo.')
  return r.json()
 }
+let whatsapp=false
+el('wa').onclick=()=>{whatsapp=true;refresh().catch(report)}
+el('all').onclick=()=>{whatsapp=false;refresh().catch(report)}
 async function refresh(){
  const data=await api('/photos?q='+encodeURIComponent(el('query').value))
  el('host').hidden=el('library').hidden=false
  el('title').textContent='Ghar ka Server Ready Hai'
  el('health').textContent=data.free+' GB khaali · '+data.minutes+' min online'
+ if(whatsapp)data.photos=data.photos.filter(x=>/whatsapp|[-_]wa[0-9]+/i.test(x.name))
  el('count').textContent=data.photos.length+' results · latest 200'
  el('list').replaceChildren()
  for(const item of data.photos){
