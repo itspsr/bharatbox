@@ -37,3 +37,24 @@ bash scripts/snapshot.sh restore "$archive" "$key" &&
 Keep that project name for all subsequent Compose commands. The script checks encrypted archive integrity before extraction and refuses nonempty destination volumes. If recovery is interrupted, retry using another new project. Verify TOTP login, download a known document and compare its checksum before redirecting traffic. Never start both copies with live push delivery enabled.
 
 The disposable GitHub Actions test in [restore.mjs](../tests/restore.mjs) creates a TOTP account and uploads random bytes, backs up the stopped stack, restores into new volumes, checks overwrite refusal, then signs in and compares the downloaded bytes.
+
+## Portable encrypted copy · Experimental Linux CLI
+
+Start with a spare, mounted second disk and test photos. Keep the password on a third medium and retain an offline recovery copy. Install restic and Python 3.10+. At the repository root, change these paths first.
+
+```sh
+export RESTIC_PASSWORD_FILE="$HOME/.bb-restic-key"
+drive=/media/backup
+mountpoint -q "$drive" || exit 1
+umask 077
+test -f "$RESTIC_PASSWORD_FILE" || openssl rand -hex 32 >"$RESTIC_PASSWORD_FILE"
+export RESTIC_REPOSITORY="$drive/bharatbox-backup"
+restic init
+id=$(restic cat config | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+printf '{"repository":"%s"}\n' "$id" >"$drive/.bharatbox-drive.json"
+python3 scripts/mirror.py ./bharatbox_data "$drive" "$id"
+restic snapshots
+restic restore latest --target "$(mktemp -d)"
+```
+
+Initialize only once. Save the expected ID locally. Repeat the mirror command with that ID on each connection. It checks the mount, marker and repository, backs up a consistent SQLite snapshot plus immutable photo files and runs restic check. The restored database is under a temporary-directory path inside the restore target. Copy photos.sqlite and the hash files together into a fresh data folder, start offline, compare hashes and open several photos. Keep an independent offsite copy for 3-2-1. No automatic drive watcher yet.
