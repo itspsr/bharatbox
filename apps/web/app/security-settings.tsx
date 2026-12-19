@@ -118,6 +118,12 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
         <p>{account.is_admin?'Administrator':'Personal account'} · {(Number(account.used_bytes)/1048576).toFixed(1)} of {(Number(account.quota_bytes)/1048576).toFixed(1)} MiB</p>
         <progress aria-label="Account storage" max={Math.max(1,Number(account.quota_bytes))} value={Number(account.used_bytes)}/>
       </div>
+      <details className="my-5">
+        <summary>Ghar se bahar bhi backup chahiye?</summary>
+        <p>1 · Phone aur computer par <a href="https://tailscale.com/download" target="_blank" rel="noreferrer">Tailscale</a> install karke apna private network join karo.</p>
+        <p>2 · Computer par <a href="https://itspsr.github.io/bharatbox/server.html">setup guide</a> se private address chalu karo. Sirf apne devices ko access do.</p>
+        <p>3 · Naye address se sign in karke neeche ka QR scan karo. Phone par backup folder chuno.</p>
+      </details>
       <ConnectPhone />
       {error && <p role="alert" className="mb-4">{error}</p>}
       <section className="mb-8" aria-labelledby="totp-heading">

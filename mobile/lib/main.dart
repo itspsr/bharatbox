@@ -12,8 +12,8 @@ import 'backup.dart';
 
 void main() => runApp(MaterialApp(
   title: 'BharatBox',
-  theme: ThemeData(colorSchemeSeed: const Color(0xff3265da)),
-  darkTheme: ThemeData(colorSchemeSeed: const Color(0xff3265da), brightness: Brightness.dark),
+  theme: ThemeData(colorSchemeSeed: const Color(0xff147457)),
+  darkTheme: ThemeData(colorSchemeSeed: const Color(0xff147457), brightness: Brightness.dark),
   home: const LaunchScreen(),
 ));
 
@@ -232,6 +232,7 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
         child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           if (step==0) ...[
             if (MediaQuery.viewInsetsOf(context).bottom==0) const BrandScene(compact:true),
+            const Text("Ghar ka photo backup · Family Locker",textAlign:TextAlign.center),
             const SizedBox(height:8),
             Wrap(alignment:WrapAlignment.spaceBetween,children:[
               TextButton.icon(onPressed:busy ? null : ()=>Navigator.push(context,
