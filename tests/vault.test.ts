@@ -30,3 +30,21 @@ test('vault validates credentials and filename before upload', async () => {
   await assert.rejects(seal(file, crypto.randomUUID(), 'bad key'));
   await assert.rejects(seal(new File([], '../private'), crypto.randomUUID(), newRecoveryKey()));
 });
+
+test('streaming Vault supports both credentials and rejects partial or changed chunks', async()=>{
+  const {sealStream,openStream}=await import('../apps/web/app/vault-crypto');
+  const recovery=newRecoveryKey(),password=crypto.randomUUID();
+  const input=new File([new Uint8Array(4194304),'end'],'sample.pdf');
+  const parts:Uint8Array<ArrayBuffer>[]=[];
+  await sealStream(input,password,recovery,async b=>{parts.push(b)});
+  assert.equal(parts.length,3);
+  for(const credential of [{password},{recovery}]){
+    let n=0;
+    assert.equal(await openStream(new Blob(parts),credential,async b=>{n+=b.length}),'sample.pdf');
+    assert.equal(n,input.size);
+  }
+  const discard=async()=>{};
+  await assert.rejects(openStream(new Blob(parts.slice(0,2)),{recovery},discard));
+  parts[2][0]^=1;
+  await assert.rejects(openStream(new Blob(parts),{recovery},discard));
+});
