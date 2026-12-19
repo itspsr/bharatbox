@@ -1,3 +1,4 @@
+import 'drop.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'backup.dart';
@@ -30,6 +31,12 @@ class _ScanServerState extends State<ScanServer> {
         if (!mounted || done || !ModalRoute.of(context)!.isCurrent) return;
         for (final barcode in capture.barcodes) {
           try {
+            if (barcode.rawValue?.startsWith('bbdrop:v1:')==true) {
+              DropTarget.parse(barcode.rawValue!);
+              done=true;
+              Navigator.pop(context,barcode.rawValue);
+              return;
+            }
             final origin = scannedOrigin(barcode.rawValue ?? '');
             done = true;
             Navigator.pop(context, origin);

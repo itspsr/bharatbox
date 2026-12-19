@@ -37,7 +37,7 @@ if system=="Darwin":
     folder=Path("dist/dmg")
     folder.mkdir()
     shutil.copy2(exe,folder/exe.name)
-    (folder/"Read me.txt").write_text("Copy Start BharatBox to a writable local folder before opening. Beta photo server only.")
+    (folder/"Read me.txt").write_text("Copy Start BharatBox to a writable local folder before opening. Family Preview • Keep a second copy of your files.")
     subprocess.run(["hdiutil","create","-srcfolder",folder,"-volname","BharatBox","-format","UDZO",str(prefix)+"-universal.dmg"],check=True)
 else:
     suffix="windows" if system=="Windows" else "linux-x64"

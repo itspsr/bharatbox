@@ -1,0 +1,50 @@
+import * as Y from 'yjs'
+
+if(location.hostname==='127.0.0.1'){
+ const doc=new Y.Doc()
+ const cells=doc.getMap('cells')
+ const status=document.querySelector('#presence')
+ const grid=document.querySelector('#live')
+ let socket
+ for(let i=0;i<24;i++){
+  const input=document.createElement('input')
+  input.disabled=true
+  input.maxLength=160
+  input.setAttribute('aria-label','Live '+'ABC'[i%3]+(1+Math.floor(i/3)))
+  input.oninput=()=>cells.set(String(i),input.value)
+  grid.append(input)
+ }
+ cells.observe(event=>{
+  for(const key of event.keysChanged){
+   const input=grid.children[Number(key)]
+   if(input&&input.value!==cells.get(key))input.value=cells.get(key)||''
+  }
+ })
+ doc.on('update',(bytes,origin)=>{
+  if(origin!=='server'&&socket.readyState===WebSocket.OPEN)socket.send(bytes)
+ })
+ function connect(){
+  socket=new WebSocket('ws://'+location.host+'/live')
+  socket.binaryType='arraybuffer'
+  let initial=true
+  socket.onopen=()=>socket.send(location.hash.slice(1))
+  socket.onmessage=({data})=>{
+   if(typeof data==='string'){
+    status.textContent=data+' tabs online'
+    return
+   }
+   Y.applyUpdate(doc,new Uint8Array(data),'server')
+   if(initial){
+    initial=false
+    socket.send(Y.encodeStateAsUpdate(doc))
+    for(const input of grid.children)input.disabled=false
+   }
+  }
+  socket.onclose=event=>{
+   const retry=![1008,1009,1011].includes(event.code)
+   status.textContent=retry?'Offline · tab khula rakho, reconnect ho raha hai':'Save nahi hua · edits copy karo'
+   if(retry)setTimeout(connect,2000)
+  }
+ }
+ connect()
+}

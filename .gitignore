@@ -13,3 +13,11 @@ bharatbox_data/
 *.keystore
 
 artifacts/
+
+*.p12
+*.pfx
+*.mobileprovision
+*.pem
+*.key
+.env
+secrets/

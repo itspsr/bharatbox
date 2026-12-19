@@ -135,7 +135,7 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
         <p>3 · Naye address se sign in karke neeche ka QR scan karo. Phone par backup folder chuno.</p>
       </details>
       <ConnectPhone />
-      <details className="my-4"><summary>BharatBox 2.0.0 · Updates</summary>
+      <details className="my-4"><summary>BharatBox 2.1.0 · Updates</summary>
         <p>Check karne par browser GitHub se release list maangega. Update se pehle backup lo.</p>
         <button onClick={checkVersion}>Check GitHub releases</button> <span role="status">{version}</span>
         <a className="underline" href="https://github.com/itspsr/bharatbox/releases" rel="noreferrer" target="_blank">Release notes</a>

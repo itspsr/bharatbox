@@ -27,11 +27,9 @@ jobs:
           grep -F "version: ${tag#v}+" mobile/pubspec.yaml
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - run: npm ci && npm ci --prefix sheets && npm ci --prefix portable
-      - run: npm run lint && npm run build && npm test && node --test portable/test.mjs && python3 -m unittest portable.test_index
+      - run: npm run lint && npm run build && npm test && node --test portable/test.mjs && python3 -m unittest portable.test_index scripts.test_mirror
   desktop:
     needs: verify
-    if: >-
-      github.ref != 'refs/heads/main' || !startsWith(github.event.head_commit.message, 'chore: publish v2.0.0 family preview')
     strategy:
       fail-fast: false
       matrix:
@@ -70,8 +68,6 @@ jobs:
           if-no-files-found: error
   phone:
     needs: verify
-    if: >-
-      github.ref != 'refs/heads/main' || !startsWith(github.event.head_commit.message, 'chore: publish v2.0.0 family preview')
     strategy:
       fail-fast: false
       matrix:
@@ -136,11 +132,9 @@ jobs:
           path: artifacts/*
           if-no-files-found: error
   publish:
-    needs: [verify, desktop, phone]
+    needs: [verify, desktop, phone, container]
     if: >-
-      always() && !cancelled() && needs.verify.result == 'success' &&
-      (github.ref_type == 'tag' || (github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'chore: publish v2.0.0'))))
+      github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'chore: publish v2.1.0')))
     permissions:
       actions: read
       contents: write
@@ -150,36 +144,21 @@ jobs:
       TAG: ${{ needs.verify.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
-      # Promote the exact five previously tested packages on the initial release.
-      # Future tag builds and dispatches always use packages from their own run.
-      - name: Check candidate provenance
-        id: artifacts
-        run: |
-          run="$GITHUB_RUN_ID"
-          if [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" == push ]] && [ "$(git log -1 --format=%s)" = 'chore: publish v2.0.0 family preview' ]; then
-            run=50506849660
-            candidate=6597667e7039707ae2e683ee97428b30eda711af
-            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '.head_sha + ":" + .conclusion')" = "$candidate:success"
-            git fetch --no-tags --depth=1 origin "$candidate"
-            git diff --exit-code "$candidate" "$GITHUB_SHA" -- mobile portable scripts/release_desktop.py package.json package-lock.json
-          fi
-          echo "id=$run" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
-          github-token: ${{ github.token }}
-          run-id: ${{ steps.artifacts.outputs.id }}
           pattern: package-*
           merge-multiple: true
           path: artifacts
       - run: |
-          test -d artifacts
-          if [ "${{ steps.artifacts.outputs.id }}" = 50506849660 ]; then
-            for ext in apk aab dmg exe deb xcarchive.zip windows-portable.zip linux-x64-portable.zip; do
-              ls artifacts/BharatBox-*"$ext"
-            done
-          fi
+          set -eu
+          for ext in apk aab dmg exe deb xcarchive.zip windows-portable.zip linux-x64-portable.zip; do
+            ls artifacts/BharatBox-"$TAG"-*"$ext" || test -f "artifacts/BharatBox-$TAG.$ext"
+          done
           (cd artifacts && sha256sum BharatBox-* > SHA256SUMS && sha256sum -c SHA256SUMS)
-          gh release create "$TAG" artifacts/* --target "$GITHUB_SHA" --prerelease --generate-notes --notes-file CHANGELOG.md --title "BharatBox $TAG · Family preview"
+          gh release create "$TAG" artifacts/* --target "$GITHUB_SHA" --prerelease --notes-file CHANGELOG.md --title "BharatBox $TAG · Family Preview"
+          mkdir downloaded
+          gh release download "$TAG" --dir downloaded
+          (cd downloaded && cmp SHA256SUMS ../artifacts/SHA256SUMS && sha256sum -c SHA256SUMS)
 
   container:
     needs: verify

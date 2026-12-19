@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { request } from './api';
 import { transmit, type PendingUpload } from './upload';
-import { newRecoveryKey, seal, unseal, vaultLimit } from './vault-crypto';
+import { newRecoveryKey, seal, unseal, vaultLimit, streamLimit, stageVault } from './vault-crypto';
 
 function download(file: File) {
   const url = URL.createObjectURL(file);
@@ -26,18 +26,26 @@ export function Vault({ onChange }: { onChange: () => void }) {
     const file = data.get('file') as File;
     const password = String(data.get('password') ?? '');
     const key = data.get('key') as File | null;
+    let cleanup: (()=>Promise<void|undefined>)|undefined;
     setBusy(true);
     setStatus('Processing locally…');
     try {
       if (key && key.size > 128) throw new Error('Invalid recovery key');
       const recovery = key ? (await key.text()).trim() : '';
       if (!protect) {
-        download(await unseal(file, key ? { recovery } : { password }));
+        const credential = key ? { recovery } : { password };
+        if(await file.slice(0,4).text()==='BBV2'){
+          const staged=await stageVault(file,credential);
+          download(staged.file);
+          setTimeout(staged.remove,60000);
+        }else download(await unseal(file,credential));
         setStatus('Decrypted copy sent to Downloads. Store it securely.');
       } else {
-        if (file.size > vaultLimit) return setStatus('Choose a file up to 32 MiB.');
+        if (file.size > streamLimit) return setStatus('Choose a file up to 4 GiB.');
         if (password !== data.get('confirm')) return setStatus('Passphrases do not match.');
-        const encrypted = await seal(file, password, recovery);
+        const staged=file.size>vaultLimit?await stageVault(file,{password},{password,recovery}):undefined;
+        cleanup=staged?.remove;
+        const encrypted = staged?.file ?? await seal(file, password, recovery);
         const created = await request<Pick<PendingUpload, 'id' | 'partBytes'>>('drive/uploads', 'POST',
           { name: encrypted.name, bytes: encrypted.size });
         try {
@@ -57,13 +65,14 @@ export function Vault({ onChange }: { onChange: () => void }) {
       setStatus(protect ? 'Unable to save. Check your recovery key, quota and connection.'
         : 'Unable to decrypt. Check your file and credential.');
     } finally {
+      await cleanup?.();
       setBusy(false);
     }
   }
 
   return <section className="panel grid gap-4 rounded-xl p-5">
     <h2 className="text-xl font-semibold">Private vault</h2>
-    <p>Encrypt up to 32 MiB in this browser before uploading to Drive. File size and upload time remain visible.</p>
+    <p>Encrypt up to 4 GiB in this browser before uploading to Drive. Large files need free browser storage and enough account quota. Keep your original until you verify recovery.</p>
     <p>Either your passphrase or your recovery key can unlock a copy. Keep the key offline and separate from Drive. Losing both permanently locks your files.</p>
     <label className="grid gap-1">Action
       <select disabled={busy} value={mode} onChange={event => { setMode(event.target.value); setStatus(''); }}>

@@ -68,3 +68,67 @@ export async function unseal(data: Blob, credential: { password: string } | { re
   if (!validName(name)) throw new Error('Invalid name');
   return new File([raw.subarray(separator + 1)], name, { type: 'application/octet-stream' });
 }
+
+// BBV2 stores an authenticated BBV1 manifest wrapping a fresh content key,
+// original filename and length. Each 4 MiB chunk has a distinct counter IV.
+export const streamLimit = 4 * 1024 ** 3;
+const block = 4 * 1024 ** 2;
+type Sink = (bytes: Uint8Array<ArrayBuffer>) => Promise<void>;
+function counter(i: number) {
+  const iv = new Uint8Array(12);
+  new DataView(iv.buffer).setUint32(8,i);
+  return iv;
+}
+export async function sealStream(file:File,password:string,recovery:string,write:Sink){
+  if(!validName(file.name)||file.size>streamLimit||file.size===0)throw Error('Invalid file');
+  const key=random(32), content=await aes(key);
+  const length=new Uint8Array(8);
+  new DataView(length.buffer).setFloat64(0,file.size);
+  const wrapped=await seal(new File([key,length],file.name),password,recovery);
+  const prefix=new Uint8Array(8);
+  prefix.set(encoder.encode('BBV2'));
+  new DataView(prefix.buffer).setUint32(4,wrapped.size);
+  const header=new Uint8Array(await new Blob([prefix,wrapped]).arrayBuffer());
+  await write(header);
+  for(let i=0;i*block<file.size;i++){
+    const raw=await file.slice(i*block,(i+1)*block).arrayBuffer();
+    await write(new Uint8Array(await crypto.subtle.encrypt(cipher(counter(i),header),content,raw)));
+  }
+}
+export async function openStream(file:Blob,credential:{password:string}|{recovery:string},write:Sink){
+  const start=new DataView(await file.slice(0,8).arrayBuffer());
+  const size=start.getUint32(4);
+  if(start.getUint32(0)!==0x42425632||size>2048)throw Error('Invalid header');
+  const header=new Uint8Array(await file.slice(0,8+size).arrayBuffer());
+  const meta=await unseal(file.slice(8,8+size),credential);
+  if(meta.size!==40)throw Error('Invalid manifest');
+  const bytes=await meta.arrayBuffer(), content=await aes(bytes.slice(0,32));
+  const length=new DataView(bytes).getFloat64(32);
+  const count=Math.ceil(length/block);
+  if(!Number.isSafeInteger(length)||length<=0||length>streamLimit||file.size!==header.length+length+count*16)throw Error('Incomplete file');
+  for(let i=0;i<count;i++){
+    const offset=header.length+i*(block+16);
+    const encrypted=await file.slice(offset,offset+block+16).arrayBuffer();
+    await write(new Uint8Array(await crypto.subtle.decrypt(cipher(counter(i),header),content,encrypted)));
+  }
+  return meta.name;
+}
+
+// Only publish the result after all writes and authentication checks succeed.
+export async function stageVault(file:File,credential:{password:string}|{recovery:string},protect?:{password:string;recovery:string}){
+  const dir=await navigator.storage.getDirectory();
+  const id=crypto.randomUUID()+'.bbvault';
+  const handle=await dir.getFileHandle(id,{create:true});
+  const remove=()=>dir.removeEntry(id).catch(()=>undefined);
+  try{
+    const stream=await handle.createWritable();
+    const write:Sink=bytes=>stream.write(bytes);
+    let name=id;
+    try{
+      if(protect)await sealStream(file,protect.password,protect.recovery,write);
+      else name=await openStream(file,credential,write);
+      await stream.close();
+    }catch(error){await stream.abort().catch(()=>undefined);throw error;}
+    return {file:new File([await handle.getFile()],name),remove};
+  }catch(error){await remove();throw error;}
+}

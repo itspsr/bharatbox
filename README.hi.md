@@ -1,13 +1,130 @@
+# BharatBox
+
 [English](README.md)
 
-# भारतबॉक्स · परिवार की तस्वीरें और निजी लॉकर
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/social.png">
+  <img src="docs/social.png" width="690" alt="BharatBox · Family photos and a private locker">
+</picture>
 
-सॉफ़्टवेयर का मासिक शुल्क ₹0 है। कंप्यूटर, बिजली और बैकअप ड्राइव का खर्च अलग है। पाँच मिनट में शुरुआत हमारा लक्ष्य है।
+घर का अपना फोटो क्लाउड और फैमिली लॉकर। सॉफ्टवेयर के लिए ₹0/माह।
 
-1. [डाउनलोड](https://itspsr.github.io/bharatbox/download.html) से अपने कंप्यूटर का पोर्टेबल पैकेज चुनें। चेकसम मिलाकर फ़ाइल अलग फ़ोल्डर में खोलें।
-2. Start BharatBox चलाएँ। अपने निजी वाई-फ़ाई पर फ़ोन कैमरे से क्यूआर स्कैन करें। एक नमूना तस्वीर भेजें।
-3. कंप्यूटर पर तस्वीर खोलें और दूसरी ड्राइव की कॉपी जाँचें। साझा करना बंद करें। पोर्टेबल ट्रांसफ़र एन्क्रिप्टेड नहीं है।
+</div>
 
-आधार, पैन या बीमा की निजी प्रतियों के लिए [पूरा सर्वर](docs/INSTALL.md) और Vault इस्तेमाल करें। पहले किसी नमूना फ़ाइल की रिकवरी जाँचें। हर फ़ाइल की सीमा 32 MiB है। रिकवरी कुंजी अलग रखें। यह सरकारी दस्तावेज़ जारी नहीं करता।
+[![Release](https://img.shields.io/github/v/release/itspsr/bharatbox?include_prereleases)](https://github.com/itspsr/bharatbox/releases) [![Downloads](https://img.shields.io/github/downloads/itspsr/bharatbox/total)](https://github.com/itspsr/bharatbox/releases) [![Stars](https://img.shields.io/github/stars/itspsr/bharatbox)](https://github.com/itspsr/bharatbox) [![CI](https://img.shields.io/github/actions/workflow/status/itspsr/bharatbox/ci.yml)](https://github.com/itspsr/bharatbox/actions) [![License](https://img.shields.io/github/license/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/blob/main/LICENSE)
 
-[हिन्दी गाइड](https://itspsr.github.io/bharatbox/hindi.html) · [बैकअप](docs/backup.md) · [योजना](ROADMAP.md)
+[Website](https://itspsr.github.io/bharatbox/) · [Download](https://github.com/itspsr/bharatbox/releases) · [Docs](docs/INSTALL.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+
+पुराने लैपटॉप और हार्ड डिस्क पर अपनी फोटो लाइब्रेरी बनाएं। पहले घर के वाई-फाई पर एक फोटो भेजकर उसकी कॉपी खोलें।
+
+![Drive workspace](docs/tour/workspace-small.webp)
+
+<details>
+<summary>विषय सूची</summary>
+
+[Features](#features) · [Gallery](#gallery) · [Download](#download) · [Quick start](#quick-start) · [FAQ](#faq)
+
+</details>
+
+## Kyun BharatBox?
+
+- मासिक सॉफ्टवेयर शुल्क नहीं। बिजली और डिस्क का खर्च अलग है।
+- ओरिजिनल फाइल रखने की जगह खुद चुनें।
+- पुराने कंप्यूटर का दोबारा इस्तेमाल करें।
+- फोन जोड़ने के लिए आसान हिंग्लिश निर्देश।
+- फाइलों के साथ परिवार की लिस्ट और रिमाइंडर रखें।
+
+## Features
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Drive, Photos, Notes, Reminders, Sheets, Vault | Available | Docker Compose वाला पूरा सर्वर |
+| Portable 2.1 | Beta | अलग स्टोरेज, बेसिक टूल और 24 सेल की शीट |
+| Photo Drop | Beta | एक ही वर्जन का फोन ऐप खुला रखें |
+| Vault | Beta | डेस्कटॉप पर 4 GiB तक, खाली जगह जरूरी |
+| Pi image, automatic tray launch | Planned | डिवाइस पर जांच बाकी |
+
+## Gallery
+
+| Notes | Reminders |
+| --- | --- |
+| ![Notes editor](docs/tour/notes.webp) | ![Family reminders](docs/tour/reminders.webp) |
+| ![Sheet editor](docs/tour/sheets.webp) | ![Vault](docs/tour/vault.webp) |
+
+## Download
+
+उसी रिलीज की SHA256SUMS सूची से फाइल मिलाएं। प्रीव्यू में कुछ पैकेज उपलब्ध नहीं हो सकते।
+
+| Platform | Install | SHA-256 |
+| --- | --- | --- |
+| Android APK · debug if marked | [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases) |
+| iOS · developer archive | [Guide](docs/IOS_SIDELOAD.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases) |
+| macOS DMG | [Guide](docs/MACOS_GATEKEEPER.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases) |
+| Windows EXE / ZIP | [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases) |
+| Linux DEB / ZIP · AppImage planned | [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases) |
+| Docker | [Guide](docs/INSTALL.md) | — |
+| Pendrive | [Guide](docs/PENDRIVE.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases) |
+| Pi image · planned | [Guide](docs/PENDRIVE.md) | — |
+
+## Quick start
+
+Portable 2.1 का लक्ष्य पांच मिनट है।
+
+1. Start BharatBox in a writable folder. Laptop par app kholo.
+2. Tap QR dikhao. Same Wi-Fi par BharatBox 2.1 app mein Scan server QR chuno.
+3. Send one photo. Computer par refresh karke copy kholo aur sharing band karo.
+
+## Remote access
+
+पहले प्राइवेट कनेक्शन लगाएं। [Remote access](docs/REMOTE_ACCESS.md)
+
+## Backup
+
+दूसरी डिस्क से एक फाइल वापस लाकर देखें। [Backup](docs/BACKUP.md)
+
+## Pendrive
+
+ड्राइव निकालने से पहले ऐप बंद करें। [Plug and play](docs/PENDRIVE.md) · [Hotspot](docs/HOTSPOT_MODE.md)
+
+## Comparison
+
+| BharatBox | Google Drive / Photos | iCloud | DigiLocker |
+| --- | --- | --- | --- |
+| अपना कंप्यूटर | गूगल क्लाउड | एप्पल डिवाइस सिंक | जारी दस्तावेज |
+
+## Roadmap
+
+[2.1 milestones](ROADMAP.md) · [Known limitations](docs/KNOWN_ISSUES.md)
+
+Portable और पूरे सर्वर की लाइब्रेरी अलग हैं। ओरिजिनल संभालकर रखें।
+
+## FAQ
+
+<details>
+<summary>पहले कैसे आजमाएं?</summary>
+
+[Sample workspace](https://itspsr.github.io/bharatbox/try.html) · [Study Hub](docs/STUDY_HUB.md)
+
+</details>
+
+<details>
+<summary>क्या ट्रांसफर के बीच ड्राइव निकाल सकते हैं?</summary>
+
+कॉपी पूरी होने दें, ऐप बंद करें और सिस्टम से ड्राइव इजेक्ट करें।
+
+</details>
+
+## Contributing
+
+[Good first issues](https://github.com/itspsr/bharatbox/issues?q=is%3Aopen+label%3A%22good+first+issue%22) · [FOSS United](https://fossunited.org/) · [Community](https://github.com/itspsr/bharatbox/discussions/34) · [Support](https://itspsr.github.io/bharatbox/#support) · [Family trials](marketing/FAMILIES.md)
+
+## Security
+
+सुरक्षा की समस्या मेंटेनर को निजी ईमेल से बताएं।
+
+## License
+
+[AGPL-3.0](LICENSE) · सभी योगदानकर्ताओं और परीक्षण करने वाले परिवारों का धन्यवाद।
+
+[Made in India · BharatBox](https://itspsr.github.io/bharatbox/)

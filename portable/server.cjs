@@ -1,3 +1,4 @@
+/* global BB_TOOLS */
 /* eslint-disable @typescript-eslint/no-require-imports */
 const fs = require('node:fs')
 const path = require('node:path')
@@ -11,6 +12,9 @@ fs.mkdirSync(root,{recursive:true,mode:0o700})
 const db = new DatabaseSync(path.join(root,'photos.sqlite'))
 db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
 CREATE TABLE IF NOT EXISTS photos(hash TEXT PRIMARY KEY,name TEXT,size INTEGER,added INTEGER);
+CREATE TABLE IF NOT EXISTS pending(id TEXT PRIMARY KEY,name TEXT,size INTEGER,sha TEXT,updated INTEGER);
+CREATE TABLE IF NOT EXISTS trash(hash TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS desk(id INTEGER PRIMARY KEY,revision INTEGER,data TEXT);
 CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(name,hash UNINDEXED);`)
 const token = () => randomBytes(24).toString('hex')
 const admin = token()
@@ -24,15 +28,25 @@ const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="v
 body{margin:auto;max-width:900px;padding:5vw;background:#f4faf7;color:#0b392f;font:17px/1.5 system-ui}
 section{background:white;border:1px solid #cedeD7;border-radius:20px;padding:24px;margin:20px 0}h1{line-height:1.1;font-size:clamp(32px,5vw,60px);letter-spacing:-.045em}
 button,input{font:inherit;padding:12px;max-width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #789789}button{background:#0b392f;color:white;cursor:pointer}
-#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px}a{overflow-wrap:anywhere;color:inherit}img{width:100%;max-width:320px;aspect-ratio:1;object-fit:cover;border-radius:12px}progress{accent-color:#147453;width:100%}</style>
-<b>◈ BharatBox · Portable 2.0 Beta</b>
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px}a{overflow-wrap:anywhere;color:inherit}img{width:100%;max-width:320px;aspect-ratio:1;object-fit:cover;border-radius:12px}progress{accent-color:#147453;width:100%}details{padding:16px 0;border-bottom:1px solid #daebe2}summary{font-weight:bold;cursor:pointer}textarea{width:100%;box-sizing:border-box;font:inherit;padding:12px}#sheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}#sheet input{min-width:0}input,button{margin:3px 0}button:hover{background:#145744}#code img{object-fit:contain}</style>
+<b>◈ BharatBox · Portable 2.1 Beta</b>
 <select id="lang" aria-label="Language"><option>हिन्दी</option><option>English</option><option>தமிழ்</option><option>తెలుగు</option><option>मराठी</option><option>বাংলা</option><option>ગુજરાતી</option></select><h1 id="title">Photo Drop</h1><div id="health"></div>
-<section id="host" hidden><b>1 · Server chalu hai</b><p>2 · Apne Wi-Fi par phone ka camera kholo. Sirf trusted network par use karein. Transfer encrypted nahi hai. QR se 10 minute tak koi bhi upload kar sakta hai.</p>
+<section id="host" hidden><b>1 · Server chalu hai</b><p>2 · BharatBox app mein Scan server QR chuno. Sirf apne private Wi-Fi par use karo. QR se 10 minute tak koi bhi upload kar sakta hai.</p>
 <button id="pair">QR dikhao</button> <button id="stop">Sharing band karo</button><div id="code"></div>
 <details><summary>Router nahi hai?</summary>Phone ka hotspot on karke laptop connect karo. Agar QR nahi chalta, device isolation check karo.</details></section>
-<section><h2>3 · Photos bhejo</h2>Original quality · JPG, PNG, WebP, MP4 · 1 GB each<p><input aria-label="Photos" id="files" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.mp4"></p>
+<section><h2>3 · Photos bhejo</h2>Original quality · 1 GB each<p><input aria-label="Photos" id="files" type="file" multiple ></p>
 <button id="send">Backup shuru karo</button><progress id="bar" value="0"></progress><output id="status" aria-live="polite"></output></section>
-<section id="library" hidden><button id="wa">WhatsApp media</button> <button id="all">Sab dekho</button><p>Naam se filter hota hai. Delete se pehle original check karo.</p><input type="search" id="query" placeholder="Goa trip 2025" aria-label="Naam se dhoondo"><p id="count"></p><div id="list"></div></section>
+<section id="library" hidden><h2>Drive · Photos</h2><button id="wa">WhatsApp media</button> <button id="all">Sab dekho</button><button id="checkphotos">Review · Beta</button><button id="trash">Trash</button><p>Latest 200 files · Photo dekhkar decide karo. Trash se restore kar sakte ho. Disk space free nahi hoga.</p><div id="review"></div><input type="search" id="query" placeholder="Goa trip 2025" aria-label="Naam se dhoondo"><p id="count"></p><div id="list"></div></section>
+<section id="desk" hidden><h2>Family workspace</h2>
+<details><summary>Notes</summary><textarea maxlength="60000" id="notes" rows="6" aria-label="Family note"></textarea></details>
+<details><summary>Reminders <span id="due"></span></summary><input id="task" placeholder="Renew insurance" aria-label="Reminder"><input type="datetime-local" aria-label="Due" id="when"></details>
+<details><summary>Sheets</summary><p>Household budget</p><div id="sheet"></div><output id="total"></output></details>
+<details><summary>Live Sheets · Beta</summary><p>Same computer par do tabs kholo. Offline edits ke liye tab khula rakho. <output id="presence"></output></p><div id="live" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr))"></div></details>
+<button id="save">Save workspace</button> <output id="saved"></output>
+<details><summary>Vault · 4 GiB beta</summary><p>Keep the recovery file offline. Select it to encrypt or recover. Download a saved .bbvault from Drive before opening it.</p>
+<button id="recover">Create recovery file</button><p><label>Recovery file <input type="file" id="backup"></label></p>
+<label>Document <input type="file" id="private"></label><p><label>Passphrase (12+ characters) <input type="password" id="pass" autocomplete="off"></label></p>
+<button id="lock">Encrypt and save</button><button id="unlock">Decrypt copy</button> <output id="state"></output></details></section>
 <script>
 const el=id=>document.getElementById(id), key=location.hash.slice(1)
 const labels=[
@@ -69,7 +83,7 @@ async function refresh(){
  for(const item of data.photos){
   const a=document.createElement('a');a.textContent=item.name;a.download=item.name
   a.href='/file/'+item.hash+'?k='+item.key
-  if(!/mp4$/i.test(item.name)){
+  if(/\\.(jpg|jpeg|png|webp)$/i.test(item.name)){
    const img=new Image();img.loading='lazy';img.src=a.href;img.alt='';a.prepend(img)
   }
   el('list').append(a)
@@ -99,24 +113,36 @@ el('send').onclick=async()=>{
   if(!el('library').hidden)await refresh()
  }catch(e){report(e);btn.textContent='Retry'}finally{btn.disabled=el('files').disabled=false}
 }
+${typeof BB_TOOLS==='string'?BB_TOOLS:''}
 </script></html>`
+function cleanParts(){
+ const cutoff=Date.now()-3600000
+ for(const entry of fs.readdirSync(root,{withFileTypes:true})){
+  if(!entry.isFile()||!/^([a-f0-9]{48})[.]part$/.test(entry.name))continue
+  const file=path.join(root,entry.name)
+  if(fs.statSync(file).mtimeMs<cutoff&&!busy.has(entry.name.slice(0,48)))fs.rmSync(file,{force:true})
+ }
+ db.prepare('DELETE FROM pending WHERE updated<?').run(cutoff)
+}
 setInterval(()=>{
+ cleanParts()
  for(const [id,j] of jobs)if(Date.now()-j.updated>3600000){
   if(fs.existsSync(j.file))fs.rmSync(j.file,{force:true})
   jobs.delete(id)
  }
 },60000).unref()
 const busy = new Set()
+cleanParts()
 async function handle(req,res){
  const url=new URL(req.url,local)
  const p=url.pathname
- const isLocal=req.socket.localAddress==='127.0.0.1' && req.headers.host==='127.0.0.1:'+port
+ const isLocal=!req.socket.encrypted && req.socket.localAddress==='127.0.0.1' && req.headers.host==='127.0.0.1:'+port
  const owner=isLocal && req.headers.authorization==='Bearer '+admin
  const json=x=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(x))}
  const fail=n=>{res.statusCode=n;res.end()}
  res.setHeader('Cache-Control','no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
- res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'")
+ res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws://127.0.0.1:"+port+"")
  if(p==='/health')return json({ok:true})
  if(p==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(page)}
  if(isLocal && p.startsWith('/file/')){
@@ -124,14 +150,19 @@ async function handle(req,res){
   if(url.searchParams.get('k')!==fileKey(hash))return fail(403)
   const row=db.prepare('SELECT name FROM photos WHERE hash=?').get(hash)
   if(!row||!/^\w{64}$/.test(hash))return fail(404)
-  res.setHeader('Content-Type',({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',mp4:'video/mp4'})[row.name.split('.').pop().toLowerCase()])
+  res.setHeader('Content-Disposition','attachment')
+  res.setHeader('Content-Type',({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',mp4:'video/mp4'})[row.name.split('.').pop().toLowerCase()]||'application/octet-stream')
   return fs.createReadStream(path.join(root,hash)).on('error',()=>res.destroy()).pipe(res)
  }
- if(!owner && !(guest && Date.now()<expires && req.headers.authorization==='Bearer '+guest))return fail(403)
- if(owner && p==='/photos'){
+ if(!owner && !(req.socket.encrypted && guest && Date.now()<expires && req.headers.authorization==='Bearer '+guest))return fail(403)
+ if(owner && p==='/desk' && req.method==='GET'){
+  const record=db.prepare('SELECT revision,data FROM desk WHERE id=1').get()
+  return json(record?{...JSON.parse(record.data),revision:record.revision}:{revision:0})
+ }
+ if(owner && (p==='/photos'||p==='/trash')){
 
   const q=url.searchParams.get('q')?.slice(0,120).match(/[\p{L}\p{M}\d]+/gu)?.filter(x=>!['ka','ki','ke'].includes(x))?.map(x=>'"'+x+'"*').join(' AND ')
-  const photos=q?db.prepare('SELECT * FROM photos WHERE hash IN (SELECT hash FROM search WHERE search MATCH ?) ORDER BY added DESC LIMIT 200').all(q):db.prepare('SELECT * FROM photos ORDER BY added DESC LIMIT 200').all()
+  const photos=p==='/trash'?db.prepare('SELECT photos.* FROM photos JOIN trash USING(hash) ORDER BY added DESC LIMIT 200').all():q?db.prepare('SELECT * FROM photos WHERE hash NOT IN (SELECT hash FROM trash) AND hash IN (SELECT hash FROM search WHERE search MATCH ?) ORDER BY added DESC LIMIT 200').all(q):db.prepare('SELECT * FROM photos WHERE hash NOT IN (SELECT hash FROM trash) ORDER BY added DESC LIMIT 200').all()
   const s=fs.statfsSync(root)
   return json({photos:photos.map(x=>({...x,key:fileKey(x.hash)})),free:(s.bavail*s.bsize/1e9).toFixed(1),minutes:Math.floor(process.uptime()/60)})
  }
@@ -141,11 +172,13 @@ async function handle(req,res){
   if(p==='/stop')return json({})
   const ip=Object.values(require('node:os').networkInterfaces()).flat().find(x=>x.family==='IPv4'&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x.address))?.address
   if(!ip)return fail(409)
-  const link=createServer(route)
+  const pair=await require('selfsigned').generate([{name:'commonName',value:'BharatBox'}],{keySize:2048,algorithm:'sha256'})
+  const fingerprint=new (require('node:crypto').X509Certificate)(pair.cert).fingerprint256.replaceAll(':','').toLowerCase()
+  const link=require('node:https').createServer({key:pair.private,cert:pair.cert,minVersion:'TLSv1.2'},route)
   await new Promise((resolve,reject)=>link.once('error',reject).listen(port,ip,resolve))
   lan=link; guest=token();expires=Date.now()+600000
   setTimeout(()=>{if(lan===link){guest=null;link.close();link.closeAllConnections();lan=null}},600000).unref()
-  return json({qr:await QR.toDataURL('http://'+ip+':'+port+'/#'+guest,{width:320})})
+  return json({qr:await QR.toDataURL('bbdrop:v1:'+ip+':'+port+':'+fingerprint+':'+guest,{width:320})})
  }
  const id=p.slice(6), job=jobs.get(id)
  if(p.startsWith('/part/')&&job&&job.key===req.headers.authorization&&req.method==='GET')return json({offset:job.offset,duplicate:job.duplicate})
@@ -153,11 +186,43 @@ async function handle(req,res){
  let n=0;const chunks=[]
  for await(const chunk of req){n+=chunk.length;if(n>2097152)return fail(413);chunks.push(chunk)}
  const buf=Buffer.concat(chunks)
+ if(owner&&/^\/(trash|restore)\/[0-9a-f]{64}$/.test(p)){
+  const hash=p.split('/')[2]
+  const row=db.prepare('SELECT name FROM photos WHERE hash=?').get(hash)
+  if(!row||!/[.](jpe?g|png|webp)$/i.test(row.name))return fail(404)
+  db.prepare(p.startsWith('/trash/')?'INSERT OR IGNORE INTO trash VALUES(?)':'DELETE FROM trash WHERE hash=?').run(hash)
+  return json({})
+ }
+ if(owner&&p==='/desk'){
+  const data=JSON.parse(buf)
+  if(!Array.isArray(data.cells)||data.cells.length!==24||buf.length>400000)return fail(400)
+  const old=db.prepare('SELECT revision FROM desk WHERE id=1').get()?.revision||0
+  if(old!==data.revision)return fail(409)
+  db.prepare('INSERT OR REPLACE INTO desk VALUES(1,?,?)').run(old+1,buf.toString())
+  return json({revision:old+1})
+ }
  if(p==='/new'){
-  const {name,size}=JSON.parse(buf)
-  if(typeof name!=='string'||name.length>200||!/^.+\.(jpe?g|png|webp|mp4)$/i.test(name)||!Number.isSafeInteger(size)||size<1||size>1e9||jobs.size>=500)return fail(400)
-  const id=token()
-  jobs.set(id,{updated:Date.now(),name,size,key:req.headers.authorization,offset:0,digest:createHash('sha256'),file:path.join(root,id+'.part')})
+  const {name,size,sha,resume}=JSON.parse(buf)
+  if(typeof name!=='string'||name.length>200||!name||/[\x00-\x1f/\\]/.test(name)||(!owner&&!/^.+\.(jpe?g|png|webp|mp4)$/i.test(name))||!Number.isSafeInteger(size)||size<1||size>(owner&&name.endsWith(".bbvault")?4295000000:1e9)||jobs.size>=500)return fail(400)
+  if(sha!==undefined&&(typeof sha!=='string'||!/^[a-f0-9]{64}$/.test(sha)))return fail(400)
+  if(resume!==undefined&&(!sha||typeof resume!=='string'||!/^[a-f0-9]{48}$/.test(resume)))return fail(400)
+  const id=resume||token(),file=path.join(root,id+'.part')
+  const digest=createHash('sha256')
+  let offset=0
+  if(resume){
+   const row=db.prepare('SELECT * FROM pending WHERE id=?').get(id)
+   if(!row||row.name!==name||row.size!==size||row.sha!==sha||busy.has(id)||Date.now()-row.updated>3600000)return fail(409)
+   busy.add(id)
+   try{
+    if(fs.existsSync(file)){
+     if(!fs.lstatSync(file).isFile())return fail(409)
+     for await(const part of fs.createReadStream(file)){digest.update(part);offset+=part.length}
+    }
+    if(offset>=size)return fail(409)
+   }finally{busy.delete(id)}
+  }
+  if(sha)db.prepare('INSERT OR REPLACE INTO pending VALUES(?,?,?,?,?)').run(id,name,size,sha,Date.now())
+  jobs.set(id,{updated:Date.now(),name,size,sha,key:req.headers.authorization,offset,digest,file})
   return json({id})
  }
  if(job && Number(req.headers['x-offset'])!==job.offset)return fail(409)
@@ -170,6 +235,8 @@ async function handle(req,res){
   job.digest.update(buf)
   if(job.offset+n===job.size){
    const hash=job.digest.digest('hex'), dest=path.join(root,hash)
+   db.prepare('DELETE FROM pending WHERE id=?').run(id)
+   if(job.sha&&job.sha!==hash){fs.unlinkSync(job.file);jobs.delete(id);return fail(422)}
    job.duplicate=fs.existsSync(dest)
    if(job.duplicate)fs.unlinkSync(job.file)
    else fs.renameSync(job.file,dest)
@@ -180,12 +247,15 @@ async function handle(req,res){
     db.exec('COMMIT')
    }catch(e){db.exec('ROLLBACK');throw e}
   }
+  if(job.sha)db.prepare('UPDATE pending SET updated=? WHERE id=?').run(Date.now(),id)
   job.updated=Date.now();job.offset+=n
   json({offset:job.offset,duplicate:job.duplicate})
  }catch(e){jobs.delete(id);throw e}finally{busy.delete(id)}
 }
 function route(req,res){handle(req,res).catch(()=>{res.statusCode=500;res.end()})}
-createServer(route).listen(port,'127.0.0.1',()=>{
+const localServer=createServer(route)
+require('./live.cjs')(localServer,db,local,admin)
+localServer.listen(port,'127.0.0.1',()=>{
  const url=local+'/#'+admin
  if(process.env.BB_TEST==='1')return process.send?.(url)
  const command=process.platform==='win32'?'explorer.exe':process.platform==='darwin'?'open':'xdg-open'
