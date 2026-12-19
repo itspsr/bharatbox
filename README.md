@@ -1,6 +1,34 @@
 # BharatBox
 
-**Your personal cloud, ready for AI agents.** [Connect a local MCP client](mcp/README.md) · Six read-only tools by default · [Docker setup](mcp/README.md#docker)
+**Ghar ka apna Google Photos + Family Locker. ₹0/month software, apna hardware.** Five-minute Wi-Fi setup is a target. Electricity, hardware and independent backups cost extra.
+
+[![Release](https://img.shields.io/github/v/release/itspsr/bharatbox?include_prereleases)](https://github.com/itspsr/bharatbox/releases)
+[![Downloads](https://img.shields.io/github/downloads/itspsr/bharatbox/total)](https://github.com/itspsr/bharatbox/releases)
+[![Stars](https://img.shields.io/github/stars/itspsr/bharatbox)](https://github.com/itspsr/bharatbox)
+
+[हिन्दी](README.hi.md) · [Download & checksums](https://itspsr.github.io/bharatbox/download.html#builds) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
+
+![BharatBox Drive workspace with sample files](docs/tour/workspace-small.webp)
+
+## Start with one family photo
+
+1. Portable package kholo → Start BharatBox chalao → QR dikhao.
+2. Trusted Wi-Fi par phone camera se scan karo. Ek sample photo bhejo. Refresh karke original kholo.
+3. Sharing band karo. Second copy verify karo. **Portable is unencrypted. Use the separate full server for Vault and scheduled backups.**
+
+| Edition | What works today | Planned |
+| --- | --- | --- |
+| [Full server](docs/INSTALL.md) | Compose, photo timeline, Drive, Notes, Reminders, Sheets, Vault up to 32 MiB, Study Hub beta | GB Vault, live co-editing |
+| [Android](https://itspsr.github.io/bharatbox/android.html) | Flutter beta, private server QR, scheduled folder jobs, Pocket Server | Store signing and device validation |
+| [iOS](docs/IOS_SIDELOAD.md) | Flutter developer build | TestFlight and App Store |
+| [Windows, Mac and Linux](https://github.com/itspsr/bharatbox/releases) | Portable beta package targets EXE, ZIP, universal DMG and x64 DEB. See attached files per build | Installer, notarization and AppImage |
+| [Pendrive and Pi](docs/PENDRIVE.md) | Manual USB launch on compatible desktop | Auto-start and Pi image |
+
+**Which service?** Google Photos and iCloud provide managed photo libraries. DigiLocker is for official issued documents. BharatBox stores your personal copies on hardware you maintain. No government verification or affiliation.
+
+**Router nahi hai?** Try [hotspot mode](docs/HOTSPOT_MODE.md). **Ghar se bahar?** Follow [private access](docs/REMOTE_ACCESS.md). **Drive fail hui?** Follow [recovery](docs/backup.md). [Build from source](docs/BUILDING.md) · [Study Hub](docs/STUDY_HUB.md) · [Mac](docs/MACOS_GATEKEEPER.md) · [Optional services design](docs/ARCHITECTURE.md).
+
+ [Connect a local MCP client](mcp/README.md) · Six read-only tools by default · [Docker setup](mcp/README.md#docker)
 
 **[Try the live demo →](https://itspsr.github.io/bharatbox/try.html)** · No login required · Sample data resets after 15 minutes
 
@@ -20,7 +48,7 @@
 
 </div>
 
-**[Download Android Beta 15 · 182 MiB](https://github.com/itspsr/bharatbox/releases/download/android-v0.1.0-beta.15/BharatBox-android-beta.15.apk)** · [Setup & checksum](https://itspsr.github.io/bharatbox/android.html) · [Release notes](https://github.com/itspsr/bharatbox/releases/tag/android-v0.1.0-beta.15)
+**[Previous Android Beta 15 · 182 MiB](https://github.com/itspsr/bharatbox/releases/download/android-v0.1.0-beta.15/BharatBox-android-beta.15.apk)** · [Setup & checksum](https://itspsr.github.io/bharatbox/android.html) · [Release notes](https://github.com/itspsr/bharatbox/releases/tag/android-v0.1.0-beta.15)
 
 Pocket Server 3.2 detects a single compatible USB drive and checks it before pairing. Choose English, हिन्दी or বাংলা for setup tips. This is a debug-signed beta. Export Pocket files before reinstalling.
 

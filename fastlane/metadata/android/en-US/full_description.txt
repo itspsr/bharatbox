@@ -1,0 +1,3 @@
+Keep your family photos on hardware you control. Try sample data or connect to your BharatBox server by scanning the server address. Choose a local folder for scheduled backup on unmetered Wi-Fi while charging. Android may delay jobs. Keep originals until you verify an independent backup.
+
+The full workspace requires a separately configured server. Pocket Server is a preview for trusted local networks. Local transfers in Pocket Server are unencrypted. Do not share personal records through that mode.

@@ -1,0 +1,1 @@
+Version 2.0 preview. Charging-aware Wi-Fi backups, duplicate checks with the matching server and updated setup guidance.
