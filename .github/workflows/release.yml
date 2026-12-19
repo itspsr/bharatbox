@@ -1,0 +1,156 @@
+name: BharatBox release
+on:
+  push:
+    tags: ['v*']
+    branches: [main, upgrade/india-first-v2]
+    paths: ['.github/workflows/release.yml', 'portable/**', 'mobile/**', 'scripts/release*', 'CHANGELOG.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - id: version
+        run: |
+          tag=v$(node -p 'require("./package.json").version')
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "$tag"; fi
+          grep -F "version: ${tag#v}+" mobile/pubspec.yaml
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - run: npm ci && npm ci --prefix sheets && npm ci --prefix portable
+      - run: npm run lint && npm run build && npm test && node --test portable/test.mjs && python3 -m unittest portable.test_index
+  desktop:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    env:
+      TAG: ${{ needs.verify.outputs.tag }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm ci && npm ci --prefix portable && bash portable/build.sh
+      - if: runner.os == 'macOS'
+        run: mv "dist/Start BharatBox" dist/arm64
+      - if: runner.os == 'macOS'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          architecture: x64
+      - if: runner.os == 'macOS'
+        run: |
+          node --build-sea portable/sea.json
+          mv "dist/Start BharatBox" dist/intel
+          lipo -create dist/intel dist/arm64 -output "dist/Start BharatBox"
+          lipo "dist/Start BharatBox" -verify_arch x86_64 arm64
+          codesign --force --sign - "dist/Start BharatBox"
+      - run: python scripts/release_desktop.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ runner.os }}
+          path: artifacts/*
+          if-no-files-found: error
+  phone:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26]
+    runs-on: ${{ matrix.os }}
+    env:
+      TAG: ${{ needs.verify.outputs.tag }}
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - if: runner.os == 'macOS'
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+      - run: python3 prepare.py && flutter pub get && flutter test && mkdir -p ../artifacts
+      - if: runner.os == 'Linux'
+        env:
+          BB_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          BB_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          BB_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          BB_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -eu
+          mode=debug
+          label=-debug
+          if [ -n "$BB_KEYSTORE" ]; then
+            : "${BB_ALIAS:?}" "${BB_STORE_PASSWORD:?}" "${BB_KEY_PASSWORD:?}"
+            export BB_STORE="$RUNNER_TEMP/bharatbox.jks"
+            trap 'rm -f "$BB_STORE"' EXIT
+            printf %s "$BB_KEYSTORE" | base64 -d > "$BB_STORE"
+            unset BB_KEYSTORE
+            sed -n '/^android {$/,/^}$/p' sign_candidate.py >> android/app/build.gradle.kts
+            grep -q bharatboxRelease android/app/build.gradle.kts
+            mode=release
+            label=
+          fi
+          flutter build apk --"$mode"
+          flutter build appbundle --"$mode"
+          cp build/app/outputs/flutter-apk/app-$mode.apk "../artifacts/BharatBox-$TAG$label.apk"
+          cp "$(find build/app/outputs/bundle -name '*.aab' | head -1)" "../artifacts/BharatBox-$TAG$label.aab"
+          verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$verifier" verify --verbose ../artifacts/*.apk
+          jarsigner -verify ../artifacts/*.aab
+      - if: runner.os == 'macOS'
+        run: |
+          flutter build ipa --release --no-codesign
+          ditto -c -k --keepParent build/ios/archive/Runner.xcarchive "../artifacts/BharatBox-$TAG-unsigned.xcarchive.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-mobile-${{ runner.os }}
+          path: artifacts/*
+          if-no-files-found: error
+  publish:
+    needs: [verify, desktop, phone]
+    if: >-
+      always() && !cancelled() && needs.verify.result == 'success' &&
+      (github.ref_type == 'tag' || (github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'chore: publish v2.0.0'))))
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.verify.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: artifacts
+      - run: |
+          test -d artifacts
+          (cd artifacts && sha256sum BharatBox-* > SHA256SUMS && sha256sum -c SHA256SUMS)
+          gh release create "$TAG" artifacts/* --target "$GITHUB_SHA" --prerelease --generate-notes --notes-file CHANGELOG.md --title "BharatBox $TAG · Family preview"
