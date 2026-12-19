@@ -74,3 +74,6 @@ html body main .grid article{background:var(--surface);color:var(--ink)}
 .family-grid input,.family-grid select{color:var(--ink);background:var(--canvas);border:1px solid var(--edge);border-radius:10px;padding:12px;max-width:100%}
 #home-title{max-width:22ch;text-wrap:balance}
 #home-title em{color:var(--accent);font-style:normal}
+html[lang="hi"] body{font-family:"Noto Sans Devanagari","Kohinoor Devanagari",Mangal,system-ui,sans-serif;line-height:1.75}
+html[lang="hi"] body :is(h1,h2,h3,button,a,li,p){font-family:inherit;letter-spacing:normal;line-height:1.55}
+html[lang="hi"] main li{margin-block:.75rem}

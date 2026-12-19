@@ -26,17 +26,13 @@
    if(!release)continue
    const {card,status}=entries[os]
    status.textContent=os==='iOS'?'Unsigned developer archive · App Store coming soon':os==='Android'?'Beta · check signing before installing':'Portable photo inbox only · unsigned'
-   for(const file of release.assets.filter(a=>regex.test(a.name)||a.name==='SHA256SUMS')){
+   for(const file of release.assets.filter(a=>regex.test(a.name))){
     if(!file.browser_download_url?.startsWith(base+'download/'))continue
     const a=document.createElement('a')
     a.href=file.browser_download_url
     a.textContent=file.name
     card.append(a)
-    if(file.digest?.startsWith('sha256:')){
-     const small=document.createElement('small')
-     small.textContent=file.digest
-     card.append(small)
-    }
+
    }
   }
  }catch{/* Static release link remains available offline. */}

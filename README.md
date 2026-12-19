@@ -1,6 +1,6 @@
 # BharatBox
 
-**Ghar ka apna Google Photos + Family Locker. ₹0/month software, apna hardware.** Five-minute Wi-Fi setup is a target. Electricity, hardware and independent backups cost extra.
+**Family photos and a private locker on your own hardware. ₹0/month for software.** Five-minute Wi-Fi setup is a target. Electricity, hardware and independent backups cost extra.
 
 [![Release](https://img.shields.io/github/v/release/itspsr/bharatbox?include_prereleases)](https://github.com/itspsr/bharatbox/releases)
 [![Downloads](https://img.shields.io/github/downloads/itspsr/bharatbox/total)](https://github.com/itspsr/bharatbox/releases)
@@ -12,9 +12,9 @@
 
 ## Start with one family photo
 
-1. Portable package kholo → Start BharatBox chalao → QR dikhao.
-2. Trusted Wi-Fi par phone camera se scan karo. Ek sample photo bhejo. Refresh karke original kholo.
-3. Sharing band karo. Second copy verify karo. **Portable is unencrypted. Use the separate full server for Vault and scheduled backups.**
+1. Extract the portable package, open Start BharatBox and display the QR code.
+2. Scan with your phone camera on trusted Wi-Fi. Send a sample photo, refresh the desktop page and open the copy.
+3. Stop sharing and verify an independent backup. **Portable is unencrypted. Use the separate full server for Vault and scheduled backups.**
 
 | Edition | What works today | Planned |
 | --- | --- | --- |
@@ -26,7 +26,7 @@
 
 **Which service?** Google Photos and iCloud provide managed photo libraries. DigiLocker is for official issued documents. BharatBox stores your personal copies on hardware you maintain. No government verification or affiliation.
 
-**Router nahi hai?** Try [hotspot mode](docs/HOTSPOT_MODE.md). **Ghar se bahar?** Follow [private access](docs/REMOTE_ACCESS.md). **Drive fail hui?** Follow [recovery](docs/backup.md). [Build from source](docs/BUILDING.md) · [Study Hub](docs/STUDY_HUB.md) · [Mac](docs/MACOS_GATEKEEPER.md) · [Optional services design](docs/ARCHITECTURE.md).
+**No router?** Try [hotspot mode](docs/HOTSPOT_MODE.md). **Away from home?** Follow [private access](docs/REMOTE_ACCESS.md). **Drive failure?** Follow [recovery](docs/backup.md). [Build from source](docs/BUILDING.md) · [Study Hub](docs/STUDY_HUB.md) · [Mac](docs/MACOS_GATEKEEPER.md) · [Optional services design](docs/ARCHITECTURE.md).
 
  [Connect a local MCP client](mcp/README.md) · Six read-only tools by default · [Docker setup](mcp/README.md#docker)
 
@@ -48,7 +48,7 @@
 
 </div>
 
-**[v2.0.0 family preview](https://github.com/itspsr/bharatbox/releases/tag/v2.0.0) · [Android debug APK](https://github.com/itspsr/bharatbox/releases/download/v2.0.0/BharatBox-v2.0.0-debug.apk) · [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.0.0/SHA256SUMS)**
+**[v2.0.0 family preview](https://github.com/itspsr/bharatbox/releases/tag/v2.0.0) · [Android debug APK](https://github.com/itspsr/bharatbox/releases/download/v2.0.0/BharatBox-v2.0.0-debug.apk) · [Verify downloads](https://github.com/itspsr/bharatbox/releases/download/v2.0.0/SHA256SUMS)**
 
 **[Previous Android Beta 15 · 182 MiB](https://github.com/itspsr/bharatbox/releases/download/android-v0.1.0-beta.15/BharatBox-android-beta.15.apk)** · [Setup & checksum](https://itspsr.github.io/bharatbox/android.html) · [Release notes](https://github.com/itspsr/bharatbox/releases/tag/android-v0.1.0-beta.15)
 
