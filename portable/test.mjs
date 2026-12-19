@@ -51,3 +51,11 @@ test('restart with fresh session, digest mismatch and byte recovery',async()=>{
   assert.equal((await (await send('/photos')).json()).photos.length,1)
  }finally{await stop();rmSync(dir,{recursive:true,force:true})}
 })
+
+test('seven portable languages have the same non-empty action labels',async()=>{
+ const {readFileSync}=await import('node:fs')
+ const source=readFileSync('portable/server.cjs','utf8')
+ const rows=source.split('const labels=[')[1].split('\n]')[0].trim().split('\n')
+ assert.equal(rows.length,7)
+ for(const row of rows)assert.equal(row.match(/'[^']+'/g)?.length,3)
+})

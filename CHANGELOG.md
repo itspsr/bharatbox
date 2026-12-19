@@ -1,10 +1,12 @@
-# BharatBox 2.0.0 · Family preview
+# BharatBox 2.1.0 · Family Preview
 
-Ghar ke photos apne computer par rakho. Portable mein QR se photo bhejo. Locker aur background backup ke liye full server chahiye.
+Ghar ke Wi-Fi par ek sample photo se shuru karein. Dono taraf 2.1 use karein. Pehle purane data ki alag copy rakhein.
 
-- Portable is a separate photo inbox. Use only on trusted Wi-Fi. Transfers and local files are unencrypted. Copy the executable to a writable folder before opening.
-- Full workspace adds a transfer queue, share limits, preview navigation and duplicate checks for new Android root backups. Take a tested snapshot before upgrading.
-- Debug Android builds use temporary keys. Do not uninstall a previous app without exporting local data. Unsigned iOS archives require signing. Desktop binaries are unnotarized.
-- Only the attached builds are included. No physical hardware certification, store release or third-party audit. Check SHA256SUMS before opening files.
+- Portable adds local notes, a reminder, a small sheet and Vault alongside the file and photo inbox. The full server remains separate.
+- Use the in-app scanner to pair. Retry within the active session. Server-side partial uploads expire after an hour. Keep the app open.
+- Large desktop Vault files need temporary disk space. Retain originals and test recovery first.
+- Android files marked debug are test builds. Export your data before switching builds. The iOS archive is for developers. Mac builds are unnotarized. Physical device tests are pending.
 
-[Build verification](https://github.com/itspsr/bharatbox/actions/runs/50506849660) · [Install guide](https://github.com/itspsr/bharatbox/blob/v2.0.0/docs/INSTALL.md)
+## 2.0.0 · Family Preview
+
+Introduced the standalone photo inbox, Android folder scheduling and full workspace previews.
