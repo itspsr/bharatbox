@@ -68,35 +68,14 @@ jobs:
           fi
       - name: Verify Android test package
         run: |
-          cp build/app/outputs/flutter-apk/app-debug.apk BharatBox-android-beta.15.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk BharatBox-v2.0.0-debug.apk
           verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$verifier" verify --verbose BharatBox-android-beta.15.apk
-          sha256sum BharatBox-android-beta.15.apk | tee SHA256SUMS
+          "$verifier" verify --verbose BharatBox-v2.0.0-debug.apk
+          sha256sum BharatBox-v2.0.0-debug.apk | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: android-test
           path: |
-            mobile/BharatBox-android-beta.15.apk
+            mobile/BharatBox-v2.0.0-debug.apk
             mobile/SHA256SUMS
           if-no-files-found: error
-  publish:
-    needs: android
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish BharatBox Android beta.15 for testing'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: android-test
-      - name: Publish Android prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          sha256sum -c SHA256SUMS
-          gh release create android-v0.1.0-beta.15 BharatBox-android-beta.15.apk SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title 'BharatBox Android v0.1.0-beta.15' \
-            --notes 'Pocket Server 3.2. Automatic single-drive selection, write checks, Android folder access and Hindi/Bengali setup guidance. Create Personal Cloud on the receiver and scan its QR for automatic media backup on a second Android phone. Keep both apps open on trusted Wi-Fi. Up to 30 minutes per session and 512 MiB per file. Debug signed preview, export before reinstalling. Hardware tests pending.'
-          gh release download android-v0.1.0-beta.15 --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir verify
-          (cd verify && sha256sum -c ../SHA256SUMS)
