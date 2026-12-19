@@ -133,7 +133,8 @@ jobs:
           if-no-files-found: error
   publish:
     needs: [verify, desktop, phone, container]
-    if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'chore: publish v2.1.0')))
+    if: >-
+      github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'chore: publish v2.1.0')))
     permissions:
       actions: read
       contents: write
