@@ -1,0 +1,59 @@
+name: Pi image ARM64 virtual boot
+on:
+  workflow_dispatch:
+  push:
+    branches: [upgrade/v2.3]
+    paths: [.github/workflows/pi-boot.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  guest:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50610800920
+          name: pi-arm64-untested
+          path: image
+      - name: Boot image userspace on a virtual ARM board
+        run: |
+          set -euo pipefail
+          cd image
+          sha256sum -c SHA256SUMS
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-arm linux-image-virtual initramfs-tools
+          kernel=$(ls /boot/vmlinuz-*-generic | sort -V | tail -1)
+          version=${kernel#/boot/vmlinuz-}
+          sudo cp "$kernel" guest-linux
+          sudo mkinitramfs -o guest-initrd "$version"
+          sudo chmod 644 guest-linux guest-initrd
+          xz -d *.img.xz
+          mv *.img disk.raw
+          python3 - <<'PY'
+          import subprocess,time
+          cmd=['qemu-system-aarch64','-accel','tcg','-M','virt','-cpu','max','-m','2048','-smp','2','-nodefaults','-nic','none','-display','none','-monitor','none','-serial','stdio','-kernel','guest-linux','-initrd','guest-initrd','-append','root=/dev/vda2 rootwait ro init=/bin/sh console=ttyAMA0 panic=1','-drive','file=disk.raw,format=raw,if=virtio,snapshot=on']
+          with open('serial','wb') as log:
+              p=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=log,stderr=log)
+              try:
+                  for i in range(90):
+                      time.sleep(5)
+                      if p.poll() is not None: break
+                      data=open('serial','rb').read()
+                      if b'BB_GUEST_OK' in data:
+                          print('ARM64 guest reached root filesystem, desktop entry and portable API smoke passed')
+                          break
+                      if i%6==2:
+                          p.stdin.write(b"test -x /usr/local/lib/bharatbox && test -f /etc/xdg/autostart/bharatbox.desktop && grep -qx bharatbox /etc/hostname && (mount -t proc proc /proc 2>/dev/null || true; mount -t tmpfs tmpfs /tmp && ip link set lo up && BB_TEST=1 BB_SMOKE=1 BB_DATA=/tmp/check /usr/local/lib/bharatbox && echo BB_GUEST_''OK)\n")
+                          p.stdin.flush()
+                  else:
+                      raise RuntimeError('Guest timed out')
+                  assert b'BB_GUEST_OK' in open('serial','rb').read()
+              finally:
+                  p.terminate()
+                  p.wait(timeout=20)
+                  for line in open('serial',errors='replace').read().splitlines()[-16:]:
+                      if any(x in line.lower() for x in ['error','failed','not found','panic','waiting for','mount:','linux version']):print(line[:140])
+          PY
