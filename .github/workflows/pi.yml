@@ -1,0 +1,31 @@
+name: Raspberry Pi lab
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/pi-image.sh', '.github/workflows/pi.yml']
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm ci && npm ci --prefix portable && bash portable/build.sh
+      - run: BB_TEST=1 BB_SMOKE=1 BB_DATA="$RUNNER_TEMP/qa" "dist/Start BharatBox"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y coreutils quilt parted qemu-user-binfmt debootstrap zerofree zip dosfstools e2fsprogs libcap2-bin grep rsync xz-utils file git curl bc gpg pigz xxd arch-test bmap-tools kmod
+          bash scripts/pi-image.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pi-arm64-untested
+          path: artifacts/*
+          retention-days: 5
+          if-no-files-found: error
