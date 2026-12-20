@@ -1,16 +1,20 @@
 import * as Y from 'yjs'
 
-if(location.hostname==='127.0.0.1'){
+if(location.hostname==='127.0.0.1'||location.protocol==='https:'&&location.pathname==='/shared'){
  const doc=new Y.Doc()
  const cells=doc.getMap('cells')
  const status=document.querySelector('#presence')
  const grid=document.querySelector('#live')
+ const undo=new Y.UndoManager(cells)
+ document.querySelector('#undo').onclick=()=>undo.undo()
+ document.querySelector('#redo').onclick=()=>undo.redo()
  let socket
  for(let i=0;i<24;i++){
   const input=document.createElement('input')
   input.disabled=true
   input.maxLength=160
   input.setAttribute('aria-label','Live '+'ABC'[i%3]+(1+Math.floor(i/3)))
+  input.onfocus=()=>{if(socket.readyState===WebSocket.OPEN)socket.send('cell:'+i)}
   input.oninput=()=>cells.set(String(i),input.value)
   grid.append(input)
  }
@@ -24,13 +28,15 @@ if(location.hostname==='127.0.0.1'){
   if(origin!=='server'&&socket.readyState===WebSocket.OPEN)socket.send(bytes)
  })
  function connect(){
-  socket=new WebSocket('ws://'+location.host+'/live')
+  socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live')
   socket.binaryType='arraybuffer'
   let initial=true
   socket.onopen=()=>socket.send(location.hash.slice(1))
   socket.onmessage=({data})=>{
    if(typeof data==='string'){
-    status.textContent=data+' tabs online'
+    const info=JSON.parse(data)
+    status.textContent=info.online+' online'
+    Array.from(grid.children).forEach((input,i)=>input.style.background=info.cursors.includes(i)?'#fff0b4':'')
     return
    }
    Y.applyUpdate(doc,new Uint8Array(data),'server')

@@ -180,6 +180,17 @@ def actions(buttons):
         ttk.Button(line, text=title, command=fn).pack(side='left', padx=3)
 
 
+def upgrade():
+    from update_portable import update
+    if busy or not messagebox.askyesno('Update · Beta','Portable band karo. Sirf official release ki executable file use karo. Backup ke liye extra space chahiye. Kya app band hai?'):
+        return
+    old=filedialog.askopenfilename(title='Installed Start BharatBox')
+    new=filedialog.askopenfilename(title='Nayi official executable')
+    checksum=simpledialog.askstring('SHA-256','Trusted release se nayi executable ka SHA-256 daalo')
+    if old and new and checksum:
+        worker(lambda:update(Path(old),Path(new),checksum.strip().lower()),lambda _:notice.set('Update aur backup ho gaye. Sample file check karo.'))
+
+
 def wizard():
     import family
     import time
@@ -247,7 +258,7 @@ def remote(action):
     worker(task,notice.set)
 
 
-actions([('Backup Drive',wizard),('Tailscale status',lambda:remote('status')),('Sharing on',lambda:remote('on')),('Sharing off',lambda:remote('off'))])
+actions([('Update',upgrade),('Backup Drive',wizard),('Tailscale status',lambda:remote('status')),('Sharing on',lambda:remote('on')),('Sharing off',lambda:remote('off'))])
 
 actions([('Detect drives', refresh), ('Start server', start), ('Stop server', stop), ('Eject primary', remove)])
 actions([('Family admin', family), ('Backup now', backup), ('Open workspace', lambda: webbrowser.open('http://localhost:8080')),

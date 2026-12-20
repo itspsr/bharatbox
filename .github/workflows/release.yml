@@ -27,7 +27,7 @@ jobs:
           grep -F "version: ${tag#v}+" mobile/pubspec.yaml
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - run: npm ci && npm ci --prefix sheets && npm ci --prefix portable
-      - run: npm run lint && npm run build && npm test && node --test portable/test.mjs && python3 -m unittest portable.test_index scripts.test_mirror
+      - run: npm run lint && npm run build && npm test && node --test portable/test.mjs && python3 -m unittest portable.test_index scripts.test_mirror && node --import tsx scripts/vault-stress.mjs
   desktop:
     needs: verify
     strategy:
@@ -60,7 +60,21 @@ jobs:
           lipo -create dist/intel dist/arm64 -output "dist/Start BharatBox"
           lipo "dist/Start BharatBox" -verify_arch x86_64 arm64
           codesign --force --sign - "dist/Start BharatBox"
+      - if: runner.os == 'macOS'
+        env: &macenv
+          ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          MAC_P12_BASE64: ${{ secrets.MAC_P12_BASE64 }}
+          MAC_P12_PASSWORD: ${{ secrets.MAC_P12_PASSWORD }}
+          MAC_SIGN_IDENTITY: ${{ secrets.MAC_SIGN_IDENTITY }}
+        run: python3 scripts/release_apple.py MAC
       - run: python scripts/release_desktop.py
+      - if: runner.os == 'macOS'
+        env: *macenv
+        run: BB_DMG=1 python3 scripts/release_apple.py MAC
+      - if: runner.os == 'Linux'
+        run: bash scripts/release_appimage.sh
       - uses: actions/upload-artifact@v4
         with:
           name: package-${{ runner.os }}
@@ -126,6 +140,17 @@ jobs:
         run: |
           flutter build ipa --release --no-codesign
           ditto -c -k --keepParent build/ios/archive/Runner.xcarchive "../artifacts/BharatBox-$TAG-unsigned.xcarchive.zip"
+      - if: runner.os == 'macOS'
+        env:
+          ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          BB_TESTFLIGHT: ${{ vars.BB_TESTFLIGHT }}
+        run: python3 ../scripts/release_apple.py IOS
       - uses: actions/upload-artifact@v4
         with:
           name: package-mobile-${{ runner.os }}
@@ -134,7 +159,7 @@ jobs:
   publish:
     needs: [verify, desktop, phone, container]
     if: >-
-      github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'chore: publish v2.1.0')))
+      github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'chore: publish v2.2.0')))
     permissions:
       actions: read
       contents: write
@@ -151,11 +176,11 @@ jobs:
           path: artifacts
       - run: |
           set -eu
-          for ext in apk aab dmg exe deb xcarchive.zip windows-portable.zip linux-x64-portable.zip; do
+          for ext in apk aab dmg exe deb AppImage xcarchive.zip windows-portable.zip linux-x64-portable.zip; do
             ls artifacts/BharatBox-"$TAG"-*"$ext" || test -f "artifacts/BharatBox-$TAG.$ext"
           done
           (cd artifacts && sha256sum BharatBox-* > SHA256SUMS && sha256sum -c SHA256SUMS)
-          gh release create "$TAG" artifacts/* --target "$GITHUB_SHA" --prerelease --notes-file CHANGELOG.md --title "BharatBox $TAG · Family Preview"
+          gh release create "$TAG" artifacts/* --target "$GITHUB_SHA" --prerelease --notes-file CHANGELOG.md --title "BharatBox $TAG Family Cloud Beta"
           mkdir downloaded
           gh release download "$TAG" --dir downloaded
           (cd downloaded && cmp SHA256SUMS ../artifacts/SHA256SUMS && sha256sum -c SHA256SUMS)
