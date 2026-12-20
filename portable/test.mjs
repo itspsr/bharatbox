@@ -12,6 +12,7 @@ test('private uploads, chunk recovery, SHA dedup and Hindi filler search',async(
   const [base,key]=url.split('/#')
   const request=async(path,body,offset=0)=>{const r=await fetch(base+path,{method:body?'POST':'GET',body,headers:{'X-Offset':String(offset),Authorization:'Bearer '+key}});assert.equal(r.status,200);return r.json()}
   assert.equal((await fetch(base+'/photos')).status,403)
+  await (await import('./contract.cjs')).default(base,{Authorization:'Bearer '+key})
   for(const name of ['Goa trip 2025.jpg','copy.png']){
    const {id}=await request('/new',JSON.stringify({size:4,name}))
    const part='/part/'+id
@@ -20,12 +21,12 @@ test('private uploads, chunk recovery, SHA dedup and Hindi filler search',async(
    assert.equal((await request(part,'cd',2)).duplicate,name==='copy.png')
   }
   assert.equal((await request('/photos?q=goa+ka+trip')).photos.length,1)
-  const photo=(await request('/photos')).photos[0]
+  const photo=(await request('/photos?q=goa')).photos[0]
   await request('/trash/'+photo.hash,'go')
   assert.equal((await request('/photos?q=goa')).photos.length,0)
   assert.equal((await request('/trash')).photos.length,1)
   await request('/restore/'+photo.hash,'go')
-  assert.equal((await request('/photos')).photos.length,1)
+  assert.equal((await request('/photos')).photos.length,2)
  }finally{child.kill();await once(child,'close');rmSync(dir,{recursive:true,force:true})}
 })
 

@@ -1,3 +1,4 @@
+import contract from '../portable/contract.cjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
@@ -73,6 +74,7 @@ async function search(cookie, query) {
 
 test('Drive hierarchy enforces ownership, prevents cycles, and restores visibility without restoring independently trashed descendants', async () => {
   const owner = await signUp();
+  await contract(base,{Cookie:owner});
   const stranger = await signUp();
   const original = await folder(owner, 'Original');
   const destination = await folder(owner, 'Destination');

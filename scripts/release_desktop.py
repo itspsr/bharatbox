@@ -13,6 +13,7 @@ system=platform.system()
 tag=os.environ["TAG"]
 exe=Path("dist/Start BharatBox"+(".exe" if system=="Windows" else "")).resolve()
 with tempfile.TemporaryDirectory() as temp:
+    subprocess.run([exe],env=dict(os.environ,BB_DATA=temp,BB_TEST="1",BB_SMOKE="1"),check=True,timeout=40)
     child=subprocess.Popen([exe],env=dict(os.environ,BB_DATA=temp,BB_TEST="1"))
     try:
         for attempt in range(30):
