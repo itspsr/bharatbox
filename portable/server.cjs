@@ -194,7 +194,11 @@ async function handle(req,res){
  if(api&&!owner)return fail(401)
  const part=api&&p.match(/^\/api\/drive\/uploads\/([a-f0-9]{48})\/parts\/([1-9][0-9]*)$/)
  const finish=api&&p.match(/^\/api\/drive\/uploads\/([a-f0-9]{48})\/complete$/)
+ const action=api&&p.match(/^\/api\/drive\/items\/([a-f0-9]{64})\/(trash|restore)$/)
  if(api){
+  if(action&&req.method==='POST')p='/'+action[2]+'/'+action[1]
+  else if(p==='/api/drive/trash'&&req.method==='GET')p='/trash'
+  else
   if(p==='/api/drive/uploads')p='/new'
   else if(part||finish)p='/part/'+(part||finish)[1]
   else if(p==='/api/drive/search'||p==='/api/drive/items')p='/photos'
@@ -203,6 +207,7 @@ async function handle(req,res){
  }
  if(isLocal && p.startsWith('/file/')){
   const hash=p.slice(6)
+  if(db.prepare('SELECT 1 FROM trash WHERE hash=?').get(hash))return fail(404)
   if(!owner&&url.searchParams.get('k')!==fileKey(hash))return fail(403)
   const row=db.prepare('SELECT name FROM photos WHERE hash=?').get(hash)
   if(!row||!/^\w{64}$/.test(hash))return fail(404)
@@ -219,6 +224,7 @@ async function handle(req,res){
 
   const q=url.searchParams.get('q')?.slice(0,120).match(/[\p{L}\p{M}\d]+/gu)?.filter(x=>!['ka','ki','ke','का','की','के'].includes(x.toLowerCase()))?.map(x=>'"'+x+'"*').join(' AND ')
   const photos=p==='/trash'?db.prepare('SELECT photos.* FROM photos JOIN trash USING(hash) ORDER BY added DESC LIMIT 200').all():q?db.prepare('SELECT photos.* FROM search JOIN photos ON photos.hash=search.hash WHERE photos.hash NOT IN (SELECT hash FROM trash) AND search MATCH ? ORDER BY bm25(search),photos.added DESC LIMIT 200').all(q):db.prepare('SELECT * FROM photos WHERE hash NOT IN (SELECT hash FROM trash) ORDER BY added DESC LIMIT 200').all()
+  if(api&&p==='/trash')return json(photos.map(x=>({id:x.hash,name:x.name,bytes:String(x.size),kind:'file'})))
   if(api)return json({items:photos.map(x=>({id:x.hash,name:x.name,bytes:String(x.size),kind:'file'}))})
   const s=fs.statfsSync(root)
   return json({photos:photos.map(x=>({...x,key:fileKey(x.hash)})),free:(s.bavail*s.bsize/1e9).toFixed(1),minutes:Math.floor(process.uptime()/60)})
@@ -246,9 +252,10 @@ async function handle(req,res){
  if(owner&&/^\/(trash|restore)\/[0-9a-f]{64}$/.test(p)){
   const hash=p.split('/')[2]
   const row=db.prepare('SELECT name FROM photos WHERE hash=?').get(hash)
-  if(!row||!/[.](jpe?g|png|webp)$/i.test(row.name))return fail(404)
+  if(!row||!api&&!/[.](jpe?g|png|webp)$/i.test(row.name))return fail(404)
   db.prepare(p.startsWith('/trash/')?'INSERT OR IGNORE INTO trash VALUES(?)':'DELETE FROM trash WHERE hash=?').run(hash)
-  return json({})
+  if(api&&action[2]==='trash')return fail(204)
+  return json(api?{id:hash,name:row.name,kind:'file'}:{})
  }
  if(owner&&p==='/desk'){
   const data=JSON.parse(buf)

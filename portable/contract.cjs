@@ -20,4 +20,11 @@ module.exports=async function contract(origin,auth){
  assert.deepEqual(Buffer.from(await (await call('files/'+file.id)).arrayBuffer()),bytes)
  const hits=await (await call('search?q='+name.split('.')[0])).json()
  assert.ok(hits.items.some(x=>x.name===name))
+ const item='items/'+file.id
+ assert.equal((await call(item+'/trash','POST')).status,204)
+ assert.equal((await fetch(base+'files/'+file.id,{headers:auth})).status,404)
+ assert.ok((await (await call('trash')).json()).some(x=>x.id===file.id))
+ assert.ok(!(await (await call('search?q='+name.split('.')[0])).json()).items.some(x=>x.id===file.id))
+ await call(item+'/restore','POST','{}')
+ assert.deepEqual(Buffer.from(await (await call('files/'+file.id)).arrayBuffer()),bytes)
 }
