@@ -43,6 +43,7 @@ Turn a spare laptop and hard disk into a family photo library. Try one photo ove
 | Portable 2.1 | Beta | Separate storage, basic tools, 24-cell sheet |
 | Photo Drop | Beta | Keep the matching phone app open |
 | Vault | Beta | Up to 4 GiB on desktop, large files need spare space |
+| Live Sheets | Beta | Edit in multiple tabs on one computer. Keep offline tabs open until reconnected. |
 | Pi image, automatic tray launch | Planned | Hardware trials pending |
 
 ## Gallery
@@ -58,13 +59,13 @@ Use only files listed under the same release as SHA256SUMS. A preview may have f
 
 | Platform | Install | SHA-256 |
 | --- | --- | --- |
-| Android APK · debug if marked | [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases) |
-| iOS · developer archive | [Guide](docs/IOS_SIDELOAD.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases) |
-| macOS DMG | [Guide](docs/MACOS_GATEKEEPER.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases) |
-| Windows EXE / ZIP | [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases) |
-| Linux DEB / ZIP · AppImage planned | [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases) |
+| Android · debug | [APK](https://github.com/itspsr/bharatbox/releases/download/v2.1.0/BharatBox-v2.1.0-debug.apk) · [AAB](https://github.com/itspsr/bharatbox/releases/download/v2.1.0/BharatBox-v2.1.0-debug.aab) · [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.1.0/SHA256SUMS) |
+| iOS · developer archive | [XCArchive](https://github.com/itspsr/bharatbox/releases/download/v2.1.0/BharatBox-v2.1.0-unsigned.xcarchive.zip) · [Guide](docs/IOS_SIDELOAD.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.1.0/SHA256SUMS) |
+| macOS DMG | [DMG](https://github.com/itspsr/bharatbox/releases/download/v2.1.0/BharatBox-v2.1.0-universal.dmg) · [Guide](docs/MACOS_GATEKEEPER.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.1.0/SHA256SUMS) |
+| Windows EXE / ZIP | [EXE](https://github.com/itspsr/bharatbox/releases/download/v2.1.0/BharatBox-v2.1.0-portable.exe) · [ZIP](https://github.com/itspsr/bharatbox/releases/download/v2.1.0/BharatBox-v2.1.0-windows-portable.zip) · [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.1.0/SHA256SUMS) |
+| Linux DEB / ZIP · AppImage planned | [DEB](https://github.com/itspsr/bharatbox/releases/download/v2.1.0/BharatBox-v2.1.0-amd64.deb) · [ZIP](https://github.com/itspsr/bharatbox/releases/download/v2.1.0/BharatBox-v2.1.0-linux-x64-portable.zip) · [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.1.0/SHA256SUMS) |
 | Docker | [Guide](docs/INSTALL.md) | — |
-| Pendrive | [Guide](docs/PENDRIVE.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases) |
+| Pendrive | [Guide](docs/PENDRIVE.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.1.0/SHA256SUMS) |
 | Pi image · planned | [Guide](docs/PENDRIVE.md) | — |
 
 ## Quick start
