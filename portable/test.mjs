@@ -139,6 +139,8 @@ test('five editors converge over WebSockets, merge offline work and revoke a gue
   const bad=await connect(true,admin,new Y.Doc())
   assert.equal((await once(bad,'close'))[0],1008)
   const users=await Promise.all(docs.map((doc,i)=>connect(i!==0,i?invite.active:admin,doc)))
+  users[0].send('mark:Blank')
+  await until(()=>db.prepare("SELECT id FROM sheet_versions WHERE label='Blank'").get())
   docs.forEach((doc,i)=>{
    doc.getMap('cells').set(String(i),'edit'+i)
    users[i].send(Y.encodeStateAsUpdate(doc))
@@ -157,6 +159,8 @@ test('five editors converge over WebSockets, merge offline work and revoke a gue
   users[0].send('restore:'+saved)
   await until(()=>docs.every(d=>!d.getMap('cells').has('5')))
   assert.equal(db.prepare('SELECT label FROM sheet_versions ORDER BY id DESC LIMIT 1').get().label,'Restore #'+saved)
+  users[0].send('restore:'+db.prepare("SELECT id FROM sheet_versions WHERE label='Blank'").get().id)
+  await until(()=>docs.every(d=>d.getMap('cells').size===0))
   invite.active=null
   revoke()
   await until(()=>users.slice(1).every(ws=>ws.readyState===WebSocket.CLOSED))

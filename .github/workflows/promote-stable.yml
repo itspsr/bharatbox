@@ -55,7 +55,8 @@ jobs:
           digest=$(cat source/container.digest)
           [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
           gh release create "$FINAL" source/* --draft --target "$(cat /tmp/target)" --title "BharatBox $FINAL Stable" --notes-file /tmp/notes
-          gh release download "$FINAL" -D copy
+          mkdir copy
+          python scripts/download_draft.py "$FINAL" source copy
           diff -qr source copy
           docker buildx imagetools create --prefer-index=false -t "$image:$FINAL" "$image@$digest"
           test "$(docker buildx imagetools inspect "$image:$FINAL" --format '{{.Manifest.Digest}}')" = "$digest"

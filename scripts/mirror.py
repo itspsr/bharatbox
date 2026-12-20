@@ -1,5 +1,6 @@
 """Run periodically against an already initialized, encrypted restic repository."""
 import argparse
+from contextlib import contextmanager
 import json
 import hashlib
 import time
@@ -57,14 +58,57 @@ def verify(directory):
         db.close()
 
 
-def restore(data,drive,expected,target,snapshot):
+@contextmanager
+def restore_stage(target, expected, snapshot, resume):
+    if not resume:
+        with tempfile.TemporaryDirectory(dir=target.parent) as directory:
+            yield directory
+        return
+    if os.name != 'posix':
+        raise ValueError("Private staging requires POSIX permissions")
+    import fcntl
+    private=target.with_name('.'+target.name+'.restore')
+    private.mkdir(mode=0o700,exist_ok=True)
+    fd=os.open(private,os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        meta=os.fstat(fd)
+        if meta.st_uid!=os.getuid() or meta.st_mode & 0o077:
+            raise ValueError("Choose a private recovery folder")
+        fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        state=private/'progress.json'
+        work=private/'files'
+        identity=dict(repository=expected,snapshot=snapshot,destination=str(target))
+        if not state.exists():
+            if any(private.iterdir()):
+                raise ValueError("Unknown recovery folder")
+            with state.open('x') as out:
+                json.dump(identity,out)
+                out.flush()
+                os.fsync(out.fileno())
+            os.fsync(fd)
+        if state.is_symlink() or json.loads(state.read_text())!=identity:
+            raise ValueError("Choose the original recovery snapshot")
+        work.mkdir(exist_ok=True)
+        if work.is_symlink() or any(p.is_symlink() or (not p.is_dir() and
+                (not p.is_file() or p.stat().st_nlink!=1)) for p in work.rglob('*')):
+            raise ValueError("Unexpected recovery entry")
+        yield str(work)
+        if work.exists():
+            shutil.rmtree(work)
+        state.unlink()
+        private.rmdir()
+    finally:
+        os.close(fd)
+
+
+def restore(data,drive,expected,target,snapshot,*,resume=False):
     cmd=repository(data,drive,expected)
     if not re.fullmatch("[0-9a-f]{64}",snapshot):
         raise ValueError("Select an exact snapshot")
     target=target.absolute()
     if target.exists() or target.is_symlink() or target.resolve().is_relative_to(drive.resolve()):
         raise ValueError("Choose a new folder outside the backup drive")
-    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+    with restore_stage(target,expected,snapshot,resume) as tmp:
         work=Path(tmp)
         subprocess.run(cmd+["restore",snapshot,"--target",tmp,"--verify"],check=True)
         if any(p.is_symlink() for p in work.rglob("*")):
@@ -76,7 +120,7 @@ def restore(data,drive,expected,target,snapshot):
                     raise ValueError("Ambiguous snapshot")
                 shutil.move(file,database.parent)
         verify(database.parent)
-        if target.exists():
+        if target.exists() or target.is_symlink():
             raise FileExistsError()
         database.parent.rename(target)
 
@@ -109,9 +153,10 @@ if __name__ == "__main__":
     mode.add_argument("--watch",action="store_true")
     mode.add_argument("--restore",type=Path)
     parser.add_argument("--snapshot")
+    parser.add_argument("--resume",action="store_true",help="Keep partial plaintext in a private local folder for restic retries")
     args=parser.parse_args()
     if args.restore:
-        restore(args.data,args.drive,args.repository_id,args.restore,args.snapshot or "")
+        restore(args.data,args.drive,args.repository_id,args.restore,args.snapshot or "",resume=args.resume)
     elif args.watch:
         attached=False
         while True:

@@ -160,7 +160,11 @@ jobs:
           IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           BB_TESTFLIGHT: ${{ vars.BB_TESTFLIGHT }}
-        run: python3 ../scripts/release_apple.py IOS
+        run: |
+          python3 ../scripts/release_apple.py IOS
+          if compgen -G '../artifacts/*.ipa' >/dev/null; then
+            rm "../artifacts/BharatBox-$TAG-unsigned.xcarchive.zip"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: package-mobile-${{ runner.os }}
@@ -171,6 +175,7 @@ jobs:
     if: github.ref == 'refs/tags/v3.0.0-rc1' || github.ref == 'refs/heads/main'
     permissions:
       actions: read
+      pages: write
       contents: write
     runs-on: ubuntu-latest
     env:
@@ -187,14 +192,29 @@ jobs:
           set -eu
           echo "${{ needs.container.outputs.digest }}" > artifacts/container.digest
           grep -Eq '^sha256:[0-9a-f]{64}$' artifacts/container.digest
-          for ext in sbom.json img.xz apk aab dmg exe deb AppImage xcarchive.zip windows-portable.zip linux-x64-portable.zip; do
+          for ext in sbom.json img.xz apk aab dmg exe deb AppImage windows-portable.zip linux-x64-portable.zip; do
             ls artifacts/BharatBox-"$TAG"-*"$ext" || test -f "artifacts/BharatBox-$TAG.$ext"
           done
+          compgen -G 'artifacts/*.ipa' || compgen -G 'artifacts/*.xcarchive.zip'
           (cd artifacts && sha256sum * > SHA256SUMS && sha256sum -c SHA256SUMS)
-          gh release create "$TAG" artifacts/* --target "$GITHUB_SHA" --prerelease --notes-file CHANGELOG.md --title "BharatBox $TAG Release Candidate"
+          sed -e 's/3.0 development preview/v3.0.0 Release Candidate/g' -e '/^## BharatBox v2.3/,$d' CHANGELOG.md > /tmp/notes
+          gh release create "$TAG" artifacts/* --draft --target "$GITHUB_SHA" --prerelease --notes-file /tmp/notes --title "BharatBox $TAG Release Candidate"
           mkdir downloaded
-          gh release download "$TAG" --dir downloaded
+          python scripts/download_draft.py "$TAG" artifacts downloaded
           (cd downloaded && cmp SHA256SUMS ../artifacts/SHA256SUMS && sha256sum -c SHA256SUMS)
+
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+      - name: Update download links after publication
+        run: |
+          git fetch origin main
+          test "$(git rev-parse FETCH_HEAD)" = "$(git rev-parse HEAD)"
+          python scripts/release_status.py candidate
+          git config user.name github-actions
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs README*.md
+          git commit -m "docs: link published release candidate"
+          git push origin HEAD:main
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
 
   container:
     outputs:

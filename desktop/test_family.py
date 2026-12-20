@@ -109,3 +109,16 @@ class Selective(unittest.TestCase):
             self.assertNotIn('/',files[0].name)
             self.assertNotIn('\\',files[0].name)
             self.assertFalse((root/'escape').exists())
+
+    def test_select_older_snapshot(self):
+        from family import snapshots,selection
+        import json
+        old,new='a'*64,'b'*64
+        records=[dict(time='2025-01-01',id=old),dict(time='2026-01-01',id=new)]
+        with patch('scripts.mirror.repository',return_value=['restic']),patch('family.subprocess.check_output',return_value=json.dumps(records)):
+            versions=snapshots('source','drive','id')
+        self.assertEqual([v[1] for v in versions],[new,old])
+        with patch('scripts.mirror.restore',side_effect=InterruptedError) as restore:
+            with self.assertRaises(InterruptedError):
+                selection('source','drive','id',versions[1][1],'')
+            self.assertEqual(restore.call_args.args[-1],old)

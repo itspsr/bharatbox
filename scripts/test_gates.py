@@ -22,3 +22,24 @@ class Gates(unittest.TestCase):
         for name in self.data['automated']:
             data={**self.data,'automated':dict(self.data['automated'],**{name:False})}
             self.assertIn(name,check(data))
+
+    def test_promotion_surfaces(self):
+        from scripts.release_status import update
+        for lang in ('','hi','hinglish'):
+            for page in (Path('docs',lang,'index.html'),Path('README'+('.'+lang if lang else '')+'.md')):
+                rc=update(page.read_text(),False)
+                final=update(rc,True)
+                self.assertIn('Release Candidate',rc)
+                self.assertIn('/download/v3.0.0-rc1/SHA256SUMS',rc)
+                self.assertIn('Stable',final)
+                self.assertIn('/download/v3.0.0/SHA256SUMS',final)
+                self.assertNotIn('v3.0.0-rc1',final)
+                self.assertEqual(final,update(final,True))
+
+    def test_draft_inventory(self):
+        from scripts.download_draft import inventory
+        draft=dict(tag_name='test',draft=True,assets=[dict(id=42,name='test.apk')])
+        self.assertEqual(inventory([draft],'test',{'test.apk'}),[('test.apk',42)])
+        for invalid in ([],[draft,draft],[dict(draft,draft=False)],[dict(draft,assets=[])],[dict(draft,assets=draft['assets']*2)]):
+            with self.assertRaises(ValueError):
+                inventory(invalid,'test',{'test.apk'})
