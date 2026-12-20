@@ -1,6 +1,6 @@
 # BharatBox
 
-**Your family cloud on a spare computer**
+Your family cloud on a spare computer
 
 ## Short · 160 characters
 

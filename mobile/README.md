@@ -10,7 +10,6 @@ Select Storage Hub → Storage location before starting. Refresh after plugging 
 
 Choose Scan QR for automatic backup to scan a readable local folder every 15 seconds while the sender remains open. Scoped storage may prevent access. Duplicate tracking lasts one session. Repeating a session can create additional copies. Test on physical devices before relying on it.
 
-
 [Android download and walkthrough](https://itspsr.github.io/bharatbox/android.html) · [Server setup](https://itspsr.github.io/bharatbox/server.html)
 
 | Setup | Try demo | Personal server |

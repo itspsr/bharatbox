@@ -1,6 +1,6 @@
 # Architecture
 
-The Compose deployment runs the Next.js web app, a NestJS REST API, PostgreSQL, and MinIO. Open the web app at http://localhost:8080. The web app forwards requests under `/api` to NestJS on the private Compose network. OpenAPI is available at http://localhost:8080/api/docs.
+The Compose deployment runs the Next.js web app, a NestJS REST API, PostgreSQL, and MinIO. Open the web app at <http://localhost:8080>. The web app forwards requests under `/api` to NestJS on the private Compose network. OpenAPI is available at <http://localhost:8080/api/docs>.
 
 PostgreSQL stores accounts, sessions, and Drive metadata. MinIO stores file bytes and incomplete multipart uploads in a private bucket. PostgreSQL and MinIO have no published host ports. The web port binds to loopback by default. For remote access, configure an HTTPS reverse proxy and set `PUBLIC_ORIGIN` to the exact browser origin, such as `https://box.example.org`.
 
