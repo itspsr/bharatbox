@@ -48,3 +48,19 @@ test('streaming Vault supports both credentials and rejects partial or changed c
   parts[2][0]^=1;
   await assert.rejects(openStream(new Blob(parts),{recovery},discard));
 });
+
+test('Vault rejects a full disk, retries with a fresh envelope and preserves legacy empty files',async()=>{
+  const {sealStream,openStream}=await import('../apps/web/app/vault-crypto');
+  const file=new File(['test bytes'],'test.txt'),password=crypto.randomUUID(),recovery=newRecoveryKey();
+  let writes=0;
+  await assert.rejects(sealStream(file,password,recovery,async()=>{
+    if(++writes===2)throw new DOMException('Disk full','QuotaExceededError');
+  }),{name:'QuotaExceededError'});
+  const parts:Uint8Array<ArrayBuffer>[]=[];
+  await sealStream(file,password,recovery,async b=>{parts.push(b)});
+  const restored:Uint8Array<ArrayBuffer>[]=[];
+  await openStream(new Blob(parts),{recovery},async b=>{restored.push(b)});
+  assert.equal(await new Blob(restored).text(),await file.text());
+  const legacy=await seal(new File([],'empty.txt'),password,recovery);
+  assert.equal((await unseal(legacy,{recovery})).size,0);
+});

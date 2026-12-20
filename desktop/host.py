@@ -44,6 +44,7 @@ def mac_info(path):
 
 
 def status(path):
+    from family import alarm
     usage = shutil.disk_usage(path)
     text = f'{usage.free/2**30:.1f} of {usage.total/2**30:.1f} GiB free'
     try:
@@ -69,12 +70,20 @@ def status(path):
                 if 'passed' in data.get('smart_status', {}):
                     health = 'Passed' if data['smart_status']['passed'] else 'Failed'
         else:
-            return text
-        return (text + ' | Health: ' + (health or 'unknown') +
+            health=temp=encryption=None
+            if shutil.which('smartctl') and shutil.which('findmnt'):
+                source=sp.check_output(['findmnt','-n','-o','SOURCE','--target',str(path)],text=True,timeout=4).strip()
+                if re.fullmatch(r'/dev/[a-zA-Z0-9_-]+',source):
+                    raw=sp.run(['smartctl','-aj',source],capture_output=True,timeout=10)
+                    report=json.loads(raw.stdout)
+                    temp=report.get('temperature',{}).get('current')
+                    if 'passed' in report.get('smart_status',{}):
+                        health='Passed' if report['smart_status']['passed'] else 'Failed'
+        return (alarm(usage.free,usage.total,health,temp)+text + ' | Health: ' + (health or 'unknown') +
                 ' | Temp: ' + (str(temp) + ' °C' if temp else 'unknown') +
                 ' | Encryption: ' + (encryption or 'unknown'))
     except (OSError, sp.SubprocessError, ValueError, KeyError):
-        return text + ' | Health, temperature and encryption unavailable'
+        return alarm(usage.free,usage.total,None,None)+text + ' | Health, temperature and encryption unavailable'
 
 
 def eject(path):

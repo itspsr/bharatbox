@@ -26,7 +26,7 @@ class BackupApi {
       final certificate=socket.peerCertificate;
       if(certificate==null) throw const FormatException('Server certificate unavailable');
       final fingerprint=sha256.convert(certificate.der).toString();
-      return folderChannel.invokeMethod<String>('choose',{'mode':mode,'origin':base.origin,'cookie':_cookie,'pin':fingerprint});
+      return await folderChannel.invokeMethod<String>('choose',{'mode':mode,'origin':base.origin,'cookie':_cookie,'pin':fingerprint});
     } finally {
       socket.destroy();
     }
