@@ -85,3 +85,27 @@ class Selective(unittest.TestCase):
         for name,tool in [('linux','udevadm'),('darwin','diskutil'),('win32','powershell.exe')]:
             self.assertEqual(event_command(name)[0],tool)
         self.assertIsNone(event_command('other'))
+
+    def test_restore_keeps_path_separator_filename_inside_destination(self):
+        import sqlite3, tempfile, hashlib
+        from pathlib import Path
+        from family import selection
+        key=hashlib.sha256(b'payload').hexdigest()
+        def restore(data,disk,expected,stage,snapshot):
+            stage.mkdir()
+            with sqlite3.connect(stage/'photos.sqlite') as db:
+                db.execute('CREATE TABLE photos(hash,name,size)')
+                db.execute('INSERT INTO photos VALUES(?,?,?)',(key,'../../escape/clip.jpg',7))
+            db.close()
+            (stage/key).write_bytes(b'payload')
+        with tempfile.TemporaryDirectory() as folder,patch('scripts.mirror.restore',restore):
+            root=Path(folder)
+            dest=root/'out'
+            dest.mkdir()
+            selection(root/'data',root/'disk','id','snap','clip',dest,'skip',{key})
+            files=list(dest.iterdir())
+            self.assertEqual(len(files),1)
+            self.assertEqual(files[0].resolve().parent,dest.resolve())
+            self.assertNotIn('/',files[0].name)
+            self.assertNotIn('\\',files[0].name)
+            self.assertFalse((root/'escape').exists())
