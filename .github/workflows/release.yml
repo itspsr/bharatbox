@@ -26,7 +26,17 @@ jobs:
           grep -F "version: 3.0.0-rc1+" mobile/pubspec.yaml
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - run: npm ci && npm ci --prefix sheets && npm ci --prefix portable
-      - run: npm run lint && npm run build && npm test && node --test portable/test.mjs && python3 -m unittest portable.test_index scripts.test_mirror && node --import tsx scripts/vault-stress.mjs
+      - run: npm run lint && npm run build && npm test && node --test portable/test.mjs && python3 -m unittest portable.test_index scripts.test_mirror
+      - name: Exercise large-file recovery and browser memory budgets
+        env:
+          BB_MIB: 4096
+          BB_MAX_MIB: 200
+        run: |
+          node --import tsx scripts/vault-stress.mjs
+          python -m pip install playwright==1.62.0 Pillow
+          python -m playwright install --with-deps chromium
+          python tests/browser_vault.py
+          python -m unittest scripts.test_visual_assets scripts.test_gates portable.test_orientation
       - uses: anchore/sbom-action@v0
         with:
           path: .

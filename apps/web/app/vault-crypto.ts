@@ -73,6 +73,12 @@ export async function unseal(data: Blob, credential: { password: string } | { re
 // original filename and length. Each 4 MiB chunk has a distinct counter IV.
 export const streamLimit = 4 * 1024 ** 3;
 const block = 4 * 1024 ** 2;
+// Drop exclusively owned large backing stores after the last asynchronous consumer.
+// Older engines release them on the next garbage collection.
+function releaseBuffer(buffer:ArrayBuffer){
+  const owned=buffer as ArrayBuffer & {transfer?:(size:number)=>ArrayBuffer};
+  if(buffer.byteLength)owned.transfer?.(0);
+}
 type Sink = (bytes: Uint8Array<ArrayBuffer>) => Promise<void>;
 function counter(i: number) {
   const iv = new Uint8Array(12);
@@ -110,7 +116,9 @@ export async function openStream(file:Blob,credential:{password:string}|{recover
   for(let i=0;i<count;i++){
     const offset=header.length+i*(block+overhead);
     const encrypted=await file.slice(offset,offset+block+overhead).arrayBuffer();
-    await write(v3?await unpack(header,content,i,new Uint8Array(encrypted)):new Uint8Array(await crypto.subtle.decrypt(cipher(counter(i),header),content,encrypted)));
+    const plaintext=v3?await unpack(header,content,i,new Uint8Array(encrypted)):new Uint8Array(await crypto.subtle.decrypt(cipher(counter(i),header),content,encrypted));
+    releaseBuffer(encrypted);
+    await write(plaintext);
   }
   return meta.name;
 }
@@ -123,7 +131,11 @@ export async function stageVault(file:File,credential:{password:string}|{recover
   const remove=()=>dir.removeEntry(id).catch(()=>undefined);
   try{
     const stream=await handle.createWritable();
-    const write:Sink=bytes=>stream.write(bytes);
+    const write:Sink=async bytes=>{
+      await stream.write(bytes);
+      // The authenticated header is reused by every chunk.
+      if(!protect||bytes.length>2056)releaseBuffer(bytes.buffer);
+    };
     let name=id;
     try{
       if(protect){
@@ -192,13 +204,16 @@ export async function checkpointSeal(file:File,auth:{password:string;recovery:st
     if(part){
       const previous=await unpack(header,key,i,part);
       if(previous.length!==raw.length||!previous.every((v,j)=>v===raw[j]))throw Error('Source changed');
+      releaseBuffer(previous.buffer);
     }else{
       const iv=random(12);
       const encrypted=await crypto.subtle.encrypt(chunkParams(header,i,iv),key,raw);
       part=new Uint8Array(12+encrypted.byteLength);
       part.set(iv);part.set(new Uint8Array(encrypted),12);
+      releaseBuffer(encrypted);
       await cache.put(i,part);
     }
+    releaseBuffer(raw.buffer);
     await write(part);
   }
 }
