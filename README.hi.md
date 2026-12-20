@@ -72,7 +72,7 @@
 | macOS DMG | [DMG](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-universal.dmg) · [Guide](docs/MACOS_GATEKEEPER.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
 | Windows EXE / ZIP | [EXE](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-portable.exe) · [ZIP](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-windows-portable.zip) · [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
 | Linux DEB / ZIP / AppImage | [DEB](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-amd64.deb) · [ZIP](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-linux-x64-portable.zip) · [AppImage](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-x86_64.AppImage) · [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
-| Docker | [Guide](docs/INSTALL.md) | — |
+| Docker | [Guide](docs/INSTALL.md) | [SHA-256](docs/DOWNLOADS.md#container-digest) |
 | Pendrive | [Guide](docs/PENDRIVE.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
 | Pi · [Guide](docs/PI.md) | [ARM64 · Untested](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-pi-arm64-untested.img.xz) | [SHA-256](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
 
