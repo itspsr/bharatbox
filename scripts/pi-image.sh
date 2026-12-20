@@ -15,6 +15,7 @@ cat >"$stage/files/start" <<'RUN'
 #!/bin/sh
 set -eu
 export BB_DATA="$HOME/bharatbox_data"
+export BB_PI=1
 umask 077
 mkdir -p "$BB_DATA"
 exec flock -n "$BB_DATA/.running" /usr/local/lib/bharatbox
@@ -38,7 +39,7 @@ printf '%s\n' avahi-daemon xdg-utils >"$stage/00-packages"
 touch "$work/stage2/SKIP_IMAGES" "$work/stage5/SKIP" "$work/stage5/SKIP_IMAGES"
 cd "$work"
 cat >config <<'CONFIG'
-IMG_NAME=BharatBox-Family-Beta
+IMG_NAME=BharatBox-Reliability-Beta
 TARGET_HOSTNAME=bharatbox
 ENABLE_SSH=0
 DEPLOY_COMPRESSION=xz

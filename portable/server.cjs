@@ -22,6 +22,9 @@ const fileKey = hash => require('node:crypto').createHmac('sha256',admin).update
 const jobs = new Map()
 const port = Number(process.env.BB_PORT || 8754)
 const local = 'http://127.0.0.1:'+port
+const network=require('./network.cjs')
+const addresses=()=>network.addresses(require('node:os').networkInterfaces())
+let admit=network.admission()
 let guest, expires=0, lan
 const remote=/^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.ts\.net$/.test(process.env.BB_SHEET_ORIGIN||'')?process.env.BB_SHEET_ORIGIN:null
 const invite={active:null}
@@ -32,10 +35,10 @@ body{margin:auto;max-width:900px;padding:5vw;background:#f4faf7;color:#0b392f;fo
 section{background:white;border:1px solid #cedeD7;border-radius:20px;padding:24px;margin:20px 0}h1{line-height:1.1;font-size:clamp(32px,5vw,60px);letter-spacing:-.045em}
 button,input{font:inherit;padding:12px;max-width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #789789}button{background:#0b392f;color:white;cursor:pointer}
 #list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px}a{overflow-wrap:anywhere;color:inherit}img{width:100%;max-width:320px;aspect-ratio:1;object-fit:cover;border-radius:12px}progress{accent-color:#147453;width:100%}details{padding:16px 0;border-bottom:1px solid #daebe2}summary{font-weight:bold;cursor:pointer}textarea{width:100%;box-sizing:border-box;font:inherit;padding:12px}#sheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}#sheet input{min-width:0}input,button{margin:3px 0}button:hover{background:#145744}#code img{object-fit:contain}body{overflow-wrap:anywhere}#live input,button{min-width:0;max-width:100%}#lang{padding:8px;border-radius:10px}#review figure{margin:12px 0}#review img{object-fit:contain}#list a{padding:10px;background:#eff7f4;border-radius:12px}button:focus-visible{outline:3px solid #f49a30}</style>
-<b>◈ BharatBox · 2.2 · Family Cloud Beta</b>
+<b>◈ BharatBox · 2.3 · Reliability Beta</b>
 <select id="lang" aria-label="Language"><option>हिन्दी</option><option>English</option><option>தமிழ்</option><option>తెలుగు</option><option>मराठी</option><option>বাংলা</option><option>ગુજરાતી</option></select><h1 id="title">Photo Drop</h1><div id="health"></div>
-<section id="host" hidden><b>1 · Server chalu hai</b><p>2 · BharatBox app mein Scan server QR chuno. Sirf apne private Wi-Fi par use karo. QR se 10 minute tak koi bhi upload kar sakta hai.</p>
-<button id="pair">QR dikhao</button> <button id="stop">Sharing band karo</button><div id="code"></div>
+<section id="host" hidden>${process.env.BB_PI==='1'?'<details open id="piWelcome"><summary>Pi par pehli baar? · Beta</summary><ol><li>Pi desktop par apna account set karo. Phone aur Pi ko ek Wi-Fi se jodo.</li><li>Neeche QR dikhao dabao. Phone mein BharatBox kholo aur Scan server QR chuno.</li><li>Ek sample photo bhejo. Pi par Drive mein photo kholkar dekho. Phir sharing band karo.</li></ol></details>':''}<b>1 · Server chalu hai</b><p>2 · BharatBox app mein Scan server QR chuno. Sirf apne private Wi-Fi par use karo. QR se 10 minute tak koi bhi upload kar sakta hai.</p>
+<select id="network" aria-label="Wi-Fi address"><option value="">Wi-Fi / Hotspot</option></select> <button id="pair">QR dikhao</button> <button id="stop">Sharing band karo</button><div id="code"></div>
 <details><summary id="router">Router nahi hai?</summary><ol><li>Phone ka hotspot on karo.</li><li>Laptop ko isi hotspot se jodo. Baaki Wi-Fi disconnect karo.</li><li>QR banao aur phone par BharatBox se scan karo. Pehle sample photo bhejo.</li></ol><button id="hotspot">Hotspot QR</button><p>Connection fail? Kuch phones connected devices ko alag rakhte hain. Private router try karo.</p></details></section>
 <section><h2>3 · Photos bhejo</h2>Original quality · 1 GB each<p><input aria-label="Photos" id="files" type="file" multiple ></p>
 <button id="send">Backup shuru karo</button><progress id="bar" value="0"></progress><output id="status" aria-live="polite"></output></section>
@@ -44,7 +47,7 @@ button,input{font:inherit;padding:12px;max-width:100%;box-sizing:border-box;bord
 <details><summary id="notesLabel">Notes</summary><textarea maxlength="60000" id="notes" rows="6" aria-label="Family note"></textarea></details>
 <details><summary><span id="taskLabel">Reminders</span> <span id="due"></span></summary><input id="task" placeholder="Renew insurance" aria-label="Reminder"><input type="datetime-local" aria-label="Due" id="when"></details>
 <details><summary>Sheets</summary><p id="sheetLabel">Household budget</p><div id="sheet"></div><output id="total"></output></details>
-<details><summary>Live Sheets · Beta</summary><p>Same computer par do tabs kholo. Offline edits ke liye tab khula rakho. <output id="presence"></output></p>${liveGrid}<p>Yellow cell par koi aur kaam kar raha hai.</p>${remote?'<button id="invite">10 min editor QR</button> <button id="revoke">Access band karo</button><div id="inviteCode"></div>':''}</details>
+<details><summary>Live Sheets · Beta</summary><p>Same computer par do tabs kholo. Offline edits ke liye tab khula rakho. <output id="presence"></output></p>${liveGrid}<p><button id="history">Pichhle badlav</button><button id="checkpoint">Naam dekar rakho</button><select aria-label="Pichhle badlav" id="versions"></select><button id="restoreSheet">Wapas lao</button> Yellow cell par koi aur kaam kar raha hai.</p>${remote?'<button id="invite">10 min editor QR</button> <button id="revoke">Access band karo</button><div id="inviteCode"></div>':''}</details>
 <button id="save">Save workspace</button> <output id="saved"></output>
 <details><summary>Vault · 4 GiB beta</summary><p>Keep the recovery file offline. Select it to encrypt or recover. Download a saved .bbvault from Drive before opening it.</p>
 <button id="recover">Create recovery file</button><p><label>Recovery file <input type="file" id="backup"></label></p>
@@ -121,7 +124,8 @@ if(el('invite')){
 const report=e=>el('status').textContent=e.message
 if(location.hostname==='127.0.0.1')refresh().catch(report)
 el('query').onchange=()=>refresh().catch(report)
-el('pair').onclick=async()=>{try{const img=new Image();img.alt='Upload QR';img.src=(await api('/pair','go')).qr;el('code').replaceChildren(img)}catch(e){report(e)}}
+api('/networks').then(list=>{for(const ip of list)el('network').add(new Option(ip,ip))}).catch(()=>{})
+el('pair').onclick=async()=>{try{const img=new Image();img.alt='Upload QR';img.src=(await api('/pair?ip='+encodeURIComponent(el('network').value),'go')).qr;el('code').replaceChildren(img)}catch(e){report(e)}}
 el('stop').onclick=async()=>{await api('/stop','go');el('code').replaceChildren()}
 let pending
 el('files').onchange=()=>pending=null
@@ -215,7 +219,12 @@ async function handle(req,res){
   res.setHeader('Content-Type',({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',mp4:'video/mp4'})[row.name.split('.').pop().toLowerCase()]||'application/octet-stream')
   return fs.createReadStream(path.join(root,hash)).on('error',()=>res.destroy()).pipe(res)
  }
- if(!owner && !(req.socket.encrypted && guest && Date.now()<expires && req.headers.authorization==='Bearer '+guest))return fail(403)
+ if(!owner){
+  if(!req.socket.encrypted||req.socket.localAddress!==lan?.address()?.address||!guest||Date.now()>=expires)return fail(403)
+  const decision=admit(req.socket.remoteAddress,req.headers.authorization==='Bearer '+guest,Date.now())
+  if(decision!==200)return fail(decision)
+ }
+
  if(owner && p==='/desk' && req.method==='GET'){
   const record=db.prepare('SELECT revision,data FROM desk WHERE id=1').get()
   return json(record?{...JSON.parse(record.data),revision:record.revision}:{revision:0})
@@ -229,17 +238,19 @@ async function handle(req,res){
   const s=fs.statfsSync(root)
   return json({photos:photos.map(x=>({...x,key:fileKey(x.hash)})),free:(s.bavail*s.bsize/1e9).toFixed(1),minutes:Math.floor(process.uptime()/60)})
  }
+ if(owner&&p==='/networks')return json(addresses())
  if(owner && req.method==='POST' && (p==='/pair'||p==='/stop')){
   guest=null
   if(lan){lan.close();lan.closeAllConnections();lan=null}
   if(p==='/stop')return json({})
-  const ip=Object.values(require('node:os').networkInterfaces()).flat().find(x=>x.family==='IPv4'&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x.address))?.address
-  if(!ip)return fail(409)
+  const available=addresses()
+  const ip=url.searchParams.get('ip')||available[0]
+  if(!available.includes(ip))return fail(409)
   const pair=await require('selfsigned').generate([{name:'commonName',value:'BharatBox'}],{keySize:2048,algorithm:'sha256'})
   const fingerprint=new (require('node:crypto').X509Certificate)(pair.cert).fingerprint256.replaceAll(':','').toLowerCase()
   const link=require('node:https').createServer({key:pair.private,cert:pair.cert,minVersion:'TLSv1.2'},route)
   await new Promise((resolve,reject)=>link.once('error',reject).listen(port,ip,resolve))
-  lan=link; guest=token();expires=Date.now()+600000
+  admit=network.admission();lan=link; guest=token();expires=Date.now()+600000
   setTimeout(()=>{if(lan===link){guest=null;link.close();link.closeAllConnections();lan=null}},600000).unref()
   return json({qr:await QR.toDataURL('bbdrop:v1:'+ip+':'+port+':'+fingerprint+':'+guest,{width:320})})
  }
