@@ -1,0 +1,33 @@
+name: Publish Pi lab image for v2.2.0
+on:
+  push:
+    branches: [upgrade/v2.2]
+    paths: ['.github/workflows/pi-preview.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check pinned lab build and add separate untested image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: itspsr/bharatbox
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "$GH_REPO"
+          gh api repos/$GH_REPO/actions/artifacts/17349097732/zip > lab.zip
+          echo '45fce814457df1d0500b3e5e9e908d9bf7acea5bc0081e20a80e557f9d78962c  lab.zip' | sha256sum -c -
+          unzip -q lab.zip
+          sha256sum -c SHA256SUMS
+          file=BharatBox-v2.2.0-pi-arm64-untested.img.xz
+          mv *.img.xz "$file"
+          xz -t "$file"
+          sha256sum "$file" | tee "$file.sha256"
+          gh release upload v2.2.0 "$file" "$file.sha256"
+          gh release download v2.2.0 -p "$file*" -D fetched
+          cd fetched
+          sha256sum -c "$file.sha256"
+          cmp "$file.sha256" "../$file.sha256"
