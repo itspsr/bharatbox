@@ -4,6 +4,8 @@ Fazier signup completed by the maker. Emails supplied for signup remain private.
 
 Platform | Username | Email | Profile
 ---|---|---|---
+StackShare | pratik kumar (display name) | Private | Login verified
+G2 | Pratik K. (display name) | Private | Login verified
 Fazier | pratik-kumar | Private | [Profile](https://fazier.com/p/pratik-kumar)
 GitHub | itspsr | Private | [Profile](https://github.com/itspsr)
 Peerlist | itspsr0107 | Private | [Profile](https://peerlist.io/itspsr0107)

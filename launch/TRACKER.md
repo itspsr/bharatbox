@@ -6,9 +6,9 @@ Platform | Status | Page | Date | Evidence or next step
 ---|---|---|---|---
 alternativeto.net | Blocked | [Platform](https://alternativeto.net/) | 20 Dec 2026 | Security verification before search. Check prior queue first.
 saashub.com | Blocked | [Platform](https://www.saashub.com/services/submit) | 20 Dec 2026 | Free subdomains excluded. Use a dedicated site in English.
-stackshare.io | Blocked | [Platform](https://stackshare.io/) | 20 Dec 2026 | Sign in and confirm a software tool intake exists. Pitch the MCP connector only.
+stackshare.io | Blocked | [Platform](https://stackshare.io/) | 20 Dec 2026 | Signed in, official 512px logo and listing fields filled. Two attempts returned “Our categorization service is temporarily unavailable.” No review receipt. Check for existing entry before retrying.
 crunchbase.com | Blocked | [Platform](https://crunchbase.com/) | 20 Dec 2026 | Session verification. 2026 India open-source project. No separate business verified.
-g2.com | Blocked | [Platform](https://g2.com/) | 20 Dec 2026 | Join or log in as seller. Search returned other products. No reviews.
+g2.com | Skipped | [Eligibility](https://research.g2.com/methodology/research-faq) | 20 Dec 2026 | Signed in. G2 excludes B2C software. BharatBox is marketed as a family cloud. No eligibility declaration or review submitted.
 trustpilot.com | Blocked | [Platform](https://trustpilot.com/) | 20 Dec 2026 | No dedicated BharatBox domain verified. Do not claim the whole portfolio host.
 fazier.com | Scheduled | [BharatBox](https://fazier.com/launches/bharatbox) | 20 Dec 2026 | [Receipt](proof/fazier.jpg) · 19 Jan 2027 at 13:30 IST selected, listing visible.
 peerlist.io | Live | [Project](https://peerlist.io/itspsr0107/project/bharatbox) | 20 Dec 2026 | Existing page, two images and repo link. No new launch.
