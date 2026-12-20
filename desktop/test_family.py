@@ -33,6 +33,7 @@ class MarkerTest(unittest.TestCase):
             self.assertFalse(matches(disk,expected))
 
 class Update(unittest.TestCase):
+    @patch("alerts.notify", lambda *_: None)
     def test_rollback_on_failed_health_check(self):
         import tempfile
         from update_portable import update,digest
