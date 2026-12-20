@@ -159,7 +159,7 @@ jobs:
   publish:
     needs: [verify, desktop, phone, container]
     if: >-
-      github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'chore: publish v2.2.0')))
+      github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'chore: publish v2.3.0')))
     permissions:
       actions: read
       contents: write
@@ -169,6 +169,17 @@ jobs:
       TAG: ${{ needs.verify.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check the matching ARM64 image
+        if: env.TAG == 'v2.3.0'
+        run: |
+          set -euo pipefail
+          run=50610800920
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .head_sha | grep -Fx c51a8ea44daca26fc7b0dfbc0e1f215c42a7588b
+          gh run watch "$run" --exit-status --interval 30
+          gh run download "$run" -n pi-arm64-untested -D pi
+          (cd pi && sha256sum -c SHA256SUMS && xz -t *.img.xz)
+          mkdir -p artifacts
+          mv pi/*.img.xz "artifacts/BharatBox-$TAG-pi-arm64-untested.img.xz"
       - uses: actions/download-artifact@v4
         with:
           pattern: package-*
@@ -180,7 +191,7 @@ jobs:
             ls artifacts/BharatBox-"$TAG"-*"$ext" || test -f "artifacts/BharatBox-$TAG.$ext"
           done
           (cd artifacts && sha256sum BharatBox-* > SHA256SUMS && sha256sum -c SHA256SUMS)
-          gh release create "$TAG" artifacts/* --target "$GITHUB_SHA" --prerelease --notes-file CHANGELOG.md --title "BharatBox $TAG Family Cloud Beta"
+          gh release create "$TAG" artifacts/* --target "$GITHUB_SHA" --prerelease --notes-file CHANGELOG.md --title "BharatBox $TAG Family Cloud Reliability"
           mkdir downloaded
           gh release download "$TAG" --dir downloaded
           (cd downloaded && cmp SHA256SUMS ../artifacts/SHA256SUMS && sha256sum -c SHA256SUMS)

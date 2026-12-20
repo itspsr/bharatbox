@@ -239,6 +239,57 @@ def wizard():
     ttk.Checkbutton(frame,text='Window khuli ho to drive lagne par aur har 24h backup',variable=auto).pack()
     ttk.Button(frame,text='Backup aur verify',command=run).pack()
     ttk.Button(frame,text='Latest copy restore karo',command=lambda:run(True)).pack()
+    def browse():
+        config=(source.get(),target.get(),expected.get().strip())
+        if not all(config):
+            health.set('Folders aur ID chuno')
+            return
+        def show(records):
+            if not records:
+                health.set('Koi copy nahi mili')
+                return
+            panel=tk.Toplevel(box)
+            panel.title('Kaunsi copy wapas laayein?')
+            dates=ttk.Combobox(panel,state='readonly',values=[r[0] for r in records],width=48)
+            dates.pack()
+            dates.current(0)
+            ttk.Label(panel,text='Naam se dhoondo · khaali chhodo toh sab dikhenge').pack()
+            query=ttk.Entry(panel,width=48)
+            query.pack()
+            choices=tk.Listbox(panel,selectmode='extended',width=62,exportselection=False)
+            choices.pack()
+            policy=ttk.Combobox(panel,state='readonly',values=['Skip','Keep both','Overwrite'])
+            policy.pack()
+            policy.current(0)
+            def preview():
+                snapshot=records[dates.current()][1]
+                term=query.get()
+                choices.delete(0,'end')
+                save.config(state='disabled')
+                health.set('Copy check ho rahi hai…')
+                def loaded(rows):
+                    for _,name,size in rows:
+                        choices.insert('end',f'{name} · {size:,} bytes')
+                    health.set(f'{len(rows)} files · chuno aur restore karo')
+                    def export():
+                        if snapshot!=records[dates.current()][1] or term!=query.get():
+                            return health.set('Preview dobara kholo')
+                        keys={rows[i][0] for i in choices.curselection()}
+                        if not keys:
+                            return
+                        dest=filedialog.askdirectory(title='Alag folder chuno')
+                        mode=('skip','both','overwrite')[policy.current()]
+                        if not dest or not messagebox.askyesno('Restore',f'{len(keys)} files · {policy.get()} · {dest}?'):
+                            return
+                        health.set('Files check aur restore ho rahi hain…')
+                        worker(lambda:family.selection(*config,snapshot,term,dest,mode,keys),health.set)
+                    save.config(command=export,state='normal')
+                worker(lambda:family.selection(*config,snapshot,term),loaded)
+            ttk.Button(panel,text='Preview aur verify',command=preview).pack()
+            save=ttk.Button(panel,text='Chuni hui files restore karo',state='disabled')
+            save.pack()
+        worker(lambda:family.snapshots(*config),show)
+    ttk.Button(frame,text='Date aur files chuno',command=browse).pack()
     ttk.Label(frame,textvariable=health,wraplength=470).pack()
     tick()
 

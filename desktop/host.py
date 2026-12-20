@@ -87,6 +87,14 @@ def status(path):
 
 
 def eject(path):
+    if sys.platform.startswith('linux'):
+        if not path.is_mount() or path.is_symlink() or path==Path('/'):
+            raise ValueError('Removable drive chuno')
+        device=output('findmnt','-n','-o','SOURCE','--mountpoint',str(path))
+        if not re.fullmatch(r'/dev/sd[a-z]+[0-9]*',device) or output('lsblk','-ndo','TRAN','--',re.sub(r'[0-9]+$','',device))!='usb':
+            raise ValueError('USB drive check karo')
+        output('udisksctl','unmount','--no-user-interaction','-b',device)
+        return
     if path not in drives():
         raise ValueError('Select an attached removable volume')
     if WIN:
