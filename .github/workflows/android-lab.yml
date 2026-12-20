@@ -5,9 +5,9 @@ on:
       build:
         description: Successful Android build run
         required: true
-        default: '50586643146'
+        default: '50649828789'
   push:
-    branches: [upgrade/v2.3]
+    branches: [upgrade/v3.0]
     paths: ['.github/workflows/android-lab.yml']
 permissions:
   actions: read
@@ -24,7 +24,7 @@ jobs:
       - name: Check mobile source matches successful candidate
         env:
           GH_TOKEN: ${{ github.token }}
-          BUILD: ${{ inputs.build || '50586643146' }}
+          BUILD: ${{ inputs.build || '50649828789' }}
         run: |
           set -eu
           [[ "$BUILD" =~ ^[0-9]+$ ]]
