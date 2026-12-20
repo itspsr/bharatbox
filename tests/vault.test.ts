@@ -64,3 +64,21 @@ test('Vault rejects a full disk, retries with a fresh envelope and preserves leg
   const legacy=await seal(new File([],'empty.txt'),password,recovery);
   assert.equal((await unseal(legacy,{recovery})).size,0);
 });
+
+test('BBV3 resumes committed chunks after quota failure, rejects swapped chunks and modified sources',async()=>{
+  const {checkpointSeal,openStream}=await import('../apps/web/app/vault-crypto');
+  const parts=new Map<number,Uint8Array<ArrayBuffer>>();
+  const cache={get:async(i:number)=>parts.get(i),put:async(i:number,b:Uint8Array<ArrayBuffer>)=>{assert.ok(!parts.has(i));parts.set(i,b);}};
+  const bytes=new Uint8Array(4194305);
+  const file=new File([bytes],'example.bin');
+  const auth={password:crypto.randomUUID(),recovery:newRecoveryKey()};
+  await assert.rejects(checkpointSeal(file,auth,async()=>{if(parts.has(0))throw Error('quota');},cache),/quota/);
+  bytes[1]=1;
+  await assert.rejects(checkpointSeal(new File([bytes],file.name),auth,async()=>{},cache),/changed/);
+  const output:BlobPart[]=[];
+  await checkpointSeal(file,auth,async b=>{output.push(b);},cache);
+  let size=0;
+  assert.equal(await openStream(new Blob(output),{recovery:auth.recovery},async b=>{size+=b.length;}),file.name);
+  assert.equal(size,file.size);
+  await assert.rejects(openStream(new Blob([output[0],output[2],output[1]]),auth,async()=>{}));
+});

@@ -5,9 +5,9 @@ on:
       build:
         description: Successful Android build run
         required: true
-        default: '50583910465'
+        default: '50586643146'
   push:
-    branches: [upgrade/v2.2]
+    branches: [upgrade/v2.3]
     paths: ['.github/workflows/android-lab.yml']
 permissions:
   actions: read
@@ -24,7 +24,7 @@ jobs:
       - name: Check mobile source matches successful candidate
         env:
           GH_TOKEN: ${{ github.token }}
-          BUILD: ${{ inputs.build || '50583910465' }}
+          BUILD: ${{ inputs.build || '50586643146' }}
         run: |
           set -eu
           [[ "$BUILD" =~ ^[0-9]+$ ]]
@@ -60,6 +60,24 @@ jobs:
           sleep 10
           adb shell pidof com.itspsr.bharatbox
           adb shell dumpsys activity activities | grep -E 'ResumedActivity.*com.itspsr.bharatbox'
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell dumpsys battery unplug
+          adb shell input keyevent 223
+          adb shell dumpsys deviceidle force-idle
+          adb shell dumpsys deviceidle get deep | grep IDLE
+          adb shell dumpsys deviceidle unforce
+          adb shell dumpsys battery reset
+          adb shell svc wifi enable
+          adb shell svc data enable
+          adb reboot
+          sleep 8
+          timeout 240 adb wait-for-device
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 4; done'
+          adb shell input keyevent 82
+          adb shell am start -W -n com.itspsr.bharatbox/.MainActivity
+          sleep 10
+          adb shell pidof com.itspsr.bharatbox
           adb exec-out screencap -p > launch.png
           adb shell am force-stop com.itspsr.bharatbox
           adb shell am start -W -n com.itspsr.bharatbox/.MainActivity

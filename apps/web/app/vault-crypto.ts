@@ -98,18 +98,19 @@ export async function sealStream(file:File,password:string,recovery:string,write
 export async function openStream(file:Blob,credential:{password:string}|{recovery:string},write:Sink){
   const start=new DataView(await file.slice(0,8).arrayBuffer());
   const size=start.getUint32(4);
-  if(start.getUint32(0)!==0x42425632||size>2048)throw Error('Invalid header');
+  const v3=start.getUint32(0)===0x42425633;
+  if((!v3&&start.getUint32(0)!==0x42425632)||size>2048)throw Error('Invalid header');
   const header=new Uint8Array(await file.slice(0,8+size).arrayBuffer());
   const meta=await unseal(file.slice(8,8+size),credential);
   if(meta.size!==40)throw Error('Invalid manifest');
   const bytes=await meta.arrayBuffer(), content=await aes(bytes.slice(0,32));
   const length=new DataView(bytes).getFloat64(32);
-  const count=Math.ceil(length/block);
-  if(!Number.isSafeInteger(length)||length<=0||length>streamLimit||file.size!==header.length+length+count*16)throw Error('Incomplete file');
+  const count=Math.ceil(length/block), overhead=v3?28:16;
+  if(!Number.isSafeInteger(length)||length<=0||length>streamLimit||file.size!==header.length+length+count*overhead)throw Error('Incomplete file');
   for(let i=0;i<count;i++){
-    const offset=header.length+i*(block+16);
-    const encrypted=await file.slice(offset,offset+block+16).arrayBuffer();
-    await write(new Uint8Array(await crypto.subtle.decrypt(cipher(counter(i),header),content,encrypted)));
+    const offset=header.length+i*(block+overhead);
+    const encrypted=await file.slice(offset,offset+block+overhead).arrayBuffer();
+    await write(v3?await unpack(header,content,i,new Uint8Array(encrypted)):new Uint8Array(await crypto.subtle.decrypt(cipher(counter(i),header),content,encrypted)));
   }
   return meta.name;
 }
@@ -125,10 +126,79 @@ export async function stageVault(file:File,credential:{password:string}|{recover
     const write:Sink=bytes=>stream.write(bytes);
     let name=id;
     try{
-      if(protect)await sealStream(file,protect.password,protect.recovery,write);
-      else name=await openStream(file,credential,write);
-      await stream.close();
+      if(protect){
+        const identity=encoder.encode(JSON.stringify([file.name,file.size,file.lastModified,protect.recovery]));
+        const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',identity))).join('-');
+        await navigator.locks.request(id,async()=>{
+          const cache=await dir.getDirectoryHandle(id,{create:true});
+          await checkpointSeal(file,protect,write,{
+            async get(index){
+              try{
+                const entry=await (await cache.getFileHandle(String(index))).getFile();
+                if(entry.size>block+28)throw Error('Invalid checkpoint');
+                return entry.size?new Uint8Array(await entry.arrayBuffer()):undefined;
+              }catch(e){if((e as Error).name!=='NotFoundError')throw e;}
+            },
+            async put(index,data){
+              const output=await (await cache.getFileHandle(String(index),{create:true})).createWritable();
+              try{await output.write(data);await output.close();}
+              catch(e){await output.abort().catch(()=>undefined);throw e;}
+            }
+          });
+          await stream.close();
+          await dir.removeEntry(id,{recursive:true}).catch(()=>undefined);
+        });
+      }
+      else {name=await openStream(file,credential,write);await stream.close();}
     }catch(error){await stream.abort().catch(()=>undefined);throw error;}
     return {file:new File([await handle.getFile()],name),remove};
   }catch(error){await remove();throw error;}
+}
+
+// BBV3 binds the chunk number to the header. Every retry gets a fresh random IV.
+function chunkParams(header:Uint8Array<ArrayBuffer>,i:number,iv:Uint8Array<ArrayBuffer>){
+  const aad=new Uint8Array(header.length+12);
+  aad.set(header);aad.set(counter(i),header.length);
+  return cipher(iv,aad);
+}
+async function unpack(header:Uint8Array<ArrayBuffer>,key:CryptoKey,i:number,bytes:Uint8Array<ArrayBuffer>){
+  return new Uint8Array(await crypto.subtle.decrypt(chunkParams(header,i,bytes.subarray(0,12)),key,bytes.subarray(12)));
+}
+type Cache={get:(i:number)=>Promise<Uint8Array<ArrayBuffer>|undefined>;put:(i:number,b:Uint8Array<ArrayBuffer>)=>Promise<void>};
+export async function checkpointSeal(file:File,auth:{password:string;recovery:string},write:Sink,cache:Cache){
+  if(!validName(file.name)||!file.size||file.size>streamLimit)throw Error('Invalid file');
+  let header=await cache.get(-1);
+  if(!header){
+    const length=new Uint8Array(8);
+    new DataView(length.buffer).setFloat64(0,file.size);
+    const wrapped=await seal(new File([random(32),length],file.name),auth.password,auth.recovery);
+    const prefix=new Uint8Array(8);
+    prefix.set(encoder.encode('BBV3'));new DataView(prefix.buffer).setUint32(4,wrapped.size);
+    header=new Uint8Array(await new Blob([prefix,wrapped]).arrayBuffer());
+    await cache.put(-1,header);
+  }
+  const view=new DataView(header.buffer,header.byteOffset,header.length);
+  if(view.getUint32(0)!==0x42425633||view.getUint32(4)!==header.length-8||header.length>2056)throw Error('Checkpoint damaged');
+  const wrapped=new Blob([header.subarray(8)]);
+  const meta=await unseal(wrapped,{password:auth.password});
+  const bytes=await meta.arrayBuffer();
+  if(meta.size!==40||meta.name!==file.name||new DataView(bytes).getFloat64(32)!==file.size)throw Error('File changed');
+  await unseal(wrapped,{recovery:auth.recovery});
+  const key=await aes(bytes.slice(0,32));
+  await write(header);
+  for(let i=0;i*block<file.size;i++){
+    const raw=new Uint8Array(await file.slice(i*block,(i+1)*block).arrayBuffer());
+    let part=await cache.get(i);
+    if(part){
+      const previous=await unpack(header,key,i,part);
+      if(previous.length!==raw.length||!previous.every((v,j)=>v===raw[j]))throw Error('Source changed');
+    }else{
+      const iv=random(12);
+      const encrypted=await crypto.subtle.encrypt(chunkParams(header,i,iv),key,raw);
+      part=new Uint8Array(12+encrypted.byteLength);
+      part.set(iv);part.set(new Uint8Array(encrypted),12);
+      await cache.put(i,part);
+    }
+    await write(part);
+  }
 }
