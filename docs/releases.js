@@ -25,7 +25,7 @@
    const release=releases.find(r=>!r.draft&&r.assets.some(a=>regex.test(a.name)))
    if(!release)continue
    const {card,status}=entries[os]
-   status.textContent=os==='iOS'?'Unsigned developer archive · App Store coming soon':os==='Android'?'Beta · check signing before installing':'Portable photo inbox only · unsigned'
+   status.textContent=os==='iOS'?'Unsigned developer archive · App Store coming soon':os==='Android'?(release.assets.some(a=>a.name.endsWith('-debug.apk'))?'Debug build · test device only':'Android preview'):'Portable · Family Preview'
    for(const file of release.assets.filter(a=>regex.test(a.name))){
     if(!file.browser_download_url?.startsWith(base+'download/'))continue
     const a=document.createElement('a')
@@ -33,6 +33,13 @@
     a.textContent=file.name
     card.append(a)
 
+   }
+   const sums=release.assets.find(a=>a.name==='SHA256SUMS')
+   if(sums?.browser_download_url?.startsWith(base+'download/')){
+    const link=document.createElement('a')
+    link.href=sums.browser_download_url
+    link.textContent='SHA-256 · '+release.tag_name
+    card.append(link)
    }
   }
  }catch{/* Static release link remains available offline. */}
