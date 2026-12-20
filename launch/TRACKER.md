@@ -10,7 +10,7 @@ stackshare.io | Blocked | [Platform](https://stackshare.io/) | 20 Dec 2026 | Sig
 crunchbase.com | Blocked | [Platform](https://crunchbase.com/) | 20 Dec 2026 | Session verification. 2026 India open-source project. No separate business verified.
 g2.com | Blocked | [Platform](https://g2.com/) | 20 Dec 2026 | Join or log in as seller. Search returned other products. No reviews.
 trustpilot.com | Blocked | [Platform](https://trustpilot.com/) | 20 Dec 2026 | No dedicated BharatBox domain verified. Do not claim the whole portfolio host.
-fazier.com | Blocked | [Platform](https://fazier.com/) | 20 Dec 2026 | Sign in and check existing maker launches.
+fazier.com | Blocked | [Platform](https://fazier.com/launch-new) | 20 Dec 2026 | Profile complete, 3/3 comments and homepage badge verified. Gallery needs 3+ images. Form not submitted.
 peerlist.io | Live | [Project](https://peerlist.io/itspsr0107/project/bharatbox) | 20 Dec 2026 | Existing page, two images and repo link. No new launch.
 devhunt.org | Blocked | [Platform](https://devhunt.org/login?next=submit) | 20 Dec 2026 | Sign in via GitHub or Google. Check prior projects before booking.
 microlaunch.net | Needs approval | [Platform](https://microlaunch.net/) | 20 Dec 2026 | Only Pro appeared. Guide lists $49 Pro and $99 Plus, confirm checkout price.
@@ -36,3 +36,13 @@ lobehub.com | Blocked | [Platform](https://lobehub.com/) | 20 Dec 2026 | No veri
 Check [MicroLaunch pricing guide](https://microlaunch.net/guides/user-acquisition) before considering payment. [MCP.so reply](https://github.com/chatmcp/mcpso/issues/1#issuecomment-7861210628) is not acceptance. Do not resubmit while the prior request is unresolved.
 
 Next candidates to screen for duplicates and rules are Awesome Selfhosted, Cloudron App Wishlist, FOSS United, DEV Community and Privacy Guides Showcase. Trustpilot is the weakest fit while the website shares a portfolio hostname.
+
+## Fazier · 20 December 2026
+
+[Maker profile](https://fazier.com/p/pratik-kumar) · [Homepage badge commit](https://github.com/itspsr/bharatbox/commit/a4559c0735212a46444adf9d1ace6bb0a21a2d1f)
+
+Free plan selected. Product information and logo entered. Gallery picker timed out before upload. No launch date or approval yet.
+
+- [docusmartly](https://fazier.com/launches/docusmartly) · [Comment screenshot](proof/faz-c0.jpg)
+- [notch-now](https://fazier.com/launches/notch-now) · [Comment screenshot](proof/faz-c1.jpg)
+- [seasonal-closet-organizer](https://fazier.com/launches/seasonal-closet-organizer) · [Comment screenshot](proof/faz-c2.jpg)

@@ -1,9 +1,10 @@
 # Account register
 
-No accounts created. Emails supplied for signup remain private. The MCPServers contact address was provided only to the directory. Do not infer login email from a public handle.
+Fazier signup completed by the maker. Emails supplied for signup remain private. The MCPServers contact address was provided only to the directory. Do not infer login email from a public handle.
 
 Platform | Username | Email | Profile
 ---|---|---|---
+Fazier | pratik-kumar | Private | [Profile](https://fazier.com/p/pratik-kumar)
 GitHub | itspsr | Private | [Profile](https://github.com/itspsr)
 Peerlist | itspsr0107 | Private | [Profile](https://peerlist.io/itspsr0107)
 Indie Hackers | itspsr | Private | [Profile](https://www.indiehackers.com/itspsr)
