@@ -4,6 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const {createHash,randomBytes} = require('node:crypto')
 const migrate=require('./migrate.cjs')
+const {readiness}=require('./health.cjs')
 const {createServer} = require('node:http')
 const QR = require('qrcode')
 const {spawn} = require('node:child_process')
@@ -16,6 +17,12 @@ if(process.argv.includes('--dry-run')){
 let db
 try{
  db=migrate(root)
+ const issue=readiness(db,root,true)
+ if(issue){
+  db.close()
+  console.error(issue+(issue==='BB_LOW_SPACE'?': Free up space on this drive.':': Check folder access.'))
+  process.exit(1)
+ }
  db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;')
 }catch{
  console.error('BB_STORAGE: Startup stopped. Keep the original folder and check the database and free space.')
@@ -198,7 +205,11 @@ async function handle(req,res){
   setTimeout(()=>{if(invite.active===access){invite.active=null;revoke()}},600000).unref()
   return json({qr:await QR.toDataURL(remote+'/shared#'+access,{width:320})})
  }
- if(p==='/api/health'||p==='/health')return json({ok:true})
+ if(p==='/api/health'||p==='/health'){
+  const issue=readiness(db,root)
+  if(issue){res.statusCode=503;return json({ok:false,code:issue})}
+  return json({ok:true})
+ }
  if(p==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(page)}
  const api=p.startsWith('/api/drive/')
  if(api&&!owner)return fail(401)

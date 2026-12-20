@@ -210,3 +210,21 @@ for(const version of [20,21,22,23])test('portable 2.'+version%10+' migration dry
   assert.equal(readdirSync(dir).filter(n=>n.startsWith('before-v3-')).length,2)
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
+
+test('storage checks reject disk-full writes and partial schemas without replacing user files',async()=>{
+ const {default:migrate}=await import('./migrate.cjs')
+ const {readiness}=await import('./health.cjs')
+ const fs=await import('node:fs')
+ const root=mkdtempSync(tmpdir()+'/bb-')
+ const db=migrate(root)
+ try{
+  const before=fs.readdirSync(root)
+  assert.equal(readiness(db,root,true),null)
+  assert.equal(readiness(db,root,false,{statfsSync:()=>({bavail:0,bsize:4096})}),'BB_LOW_SPACE')
+  assert.equal(readiness(db,root,true,{...fs,fsyncSync(){throw Error('ENOSPC')}}),'BB_STORAGE')
+  assert.deepEqual(fs.readdirSync(root),before)
+  db.exec('DROP TABLE pending')
+  assert.equal(readiness(db,root,true),'BB_SCHEMA')
+  assert.throws(()=>migrate(root,{dry:true}))
+ }finally{db.close();rmSync(root,{recursive:true,force:true})}
+})

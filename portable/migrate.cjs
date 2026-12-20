@@ -2,6 +2,7 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const {DatabaseSync}=require('node:sqlite')
+const {schemaReady}=require('./health.cjs')
 const schema=`
 CREATE TABLE IF NOT EXISTS photos(hash TEXT PRIMARY KEY,name TEXT,size INTEGER,added INTEGER);
 CREATE TABLE IF NOT EXISTS pending(id TEXT PRIMARY KEY,name TEXT,size INTEGER,sha TEXT,updated INTEGER);
@@ -22,6 +23,7 @@ function migrate(root,{dry=false,verify=()=>{}}={}){
   const current=db.prepare('PRAGMA user_version').get().user_version
   if(current>3)throw Error('BB_NEWER')
   if(current===3){
+   schemaReady(db)
    if(!db.prepare('SELECT 1 FROM schema_history WHERE version=3').get())throw Error('BB_SCHEMA')
    if(dry){db.close();return {action:'unchanged'}}
    return db
@@ -43,6 +45,7 @@ function migrate(root,{dry=false,verify=()=>{}}={}){
    db.exec(schema)
    db.exec('CREATE TEMP TABLE known(hash TEXT PRIMARY KEY); INSERT OR IGNORE INTO known SELECT hash FROM search; INSERT INTO search(name,hash) SELECT name,hash FROM photos WHERE hash NOT IN (SELECT hash FROM known);DROP TABLE known;')
    db.prepare('INSERT INTO schema_history VALUES(3,?)').run(Date.now())
+   schemaReady(db)
    verify(db)
    db.exec('PRAGMA user_version=3; COMMIT')
   }catch(e){db.exec('ROLLBACK');throw e}

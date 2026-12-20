@@ -34,26 +34,27 @@ with tempfile.TemporaryDirectory() as temp:
 out=Path("artifacts")
 out.mkdir(exist_ok=True)
 prefix=out/("BharatBox-"+tag)
-if system=="Darwin":
-    folder=Path("dist/dmg")
-    folder.mkdir()
-    shutil.copy2(exe,folder/exe.name)
-    (folder/"Read me.txt").write_text("Copy Start BharatBox to a writable local folder before opening. Family Cloud Beta • Keep a second copy of your files.")
-    subprocess.run(["hdiutil","create","-srcfolder",folder,"-volname","BharatBox","-format","UDZO",str(prefix)+"-universal.dmg"],check=True)
-else:
-    suffix="windows" if system=="Windows" else "linux-x64"
-    with zipfile.ZipFile(f"{prefix}-{suffix}-portable.zip","w",zipfile.ZIP_DEFLATED) as archive:
-        archive.write(exe,exe.name)
-    if system=="Windows":
-        shutil.copy2(exe,f"{prefix}-portable.exe")
+with tempfile.TemporaryDirectory() as staging:
+    if system=="Darwin":
+        folder=Path(staging)/"dmg"
+        folder.mkdir()
+        shutil.copy2(exe,folder/exe.name)
+        (folder/"Read me.txt").write_text("Copy Start BharatBox to a writable local folder before opening. Family Cloud preview • Keep a second copy of your files.")
+        subprocess.run(["hdiutil","create","-ov","-srcfolder",folder,"-volname","BharatBox","-format","UDZO",str(prefix)+"-universal.dmg"],check=True)
     else:
-        root=Path("dist/deb")
-        (root/"DEBIAN").mkdir(parents=True)
-        (root/"usr/lib/bharatbox").mkdir(parents=True)
-        (root/"usr/bin").mkdir(parents=True)
-        (root/"DEBIAN/control").write_text(f"Package: bharatbox-portable\nVersion: {tag[1:]}\nArchitecture: amd64\nMaintainer: BharatBox <bharatbox@users.noreply.github.com>\nDescription: Portable Family Cloud Beta\n")
-        shutil.copy2(exe,root/"usr/lib/bharatbox/photos")
-        launcher=root/"usr/bin/bharatbox"
-        launcher.write_text('#!/bin/sh\nexport BB_DATA="$HOME/bharatbox_data"\nexec /usr/lib/bharatbox/photos\n')
-        launcher.chmod(0o755)
-        subprocess.run(["dpkg-deb","--root-owner-group","-Zgzip","--build",root,f"{prefix}-amd64.deb"],check=True)
+        suffix="windows" if system=="Windows" else "linux-x64"
+        with zipfile.ZipFile(f"{prefix}-{suffix}-portable.zip","w",zipfile.ZIP_DEFLATED) as archive:
+            archive.write(exe,exe.name)
+        if system=="Windows":
+            shutil.copy2(exe,f"{prefix}-portable.exe")
+        else:
+            root=Path(staging)/"deb"
+            (root/"DEBIAN").mkdir(parents=True)
+            (root/"usr/lib/bharatbox").mkdir(parents=True)
+            (root/"usr/bin").mkdir(parents=True)
+            (root/"DEBIAN/control").write_text(f"Package: bharatbox-portable\nVersion: {tag[1:]}\nArchitecture: amd64\nMaintainer: BharatBox <bharatbox@users.noreply.github.com>\nDescription: Portable Family Cloud preview\n")
+            shutil.copy2(exe,root/"usr/lib/bharatbox/photos")
+            launcher=root/"usr/bin/bharatbox"
+            launcher.write_text('#!/bin/sh\nexport BB_DATA="$HOME/bharatbox_data"\nexec /usr/lib/bharatbox/photos\n')
+            launcher.chmod(0o755)
+            subprocess.run(["dpkg-deb","--root-owner-group","-Zgzip","--build",root,f"{prefix}-amd64.deb"],check=True)

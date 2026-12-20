@@ -1,4 +1,4 @@
-# Family Cloud Reliability · 2.3 Beta
+# Known limitations · 3.0 preview and 2.3 downloads
 
 - Use matching phone and desktop apps. Portable Photo Drop requires a foreground phone and expires after ten minutes. Keep originals.
 - The full server has family accounts. Portable has separate storage, basic tools and a single reminder. Do not point either at the other’s data.
@@ -11,4 +11,4 @@
 
 ## Language review
 
-The 2.3 Portable translation matrix covers selected controls, counts and dates. Community review is needed for Hindi, Tamil, Telugu, Marathi, Bengali and Gujarati. Editors and alerts still contain English and Hinglish. Please include the control name and suggested text without sharing personal files.
+The preview Portable translation matrix covers selected controls, counts and dates. Community review is needed for Hindi, Tamil, Telugu, Marathi, Bengali, Gujarati and Hinglish. Editors and alerts still contain English and Hinglish. Please include the control name and suggested text without sharing personal files.
