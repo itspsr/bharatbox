@@ -2,7 +2,7 @@ name: Pi image ARM64 virtual boot
 on:
   workflow_dispatch:
   push:
-    branches: [upgrade/v2.3]
+    branches: [upgrade/v3.0]
     paths: [.github/workflows/pi-boot.yml]
 permissions:
   contents: read
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 50610800920
+          run-id: 50649828782
           name: pi-arm64-untested
           path: image
       - name: Boot image userspace on a virtual ARM board

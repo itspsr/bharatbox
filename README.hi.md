@@ -1,69 +1,62 @@
-# BharatBox · v2.3.0 Family Cloud Reliability · Beta
-
-[English](README.md)
+# BharatBox · 3.0 development preview
 
 <div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/social.png">
-  <img src="docs/social.png" width="690" alt="BharatBox · Family photos and a private locker">
-</picture>
 
-घर का अपना फोटो क्लाउड और फैमिली लॉकर। सॉफ्टवेयर के लिए ₹0/माह।
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/site/assets/social-hi.jpg">
+  <img src="docs/site/assets/social-hi.jpg" width="880" alt="BharatBox">
+</picture>
 
 </div>
 
 [![Release](https://img.shields.io/github/v/release/itspsr/bharatbox?include_prereleases)](https://github.com/itspsr/bharatbox/releases) [![Downloads](https://img.shields.io/github/downloads/itspsr/bharatbox/total)](https://github.com/itspsr/bharatbox/releases) [![Stars](https://img.shields.io/github/stars/itspsr/bharatbox)](https://github.com/itspsr/bharatbox) [![CI](https://img.shields.io/github/actions/workflow/status/itspsr/bharatbox/ci.yml)](https://github.com/itspsr/bharatbox/actions) [![License](https://img.shields.io/github/license/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/blob/main/LICENSE) [![Beta platforms](https://img.shields.io/badge/Beta-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-08634B)](https://itspsr.github.io/bharatbox/download.html)
 
-[Website](https://itspsr.github.io/bharatbox/) · [Download](https://github.com/itspsr/bharatbox/releases) · [Docs](docs/INSTALL.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+[Website](https://itspsr.github.io/bharatbox/hi/) · [Download](https://github.com/itspsr/bharatbox/releases) · [Docs](docs/INSTALL.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
-पुराने लैपटॉप और हार्ड डिस्क पर अपनी फोटो लाइब्रेरी बनाएं। पहले घर के वाई-फाई पर एक फोटो भेजकर उसकी कॉपी खोलें।
+[English](README.md) · [हिन्दी](README.hi.md) · [Hinglish](README.hinglish.md)
 
-![Drive workspace](docs/tour/workspace-small.webp)
+अपने पुराने लैपटॉप और हार्ड डिस्क पर परिवार की तस्वीरें और दस्तावेज़ रखें। घर के वाई-फ़ाई पर चलाएँ। सॉफ़्टवेयर का कोई मासिक शुल्क नहीं है।
+
+![Sheets · दो ब्राउज़र में एक साथ बदलाव](docs/site/assets/sheets.gif)
 
 <details>
 <summary>विषय सूची</summary>
 
-[Features](#features) · [Gallery](#gallery) · [Download](#download) · [Quick start](#quick-start) · [FAQ](#faq)
+[1](#why) भारतबॉक्स क्यों? · [2](#tools) सुविधाएँ · [3](#get) डाउनलोड · [4](#setup) पाँच मिनट में शुरुआत · [FAQ](#faq)
 
 </details>
 
-## Kyun BharatBox?
+<div id="why"></div>
 
-- मासिक सॉफ्टवेयर शुल्क नहीं। बिजली और डिस्क का खर्च अलग है।
-- ओरिजिनल फाइल रखने की जगह खुद चुनें।
-- पुराने कंप्यूटर का दोबारा इस्तेमाल करें।
-- फोन जोड़ने के लिए आसान हिंग्लिश निर्देश।
-- फाइलों के साथ परिवार की लिस्ट और रिमाइंडर रखें।
+## भारतबॉक्स क्यों?
 
-## Features
+- अपनी फ़ाइलें कहाँ रखें, यह आप तय करें।
+- पुराने कंप्यूटर और डिस्क को फिर काम में लाएँ।
+- पहले एक तस्वीर सहेजकर जाँचें।
 
-| Feature | Status | Notes |
+<div id="tools"></div>
+
+## सुविधाएँ
+
+| सुविधाएँ | स्थिति | दायरा |
 | --- | --- | --- |
-| Drive, Photos, Notes, Reminders, Sheets, Vault | Available | Docker Compose वाला पूरा सर्वर |
-| Portable 2.3 | Beta | अलग स्टोरेज, बेसिक टूल और 24 सेल की शीट |
-| Photo Drop | Beta | एक ही वर्जन का फोन ऐप खुला रखें |
-| Vault | Beta | डेस्कटॉप पर 4 GiB तक, खाली जगह जरूरी |
-| Live Sheets | Beta | साथ लिखें, कनेक्शन टूटे तो टैब खुला रखें। |
-| Backup Drive / USB | Untested | अलग डेस्कटॉप टूल, असली डिस्क पर जांच बाकी। |
-| Android | Beta | पूरे सर्वर के साथ फोल्डर बैकअप। |
-| Pi image | Untested | हार्डवेयर पर परीक्षण बाकी। |
+| Drive · Photos · Notes · Reminders | Beta | घरेलू नेटवर्क |
+| Vault · Sheets | Beta | बड़ी फ़ाइलों और साझा शीट की अलग प्रति रखें |
+| Study Hub | Available | [Guide](docs/STUDY_HUB.md) |
+| Android · USB · Pi | Untested | असली उपकरणों पर जाँच बाकी है |
 
-## Gallery
+## झलकियाँ
 
-| Live Sheets · Desktop | Photo Drop · Desktop |
-| --- | --- |
-| ![Shared sample budget](docs/tour/live-sheet-22.png) | ![Phone setup in Hindi](docs/tour/pairing-22.png) |
+| जोड़ें | Vault | Sheets |
+| --- | --- | --- |
+| ![Connect](docs/site/assets/connect.webp) | ![Locker](docs/site/assets/locker.webp) | ![Sheets](docs/site/assets/collaborate.webp) |
+| ![Photos illustration](docs/site/assets/photos.webp) | ![Vault illustration](docs/site/assets/vault.webp) | ![Sheets illustration](docs/site/assets/sheets.webp) |
 
-| Notes | Reminders |
-| --- | --- |
-| ![Notes editor](docs/tour/notes.webp) | ![Family reminders](docs/tour/reminders.webp) |
-| ![Sheet editor](docs/tour/sheets.webp) | ![Vault](docs/tour/vault.webp) |
+<div id="get"></div>
 
-![Backup Drive · 2.3](docs/tour/backup-23.png)
+## डाउनलोड
 
-## Download
-
-उसी रिलीज की SHA256SUMS सूची से फाइल मिलाएं। प्रीव्यू में कुछ पैकेज उपलब्ध नहीं हो सकते।
+**v2.3.0 · Beta** · अभी v2.3 डाउनलोड करें। v3 का केवल स्रोत कोड उपलब्ध है।
 
 | Platform | Install | SHA-256 |
 | --- | --- | --- |
@@ -76,76 +69,52 @@
 | Pendrive | [Guide](docs/PENDRIVE.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
 | Pi · [Guide](docs/PI.md) | [ARM64 · Untested](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-pi-arm64-untested.img.xz) | [SHA-256](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
 
-## Quick start
+<div id="setup"></div>
 
-Portable 2.3 का लक्ष्य पांच मिनट है।
+## पाँच मिनट में शुरुआत
 
-1. Start BharatBox in a writable folder. Laptop par app kholo.
-2. Tap QR dikhao. Same Wi-Fi par BharatBox 2.3 app mein Scan server QR chuno.
-3. Send one photo. Computer par refresh karke copy kholo aur sharing band karo.
+1. [निर्देश](docs/INSTALL.md) के अनुसार सर्वर शुरू करें।
+2. दोनों उपकरण एक वाई-फ़ाई से जोड़ें। फ़ोन से कंप्यूटर का क्यूआर कोड स्कैन करें।
+3. एक तस्वीर भेजें और कंप्यूटर पर खोलें। मूल तस्वीर अभी रखें।
 
-## Remote access
+## मदद
 
-पहले प्राइवेट कनेक्शन लगाएं। [Remote access](docs/REMOTE_ACCESS.md)
+[Remote access](docs/REMOTE_ACCESS.md) · [Backup & restore](docs/BACKUP.md) · [Pendrive](docs/PENDRIVE.md) · [Hotspot](docs/HOTSPOT_MODE.md) · [Family accounts](docs/FAMILY.md)
 
-## Backup
+## तुलना
 
-दूसरी डिस्क से एक फाइल वापस लाकर देखें। [Backup](docs/BACKUP.md)
+| सेवा | मुख्य उपयोग |
+| --- | --- |
+| BharatBox | अपने कंप्यूटर पर पारिवारिक संग्रह |
+| Google Drive / Photos | क्लाउड पर फ़ाइलें और तस्वीरें |
+| iCloud | ऐपल उपकरणों के बीच सिंक |
+| DigiLocker | जारी किए गए दस्तावेज़ |
 
-## Pendrive
+## v3.0 में नया
 
-ड्राइव निकालने से पहले ऐप बंद करें। [Plug and play](docs/PENDRIVE.md)
+पोर्टेबल संस्करण अब बदलाव से पहले डेटाबेस की प्रति बनाता है। अंग्रेज़ी के साथ हिंदी और हिंग्लिश में भी मुखपृष्ठ पढ़ें। [Roadmap](ROADMAP.md)
 
-## Hotspot
+### सीमाएँ
 
-[Router nahi hai?](docs/HOTSPOT_MODE.md)
-
-## Comparison
-
-| BharatBox | Google Drive / Photos | iCloud | DigiLocker |
-| --- | --- | --- | --- |
-| अपना कंप्यूटर | गूगल क्लाउड | एप्पल डिवाइस सिंक | जारी दस्तावेज |
-
-## What's new in v2.3
-
-बड़ी फ़ाइल का Vault एन्क्रिप्शन वहीं से जारी करें। Sheets में नाम देकर कॉपी रखें। Backup Drive में तारीख और फ़ाइल चुनें।
-
-## Roadmap
-
-[2.3 milestones](ROADMAP.md) · [Known limitations](docs/KNOWN_ISSUES.md)
-
-### Known limitations
-
-Portable और पूरे सर्वर की लाइब्रेरी अलग हैं। ओरिजिनल संभालकर रखें।
-
-उसी ब्राउज़र में मूल फ़ाइल और वही विवरण चुनें। फ़ाइल खोलने का काम रुकने पर शुरू से चलेगा। दोगुनी जगह खाली रखें। नई बड़ी फ़ाइलों के लिए 2.3 या नया संस्करण चाहिए।
+दोनों संस्करणों में खातों की सुविधाएँ अलग हैं। फ़ाइल खोलने का काम रुकने पर दोबारा शुरू करना पड़ सकता है। अलग प्रति रखें और उससे फ़ाइल वापस लाकर देखें।
 
 ## FAQ
 
 <details>
-<summary>पहले कैसे आजमाएं?</summary>
+<summary>क्या डिस्क भी मुफ़्त है?</summary>
 
-[Sample workspace](https://itspsr.github.io/bharatbox/try.html) · [Study Hub](docs/STUDY_HUB.md)
-
-</details>
-
-<details>
-<summary>क्या ट्रांसफर के बीच ड्राइव निकाल सकते हैं?</summary>
-
-कॉपी पूरी होने दें, ऐप बंद करें और सिस्टम से ड्राइव इजेक्ट करें।
+डिस्क और बिजली का ख़र्च आपका है। सॉफ़्टवेयर का मासिक शुल्क नहीं है।
 
 </details>
 
-## Contributing
+## समुदाय और सहायता
 
-[Good first issues](https://github.com/itspsr/bharatbox/issues?q=is%3Aopen+label%3A%22good+first+issue%22) · [FOSS United](https://fossunited.org/) · [Community](https://github.com/itspsr/bharatbox/discussions/34) · [Support](https://itspsr.github.io/bharatbox/#support) · [Family trials](marketing/FAMILIES.md)
+[Contribute](CONTRIBUTING.md) · [Good first issues](https://github.com/itspsr/bharatbox/labels/good%20first%20issue) · [Support](https://github.com/itspsr/bharatbox/issues) · [Family trials](marketing/FAMILIES.md) · [FOSS United](https://fossunited.org/)
 
 ## Security
 
-सुरक्षा की समस्या मेंटेनर को निजी ईमेल से बताएं।
+Report security issues privately by email.
 
 ## License
 
-[AGPL-3.0](LICENSE) · सभी योगदानकर्ताओं और परीक्षण करने वाले परिवारों का धन्यवाद।
-
-[Made in India · BharatBox](https://itspsr.github.io/bharatbox/)
+[AGPL-3.0](LICENSE) · [Art & recordings](ASSETS_LICENSES.md) · BharatBox · Made in India

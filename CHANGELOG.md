@@ -1,4 +1,12 @@
-# BharatBox v2.3.0 Family Cloud Reliability
+# BharatBox 3.0 development preview
+
+Portable metadata upgrades now save a database copy first. Android folder backups use timed batches. The new homepages offer English, Hindi and Hinglish. Keep a separate backup while testing.
+
+हिंदी में भी मुखपृष्ठ पढ़ें। पोर्टेबल संस्करण बदलाव से पहले डेटाबेस की प्रति बनाता है। जाँच के लिए अलग कॉपी रखें।
+
+Ab homepage Hinglish mein bhi padhein. Portable upgrade se pehle database ki copy banti hai. Test ke liye alag backup rakhein.
+
+## BharatBox v2.3.0 Family Cloud Reliability
 
 Reliability Beta · Pehle ek sample photo bhejo aur restore karke dekho. Original files ki alag copy rakho.
 
