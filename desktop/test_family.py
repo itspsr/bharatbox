@@ -66,6 +66,7 @@ class Selective(unittest.TestCase):
             with sqlite3.connect(stage/'photos.sqlite') as db:
                 db.execute('CREATE TABLE photos(hash,name,size)')
                 db.execute('INSERT INTO photos VALUES(?,?,?)',(key,'Goa.jpg',4))
+            db.close()
             (stage/key).write_bytes(b'file')
         with tempfile.TemporaryDirectory() as folder,patch('scripts.mirror.restore',restore):
             dest=Path(folder)
