@@ -1,0 +1,25 @@
+name: Update Pi lab availability for v2.2.0
+on:
+  push:
+    branches: [upgrade/v2.2]
+    paths: ['.github/workflows/pi-preview.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Match Pi checksum and correct the release note
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: itspsr/bharatbox
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "$GH_REPO"
+          gh release download v2.2.0 -p '*.img.xz.sha256'
+          grep -Fx '691604d46fa27d7e4de6ec1c5587409494aaa2768f7c398df4b7c0d1819de00e  BharatBox-v2.2.0-pi-arm64-untested.img.xz' *.img.xz.sha256
+          gh release view v2.2.0 --json body -q .body > notes.md
+          grep -Fq 'The Pi image is planned.' notes.md
+          sed -i 's/The Pi image is planned\./The ARM64 Raspberry Pi lab image is untested on hardware. Use its separate .img.xz.sha256 file and a spare card. Imager erases the selected drive./' notes.md
+          gh release edit v2.2.0 --notes-file notes.md

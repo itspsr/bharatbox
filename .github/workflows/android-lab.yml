@@ -5,7 +5,7 @@ on:
       build:
         description: Successful Android build run
         required: true
-        default: '50583337187'
+        default: '50583910465'
   push:
     branches: [upgrade/v2.2]
     paths: ['.github/workflows/android-lab.yml']
@@ -24,7 +24,7 @@ jobs:
       - name: Check mobile source matches successful candidate
         env:
           GH_TOKEN: ${{ github.token }}
-          BUILD: ${{ inputs.build || '50583337187' }}
+          BUILD: ${{ inputs.build || '50583910465' }}
         run: |
           set -eu
           [[ "$BUILD" =~ ^[0-9]+$ ]]
@@ -36,14 +36,23 @@ jobs:
       - name: Launch a fresh Android virtual device
         run: |
           set -eu
-          sudo chown "$USER" /dev/kvm
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           image="system-images;android-35;google_apis;x86_64"
           sdkmanager "platform-tools" "emulator" "$image"
+          adb start-server
           echo no | avdmanager create avd -n box -k "$image" --force
-          emulator -avd box -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd box -cores 2 -memory 2048 -no-snapshot-load -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > /tmp/emulator.log 2>&1 &
           trap 'adb emu kill || true' EXIT
-          timeout 300 adb wait-for-device
+          pid=$!
+          for i in {1..90}; do
+            kill -0 "$pid" || { tail -50 /tmp/emulator.log; exit 1; }
+            if adb get-state 2>/dev/null | grep -q device; then break; fi
+            sleep 2
+          done
+          adb get-state || { tail -50 /tmp/emulator.log; exit 1; }
           timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 4; done'
           adb shell input keyevent 82
           adb install /tmp/sample/*.apk

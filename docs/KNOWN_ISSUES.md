@@ -7,7 +7,7 @@
 - Live Sheets works in browser tabs. To test a private network invitation, a maintainer must first configure a dedicated private HTTPS proxy for Sheets. The QR permits editing for ten minutes. Keep offline tabs open until reconnected. There is no full version history.
 - The Backup Drive wizard needs an existing backup disk. Restore currently recovers the entire latest snapshot. Tray and offline update tools are separate desktop companions. Stop the app before updates. Physical removal and rollback trials remain pending.
 - Regional control translations need community review. Some messages and editors are English only. Photo review can misclassify files. Trash retains the original bytes.
-- Use the iOS developer archive for development only. The App Store, a public Pi image and a Windows installer are planned.
+- Use the iOS developer archive for development only. The Pi lab image has no hardware results yet. The App Store and a Windows installer are planned.
 
 ## Language review
 

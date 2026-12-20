@@ -46,7 +46,7 @@ Turn a spare laptop and hard disk into a family photo library. Try one photo ove
 | Live Sheets | Beta | Edit with a second browser. Keep offline tabs open until reconnected. |
 | Backup Drive / USB | Untested | Separate companion tools. Physical testing pending. |
 | Android | Beta | Scheduled folders require the full server. |
-| Pi image | Planned | Boot tests pending. |
+| Pi image | Beta | Boot tests pending. |
 
 ## Gallery
 
@@ -72,7 +72,7 @@ Use only files listed under the same release as SHA256SUMS. A preview may have f
 | Linux DEB / ZIP / AppImage | [DEB](https://github.com/itspsr/bharatbox/releases/download/v2.2.0/BharatBox-v2.2.0-amd64.deb) · [ZIP](https://github.com/itspsr/bharatbox/releases/download/v2.2.0/BharatBox-v2.2.0-linux-x64-portable.zip) · [AppImage](https://github.com/itspsr/bharatbox/releases/download/v2.2.0/BharatBox-v2.2.0-x86_64.AppImage) · [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.2.0/SHA256SUMS) |
 | Docker | [Guide](docs/INSTALL.md) | — |
 | Pendrive | [Guide](docs/PENDRIVE.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.2.0/SHA256SUMS) |
-| Pi image · planned | [Guide](docs/PI.md) | — |
+| Pi · [Guide](docs/PI.md) | [ARM64 · Untested](https://github.com/itspsr/bharatbox/releases/download/v2.2.0/BharatBox-v2.2.0-pi-arm64-untested.img.xz) | [SHA-256](https://github.com/itspsr/bharatbox/releases/download/v2.2.0/BharatBox-v2.2.0-pi-arm64-untested.img.xz.sha256) |
 
 ## Quick start
 
