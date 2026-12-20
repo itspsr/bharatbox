@@ -1,7 +1,7 @@
 name: bharatbox
 description: Media backup to your BharatBox server
 publish_to: none
-version: 2.1.0+17
+version: 2.2.0+18
 environment:
   sdk: '>=3.6.0 <4.0.0'
 dependencies:

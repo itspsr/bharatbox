@@ -12,6 +12,7 @@ test('private uploads, chunk recovery, SHA dedup and Hindi filler search',async(
   const [base,key]=url.split('/#')
   const request=async(path,body,offset=0)=>{const r=await fetch(base+path,{method:body?'POST':'GET',body,headers:{'X-Offset':String(offset),Authorization:'Bearer '+key}});assert.equal(r.status,200);return r.json()}
   assert.equal((await fetch(base+'/photos')).status,403)
+  await (await import('./contract.cjs')).default(base,{Authorization:'Bearer '+key})
   for(const name of ['Goa trip 2025.jpg','copy.png']){
    const {id}=await request('/new',JSON.stringify({size:4,name}))
    const part='/part/'+id
@@ -20,12 +21,19 @@ test('private uploads, chunk recovery, SHA dedup and Hindi filler search',async(
    assert.equal((await request(part,'cd',2)).duplicate,name==='copy.png')
   }
   assert.equal((await request('/photos?q=goa+ka+trip')).photos.length,1)
-  const photo=(await request('/photos')).photos[0]
+  const photo=(await request('/photos?q=goa')).photos[0]
   await request('/trash/'+photo.hash,'go')
   assert.equal((await request('/photos?q=goa')).photos.length,0)
   assert.equal((await request('/trash')).photos.length,1)
   await request('/restore/'+photo.hash,'go')
-  assert.equal((await request('/photos')).photos.length,1)
+  assert.equal((await request('/photos')).photos.length,2)
+  for(const [index,name] of ['car insurance.jpg','car insurance old family receipts.jpg','papa PAN.png'].entries()){
+   const {id}=await request('/new',JSON.stringify({name,size:1}))
+   await request('/part/'+id,String(index))
+  }
+  for(const [query,name] of [['car insurance','car insurance.jpg'],['papa ka PAN','papa PAN.png'],['Goa trip 2025','Goa trip 2025.jpg']]){
+   assert.equal((await request('/photos?q='+encodeURIComponent(query))).photos[0].name,name)
+  }
  }finally{child.kill();await once(child,'close');rmSync(dir,{recursive:true,force:true})}
 })
 
@@ -63,4 +71,93 @@ test('seven portable languages have the same non-empty action labels',async()=>{
  const rows=source.split('const labels=[')[1].split('\n]')[0].trim().split('\n')
  assert.equal(rows.length,7)
  for(const row of rows)assert.equal(row.match(/'[^']+'/g)?.length,3)
+})
+
+test('agent checkpoint preserves workspace across a stop and restart',async()=>{
+ const dir=mkdtempSync(tmpdir()+'/bb-')
+ try{
+  for(const write of [true,false]){
+   const child=fork('portable/server.cjs',[],{silent:true,env:{...process.env,BB_PORT:'18756',BB_TEST:'1',BB_DATA:dir,BB_AGENT:'1'}})
+   try{
+    const [url]=await once(child,'message')
+    const [base,key]=url.split('/#')
+    const body=write?JSON.stringify({revision:0,notes:'sample',cells:Array(24).fill('')}):undefined
+    const answer=await fetch(base+'/desk',{method:write?'POST':'GET',headers:{Authorization:'Bearer '+key},body})
+    assert.equal(answer.status,200)
+    if(!write)assert.equal((await answer.json()).notes,'sample')
+   }finally{
+    child.stdin.end('stop\n')
+    const [code]=await once(child,'exit')
+    assert.equal(code,0)
+   }
+  }
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('portable locale matrix has seven populated columns and connected controls',async()=>{
+ const {readFileSync}=await import('node:fs')
+ const source=readFileSync('portable/server.cjs','utf8')
+ const translations=JSON.parse(readFileSync('portable/locale.json','utf8'))
+ for(const [key,values] of Object.entries(translations)){
+  assert.equal(values.length,7)
+  assert.ok(values.every(x=>x.trim().length))
+  assert.ok(['one','other'].includes(key)||source.includes('id="'+key+'"'),key)
+ }
+})
+
+test('five editors converge over WebSockets, merge offline work and revoke a guest',async()=>{
+ const {createServer}=await import('node:http')
+ const {DatabaseSync}=await import('node:sqlite')
+ const {WebSocket}=await import('ws')
+ const {default:live}=await import('./live.cjs')
+ const {createRequire}=await import('node:module')
+ const Y=createRequire(import.meta.url)('yjs')
+ const db=new DatabaseSync(':memory:'),server=createServer()
+ server.listen(0,'127.0.0.1')
+ await once(server,'listening')
+ const host='127.0.0.1:'+server.address().port,origin='http://'+host
+ const remote='https://test.family.ts.net',invite={active:crypto.randomUUID()},admin=crypto.randomUUID()
+ const revoke=live(server,db,origin,admin,remote,invite)
+ const sockets=[]
+ async function connect(shared,credential,doc){
+  const ws=new WebSocket('ws://'+host+'/live',{origin:shared?remote:origin,headers:{Host:shared?remote.slice(8):host}})
+  sockets.push(ws)
+  ws.on('message',(data,binary)=>{if(binary)Y.applyUpdate(doc,data,'network')})
+  await once(ws,'open')
+  ws.send(credential)
+  return ws
+ }
+ const docs=Array.from({length:5},()=>new Y.Doc())
+ async function until(check){
+  for(let i=0;i<100;i++){
+   if(check())return
+   await new Promise(resolve=>setTimeout(resolve,20))
+  }
+  assert.fail('Convergence timeout')
+ }
+ try{
+  const bad=await connect(true,admin,new Y.Doc())
+  assert.equal((await once(bad,'close'))[0],1008)
+  const users=await Promise.all(docs.map((doc,i)=>connect(i!==0,i?invite.active:admin,doc)))
+  docs.forEach((doc,i)=>{
+   doc.getMap('cells').set(String(i),'edit'+i)
+   users[i].send(Y.encodeStateAsUpdate(doc))
+  })
+  await until(()=>docs.every(d=>d.getMap('cells').size===5))
+  users[4].close()
+  await once(users[4],'close')
+  for(const i of [0,4])docs[i].getMap('cells').set('5','change'+i)
+  users[0].send(Y.encodeStateAsUpdate(docs[0]))
+  users[4]=await connect(true,invite.active,docs[4])
+  users[4].send(Y.encodeStateAsUpdate(docs[4]))
+  await until(()=>docs.every(d=>d.getMap('cells').get('5')&&d.getMap('cells').get('5')===docs[0].getMap('cells').get('5')))
+  invite.active=null
+  revoke()
+  await until(()=>users.slice(1).every(ws=>ws.readyState===WebSocket.CLOSED))
+  assert.equal(users[0].readyState,WebSocket.OPEN)
+ }finally{
+  sockets.forEach(ws=>ws.terminate())
+  server.close()
+  db.close()
+ }
 })

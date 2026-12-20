@@ -1,13 +1,9 @@
-# BharatBox 2.1.0 · Family Preview
+# BharatBox v2.2.0 Family Cloud Beta
 
-Ghar ke Wi-Fi par ek sample photo se shuru karein. Dono taraf 2.1 use karein. Pehle purane data ki alag copy rakhein.
+Ghar ke Wi-Fi par ek sample photo bhejo. Purane data ki alag copy rakho. Phone aur computer par 2.2 chalao.
 
-- Portable adds local notes, a reminder, a small sheet and Vault alongside the file and photo inbox. The full server remains separate.
-- Live Sheets beta syncs browser tabs on the same computer. Review suggested photo duplicates before moving them to reversible Trash.
-- Use the in-app scanner to pair. Retry within the active session. Server-side partial uploads expire after an hour. Keep the app open.
-- Large desktop Vault files need temporary disk space. Retain originals and test recovery first.
-- Android files marked debug are test builds. Export your data before switching builds. The iOS archive is for developers. Mac builds are unnotarized. Physical device tests are pending.
-
-## 2.0.0 · Family Preview
-
-Introduced the standalone photo inbox, Android folder scheduling and full workspace previews.
+- Portable adds Drive compatibility for basic transfers, ranked search, more regional controls, a hotspot walkthrough and collaborative sheet editing with temporary invitations.
+- Android scheduled folders on the full server can resume matching upload parts. Re-select a folder after changing server certificates. Portable Photo Drop still requires the foreground app.
+- The desktop companion adds a Backup Drive wizard for existing backup disks, private sharing controls, a drive watcher and offline updates with rollback. These companion features require the separate desktop tools.
+- Linux now includes an AppImage. Use the matching SHA256SUMS. Android packages marked debug are for testing. The iOS developer archive cannot be installed directly. Treat the Mac build as unnotarized unless separately confirmed.
+- Portable and full server accounts and storage remain separate. Keep originals until you check recovery. Large Vault operations restart after interruption. Physical hardware validation is pending. The Pi image is planned.

@@ -9,9 +9,10 @@ from tkinter import ttk, messagebox, simpledialog, filedialog
 import webbrowser
 from host import Host, drives, status, eject, ROOT
 
+sys.path.insert(0,str(ROOT))
 window = tk.Tk()
 window.title('BharatBox · Desktop Server')
-window.geometry('810x570')
+window.geometry('870x670')
 panel = ttk.Frame(window, padding=24)
 panel.pack(fill='both', expand=True)
 ttk.Label(panel, text='BharatBox   /   Storage Hub', font=('Helvetica', 21, 'bold')).pack(anchor='w')
@@ -178,6 +179,86 @@ def actions(buttons):
     for title, fn in buttons:
         ttk.Button(line, text=title, command=fn).pack(side='left', padx=3)
 
+
+def upgrade():
+    from update_portable import update
+    if busy or not messagebox.askyesno('Update · Beta','Portable band karo. Sirf official release ki executable file use karo. Backup ke liye extra space chahiye. Kya app band hai?'):
+        return
+    old=filedialog.askopenfilename(title='Installed Start BharatBox')
+    new=filedialog.askopenfilename(title='Nayi official executable')
+    checksum=simpledialog.askstring('SHA-256','Trusted release se nayi executable ka SHA-256 daalo')
+    if old and new and checksum:
+        worker(lambda:update(Path(old),Path(new),checksum.strip().lower()),lambda _:notice.set('Update aur backup ho gaye. Sample file check karo.'))
+
+
+def wizard():
+    import family
+    import time
+    box=tk.Toplevel(window)
+    box.title('Backup Drive · Portable Beta')
+    frame=ttk.Frame(box,padding=20)
+    frame.pack(fill='both',expand=True)
+    ttk.Label(frame,text='1 · Portable data folder aur pehle se set ki hui backup drive chuno.').pack(anchor='w')
+    source=tk.StringVar()
+    target=tk.StringVar(value=second.get())
+    expected=tk.StringVar()
+    for label,var in [('Data folder',source),('Backup Drive',target)]:
+        ttk.Button(frame,text=label,command=lambda v=var:v.set(filedialog.askdirectory())).pack(anchor='w')
+        ttk.Label(frame,textvariable=var).pack(anchor='w')
+    ttk.Label(frame,text='2 · Setup ke waqt save ki hui repository ID daalo').pack(anchor='w')
+    ttk.Entry(frame,width=65,textvariable=expected).pack()
+    auto=tk.BooleanVar()
+    health=tk.StringVar(value='Last backup · is session mein nahi hua')
+    state={'seen':False,'next':0}
+    def run(restore=False):
+        if busy or not source.get() or not target.get() or not expected.get():
+            health.set('Pehle folders aur ID check karo.')
+            return
+        path=filedialog.askdirectory(title='Naya restore folder kahan banayein?') if restore else None
+        if restore and not path:
+            return
+        args=source.get(),target.get(),expected.get().strip(),path
+        health.set('Restore chal raha hai…' if restore else 'Backup aur check chal raha hai…')
+        def finish(message):
+            health.set(message)
+            notice.set(message)
+        def task():
+            try:
+                return family.safe_backup(*args)
+            except ValueError as err:
+                return str(err)
+        worker(task,finish)
+    def tick():
+        if not busy:
+            attached=family.mounted(target.get()) and auto.get()
+            if attached and (not state['seen'] or time.monotonic()>=state['next']):
+                state['next']=time.monotonic()+86400
+                run()
+            state['seen']=attached
+        box.after(5000,tick)
+    ttk.Checkbutton(frame,text='Window khuli ho to drive lagne par aur har 24h backup',variable=auto).pack()
+    ttk.Button(frame,text='Backup aur verify',command=run).pack()
+    ttk.Button(frame,text='Latest copy restore karo',command=lambda:run(True)).pack()
+    ttk.Label(frame,textvariable=health,wraplength=470).pack()
+    tick()
+
+
+def remote(action):
+    from family import remote as connect
+    if busy:
+        return
+    if action=='on' and not messagebox.askyesno('Private sharing','Tailscale wale devices server tak pahunch sakte hain. Sirf apni family ko access do. Kya local login set hai aur sharing shuru karni hai?'):
+        return
+    def task():
+        try:
+            return connect(action)
+        except Exception:
+            return 'Tailscale, private network aur server login check karo. Status dobara dekho.'
+    notice.set('Connection check…')
+    worker(task,notice.set)
+
+
+actions([('Update',upgrade),('Backup Drive',wizard),('Tailscale status',lambda:remote('status')),('Sharing on',lambda:remote('on')),('Sharing off',lambda:remote('off'))])
 
 actions([('Detect drives', refresh), ('Start server', start), ('Stop server', stop), ('Eject primary', remove)])
 actions([('Family admin', family), ('Backup now', backup), ('Open workspace', lambda: webbrowser.open('http://localhost:8080')),

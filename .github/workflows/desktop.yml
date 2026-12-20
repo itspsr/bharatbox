@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m compileall -q desktop
-      - run: python -m unittest discover -s desktop -p test_host.py
+      - run: python -m unittest discover -s desktop -p test_host.py && python -m unittest discover -s desktop -p test_family.py
       - if: runner.os == 'Linux'
         run: |
           export BB_OBJECTS="$RUNNER_TEMP/data"

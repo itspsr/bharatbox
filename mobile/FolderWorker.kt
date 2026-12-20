@@ -201,11 +201,21 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
     private fun active() = !isStopped && id != null && id == prefs.getString("id",null)
     private lateinit var config: JSONObject
     private class Expired : Exception()
+    private class PinChanged : Exception()
+    private fun digest(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
     private fun request(method: String, path: String, data: ByteArray? = null, binary: Boolean = false): JSONObject {
         check(active())
         val origin = config.getString("origin")
         val connection = URL(origin + "/api/" + path).openConnection() as HttpsURLConnection
         try {
+            val pinned = config.optString("pin")
+            if (pinned.isNotBlank()) {
+                val standard = HttpsURLConnection.getDefaultHostnameVerifier()
+                connection.hostnameVerifier = javax.net.ssl.HostnameVerifier { host, session ->
+                    standard.verify(host, session) && digest(session.peerCertificates[0].encoded) == pinned
+                }
+            }
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 15000
             connection.readTimeout = 45000
@@ -220,14 +230,35 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                 connection.outputStream.use { it.write(data) }
             }
             if (connection.responseCode == 401) throw Expired()
+            if (connection.responseCode == 404 && path.startsWith("drive/uploads?id=")) return JSONObject()
             check(connection.responseCode in 200..299)
             val body = connection.inputStream.bufferedReader().use { it.readText() }
+            if (path.startsWith("drive/uploads?id=")) return org.json.JSONArray(body).optJSONObject(0) ?: JSONObject()
             return if (path == "drive/uploads") JSONObject(body) else JSONObject()
+        } catch (_: javax.net.ssl.SSLPeerUnverifiedException) {
+            throw PinChanged()
         } finally { connection.disconnect() }
     }
-    private fun send(uri: Uri, name: String, size: Long) {
+    private fun send(uri: Uri, name: String, size: Long, stamp: String) {
         ctx.contentResolver.openInputStream(uri)!!.use { input ->
-            val start = request("POST","drive/uploads", JSONObject().put("name",name).put("bytes",size).toString().toByteArray())
+            val key = "pending:"+id+":"+stamp
+            val saved = prefs.getString(key,null)
+            var start = if (saved != null) request("GET","drive/uploads?id="+UUID.fromString(saved)) else JSONObject()
+            if (start.has("id") && !start.isNull("completed_item")) {
+                prefs.edit().remove(key).apply()
+                return
+            }
+            if (!start.has("id") || java.text.SimpleDateFormat("yyyy-MM-dd\u0027T\u0027HH:mm:ss.SSSX",java.util.Locale.US).parse(start.getString("expires_at"))!!.time <= System.currentTimeMillis()) {
+                start = request("POST","drive/uploads", JSONObject().put("name",name).put("bytes",size).toString().toByteArray())
+                check(prefs.edit().putString(key,start.getString("id")).commit())
+            }
+            val known = mutableMapOf<Int,String>()
+            start.optJSONArray("parts")?.let { rows ->
+                for(i in 0 until rows.length()) {
+                    val row=rows.getJSONObject(i)
+                    known[row.getInt("number")]=row.getString("sha256")
+                }
+            }
             val part = start.getInt("partBytes")
             require(part in 1..8388608)
             val path = "drive/uploads/" + UUID.fromString(start.getString("id"))
@@ -236,11 +267,19 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
             while (left > 0) {
                 val bytes = ByteArray(minOf(left, part.toLong()).toInt())
                 java.io.DataInputStream(input).readFully(bytes)
-                request("PUT",path+"/parts/"+number++,bytes,true)
+                check(active())
+                val prior=known[number]
+                if (prior==null) request("PUT",path+"/parts/"+number,bytes,true)
+                else if (prior!=digest(bytes)) {
+                    prefs.edit().remove(key).apply()
+                    throw java.io.IOException("Source changed")
+                }
+                number++
                 left -= bytes.size
             }
             check(input.read() == -1)
             request("POST",path+"/complete")
+            prefs.edit().remove(key).apply()
         }
     }
     override fun doWork(): Result {
@@ -291,7 +330,7 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                         try {
                             val suffix = hash.take(12).replace('/','_').replace('+','-')
                             val target = name.substringBeforeLast('.').take(120)+"-"+suffix+"."+name.substringAfterLast('.')
-                            send(Docs.buildDocumentUriUsingTree(root,doc),target,size)
+                            send(Docs.buildDocumentUriUsingTree(root,doc),target,size,hash)
                             if (active()) {
                                 total++
                                 prefs.edit().putBoolean(hash,true).putInt("count",total).commit()
@@ -299,20 +338,31 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                                 status("Saved "+total)
                             }
                         } catch (e: Expired) { throw e }
+                        catch (e: PinChanged) { throw e }
                         catch (_: Exception) { failed++ }
                     }
                 }
+            }
+            if (failed > 0 && runAttemptCount < 3) {
+                status("Backup ruka · dobara try hoga")
+                return Result.retry()
             }
             if (once && failed == 0 && active()) {
                 ctx.stopFolder()
                 prefs.edit().putString("status","Import complete · "+total+" saved").apply()
             } else status("Folder backup · "+total+" saved · errors "+failed)
+        } catch (_: PinChanged) {
+            status("Server badla hai · folder dobara chuno")
+            return Result.failure()
         } catch (_: Expired) {
             if (active()) {
                 ctx.stopFolder()
                 prefs.edit().putString("status","Session expired · sign in and select again").apply()
             }
-        } catch (_: Exception) { status("Backup paused · check folder and connection") }
+        } catch (_: Exception) {
+            status("Backup ruka · folder aur Wi-Fi check karo")
+            if (active() && runAttemptCount<3) return Result.retry()
+        }
         return Result.success()
     }
 }

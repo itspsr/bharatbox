@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/services.dart' show MethodChannel;
 import 'dart:convert';
 import 'dart:math';
@@ -17,9 +19,17 @@ class FactorRequired implements Exception {}
 
 class BackupApi {
   static const folderChannel=MethodChannel('bharatbox/folder');
-  Future<String?> scheduleFolder(String mode) {
+  Future<String?> scheduleFolder(String mode) async {
     if (_cookie==null) throw const FormatException();
-    return folderChannel.invokeMethod<String>('choose',{'mode':mode,'origin':base.origin,'cookie':_cookie});
+    final socket=await SecureSocket.connect(base.host,base.port,timeout:const Duration(seconds:15));
+    try {
+      final certificate=socket.peerCertificate;
+      if(certificate==null) throw const FormatException('Server certificate unavailable');
+      final fingerprint=sha256.convert(certificate.der).toString();
+      return await folderChannel.invokeMethod<String>('choose',{'mode':mode,'origin':base.origin,'cookie':_cookie,'pin':fingerprint});
+    } finally {
+      socket.destroy();
+    }
   }
   final Uri base;
   final http.Client client;

@@ -13,6 +13,7 @@ system=platform.system()
 tag=os.environ["TAG"]
 exe=Path("dist/Start BharatBox"+(".exe" if system=="Windows" else "")).resolve()
 with tempfile.TemporaryDirectory() as temp:
+    subprocess.run([exe],env=dict(os.environ,BB_DATA=temp,BB_TEST="1",BB_SMOKE="1"),check=True,timeout=40)
     child=subprocess.Popen([exe],env=dict(os.environ,BB_DATA=temp,BB_TEST="1"))
     try:
         for attempt in range(30):
@@ -37,7 +38,7 @@ if system=="Darwin":
     folder=Path("dist/dmg")
     folder.mkdir()
     shutil.copy2(exe,folder/exe.name)
-    (folder/"Read me.txt").write_text("Copy Start BharatBox to a writable local folder before opening. Family Preview • Keep a second copy of your files.")
+    (folder/"Read me.txt").write_text("Copy Start BharatBox to a writable local folder before opening. Family Cloud Beta • Keep a second copy of your files.")
     subprocess.run(["hdiutil","create","-srcfolder",folder,"-volname","BharatBox","-format","UDZO",str(prefix)+"-universal.dmg"],check=True)
 else:
     suffix="windows" if system=="Windows" else "linux-x64"
@@ -50,7 +51,7 @@ else:
         (root/"DEBIAN").mkdir(parents=True)
         (root/"usr/lib/bharatbox").mkdir(parents=True)
         (root/"usr/bin").mkdir(parents=True)
-        (root/"DEBIAN/control").write_text(f"Package: bharatbox-portable\nVersion: {tag[1:]}\nArchitecture: amd64\nMaintainer: BharatBox <bharatbox@users.noreply.github.com>\nDescription: Portable photo drop beta\n")
+        (root/"DEBIAN/control").write_text(f"Package: bharatbox-portable\nVersion: {tag[1:]}\nArchitecture: amd64\nMaintainer: BharatBox <bharatbox@users.noreply.github.com>\nDescription: Portable Family Cloud Beta\n")
         shutil.copy2(exe,root/"usr/lib/bharatbox/photos")
         launcher=root/"usr/bin/bharatbox"
         launcher.write_text('#!/bin/sh\nexport BB_DATA="$HOME/bharatbox_data"\nexec /usr/lib/bharatbox/photos\n')
