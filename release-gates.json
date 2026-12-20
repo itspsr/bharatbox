@@ -6,10 +6,10 @@
     "accountParity": false,
     "migration": false,
     "vault4GiB200MiB": false,
-    "lighthouse": false,
+    "lighthouse": true,
     "artifactChecksums": false,
-    "hygiene": false,
-    "assetLicenses": false,
+    "hygiene": true,
+    "assetLicenses": true,
     "languages": false
   },
   "human": {

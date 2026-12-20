@@ -32,6 +32,7 @@ jobs:
           BB_MIB: 4096
           BB_MAX_MIB: 200
         run: |
+          node scripts/portable-queue.mjs
           node --import tsx scripts/vault-stress.mjs
           python -m pip install playwright==1.62.0 Pillow
           python -m playwright install --with-deps chromium
