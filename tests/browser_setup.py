@@ -115,6 +115,21 @@ def check_pages(page, base, width):
                 expect(menu).to_be_focused()
             page.locator('.hero a[href="#setup"]').click()
             expect(page.locator("#setup")).to_be_in_viewport()
+            links=page.locator("footer.familyfoot a")
+            assert links.count() >= 15
+            links.first.focus()
+            for index in range(1,links.count()):
+                page.keyboard.press("Tab")
+                expect(links.nth(index)).to_be_focused()
+            expect(links.last).to_have_attribute("href","#top")
+            page.keyboard.press("Enter")
+            page.wait_for_function("location.hash === '#top'")
+            for mode in ['dark','light']:
+                if page.locator('html').get_attribute('data-mode') != mode:
+                    page.locator('.theme').click()
+                expect(page.locator('html')).to_have_attribute('data-mode',mode)
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+
         if name in ("android", "server"):
             for mode, ext in [("reduce", "png"), ("no-preference", "gif")]:
                 page.emulate_media(reduced_motion=mode)

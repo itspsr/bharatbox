@@ -25,7 +25,7 @@
    const release=releases.find(r=>!r.draft&&r.assets.some(a=>regex.test(a.name)))
    if(!release)continue
    const {card,status}=entries[os]
-   status.textContent=os==='iOS'?'Unsigned developer archive · App Store coming soon':os==='Android'?(release.assets.some(a=>a.name.endsWith('-debug.apk'))?'Debug build · test device only':'Android preview'):'Portable · Family Preview'
+   status.textContent=os==='iOS'?'Developer distribution · App Store coming soon':os==='Android'?(release.assets.some(a=>a.name.endsWith('-debug.apk'))?'Debug build · test device only':'Android preview'):'Portable · Family Cloud Beta'
    for(const file of release.assets.filter(a=>regex.test(a.name))){
     if(!file.browser_download_url?.startsWith(base+'download/'))continue
     const a=document.createElement('a')

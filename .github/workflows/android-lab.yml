@@ -1,0 +1,62 @@
+name: Android emulator lab
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Successful Android build run
+        required: true
+        default: '50583337187'
+  push:
+    branches: [upgrade/v2.2]
+    paths: ['.github/workflows/android-lab.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check mobile source matches successful candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.build || '50583337187' }}
+        run: |
+          set -eu
+          [[ "$BUILD" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD")
+          jq -e '.conclusion=="success" and .event=="push" and .name=="Flutter"' <<<"$run" >/dev/null
+          git diff --exit-code "$(jq -r '.head_sha' <<<"$run")" HEAD -- mobile
+          gh run download "$BUILD" -n android-test --dir /tmp/sample
+          (cd /tmp/sample && sha256sum -c SHA256SUMS)
+      - name: Launch a fresh Android virtual device
+        run: |
+          set -eu
+          sudo chown "$USER" /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          image="system-images;android-35;google_apis;x86_64"
+          sdkmanager "platform-tools" "emulator" "$image"
+          echo no | avdmanager create avd -n box -k "$image" --force
+          emulator -avd box -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 300 adb wait-for-device
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 4; done'
+          adb shell input keyevent 82
+          adb install /tmp/sample/*.apk
+          adb shell am start -W -n com.itspsr.bharatbox/.MainActivity
+          sleep 10
+          adb shell pidof com.itspsr.bharatbox
+          adb shell dumpsys activity activities | grep -E 'ResumedActivity.*com.itspsr.bharatbox'
+          adb exec-out screencap -p > launch.png
+          adb shell am force-stop com.itspsr.bharatbox
+          adb shell am start -W -n com.itspsr.bharatbox/.MainActivity
+          sleep 8
+          adb shell pidof com.itspsr.bharatbox
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emulator-launch
+          path: launch.png

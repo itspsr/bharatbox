@@ -24,6 +24,8 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      - run: npm ci --prefix portable && node --test portable/test.mjs tests/portable-restart.mjs
+      - run: sudo apt-get update -qq && sudo apt-get install -y restic && python -m unittest scripts.test_media scripts.test_mirror
       - run: python -m unittest discover -s ai
       - run: python -m unittest discover -s desktop
       - run: docker compose up --build --wait

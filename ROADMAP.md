@@ -1,18 +1,20 @@
-# BharatBox 2.1 roadmap
+# BharatBox 2.2 · Family Cloud Beta
 
-Launch metric: ten voluntary, timed first backups and ten verified restores on spare machines before advertising a five-minute setup. Report failures and median time separately by setup.
+Five minutes is a setup target. We need ten voluntary, timed backups and independent restores to assess it. Record failures as well as successful runs.
 
-| Phase | Preview today | Acceptance gate |
+## What ships and what needs testing
+
+| Milestone | In the beta | Next acceptance test |
 | --- | --- | --- |
-| [P0](https://github.com/itspsr/bharatbox/issues/35) | SQLite photo inbox, Android scheduled folders, full web workspace | Restart-safe upload IDs, orphan cleanup, tray controls, Doze tests, durable duplicate receipts, verified export from portable to full server |
-| [P1](https://github.com/itspsr/bharatbox/issues/36) | Private network guide, encrypted cold snapshot, portable mirror CLI | Backup Drive screen, automatic restore drill, tunnel revocation, encrypted family peer trial |
-| [P2](https://github.com/itspsr/bharatbox/issues/37) | Local filename review and optional OCR, date suggestions | Trash confirmation, reviewed Hindi fixture set, reminders import with confirmation, versioned authenticated GB Vault with key recovery and old-file round trips |
-| [P3](https://github.com/itspsr/bharatbox/issues/38) | Seven-language action picker, WAL, basic USB server | Full localization, crash tests on 4 GB, signed tray, offline install, third-party audit planned |
-| [Part 2](https://github.com/itspsr/bharatbox/issues/39) | Study Hub, private QR, update check | Sheets collaboration, device discovery, protected batch folders, signed rollback, SMART alerts, Pi boot checks and store candidates |
-| [Community](https://github.com/itspsr/bharatbox/issues/40) | Outreach kit | Review feedback with consent and publish anonymous failure counts |
+| [Drive and Android](https://github.com/itspsr/bharatbox/issues/55) | Common transfer checks, ranked search and resumable scheduled folders on the full server | Shared account and folder behavior, real phone reboot and battery saver |
+| [Recovery and access](https://github.com/itspsr/bharatbox/issues/56) | Desktop backup wizard for prepared drives, stop-before-eject and staged offline updates | Wrong media and offline restore with real disks, remote access and network limits |
+| [Vault and collaboration](https://github.com/itspsr/bharatbox/issues/57) | Large file recovery, five-client edit test, seven-language controls and OCR samples | Interrupted encryption resume, real browsers on separate devices, complete translations |
+| [Hardware and families](https://github.com/itspsr/bharatbox/issues/58) | Linux AppImage, hotspot walkthrough and a Pi lab workflow | Device testing, household feedback and store distribution |
+
+[Known issues](docs/KNOWN_ISSUES.md) · [Study Hub](docs/STUDY_HUB.md) · [Family trials](marketing/FAMILIES.md) · [OCR results](docs/OCR_RESULTS.md)
 
 ## Later experiments
 
 - Import Takeout albums and sidecars with explicit time zone handling. Reclaim phone space only after independent byte verification and two confirmations.
 - Photographer galleries with derivative-only watermark, password, favourites and revocation. Keep originals by default. Add opt-in WebP/HEVC transcoding, Chromecast/DLNA tests, savings images and optional attribution.
-- Signed Windows installer, Linux AppImage, multi-architecture container tests, iOS background limits, TestFlight and Mac notarization. No App Store listing or billing yet.
+- Signed Windows installer, multi-architecture container tests, iOS background limits, TestFlight and Mac notarization. No App Store listing or billing yet.
