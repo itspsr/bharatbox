@@ -34,7 +34,7 @@ export function Vault({ onChange }: { onChange: () => void }) {
       const recovery = key ? (await key.text()).trim() : '';
       if (!protect) {
         const credential = key ? { recovery } : { password };
-        if(await file.slice(0,4).text()==='BBV2'){
+        if(['BBV2','BBV3'].includes(await file.slice(0,4).text())){
           const staged=await stageVault(file,credential);
           download(staged.file);
           setTimeout(staged.remove,60000);
@@ -72,7 +72,7 @@ export function Vault({ onChange }: { onChange: () => void }) {
 
   return <section className="panel grid gap-4 rounded-xl p-5">
     <h2 className="text-xl font-semibold">Private vault</h2>
-    <p>Encrypt up to 4 GiB in this browser before uploading to Drive. Large files need free browser storage and enough account quota. Keep your original until you verify recovery.</p>
+    <p>Encrypt up to 4 GiB in this browser before uploading to Drive. Retry with the same original, password and recovery file after interruption. Allow twice the file size in browser storage. Open new large files with v2.3 or later. Keep your original until you verify recovery.</p>
     <p>Either your passphrase or your recovery key can unlock a copy. Keep the key offline and separate from Drive. Losing both permanently locks your files.</p>
     <label className="grid gap-1">Action
       <select disabled={busy} value={mode} onChange={event => { setMode(event.target.value); setStatus(''); }}>

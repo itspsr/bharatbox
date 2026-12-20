@@ -80,3 +80,61 @@ def safe_backup(*args):
         return backup(*args)
     except (OSError,ValueError,KeyError,subprocess.SubprocessError) as exc:
         raise ValueError('Drive, backup password aur folder check karo. Original files wahi hain.') from exc
+
+
+def snapshots(source, drive, expected):
+    from scripts.mirror import repository
+    cmd=repository(Path(source),Path(drive),expected)
+    records=json.loads(subprocess.check_output(cmd+['snapshots','--tag','portable','--json'],stderr=subprocess.DEVNULL))
+    return sorted([(r['time'],r['id']) for r in records],reverse=True)
+
+
+def selection(source,drive,expected,snapshot,query,folder=None,policy='skip',chosen=None):
+    """Preview or export from an isolated verified restore. Never modify the live database."""
+    from scripts.mirror import restore
+    import tempfile,sqlite3,os,shutil
+    if policy not in ('skip','both','overwrite'):
+        raise ValueError('Conflict option check karo')
+    if folder:
+        dest=Path(folder).resolve(strict=True)
+        for protected in (source,drive):
+            if dest.is_relative_to(Path(protected).resolve()):
+                raise ValueError('Alag folder chuno')
+    with tempfile.TemporaryDirectory() as tmp:
+        stage=Path(tmp)/'snapshot'
+        restore(Path(source),Path(drive),expected,stage,snapshot)
+        db=sqlite3.connect((stage/'photos.sqlite').as_uri()+'?mode=ro&immutable=1',uri=True)
+        try:
+            db.execute('PRAGMA trusted_schema=OFF')
+            rows=[(key,name,size) for key,name,size in db.execute('SELECT hash,name,size FROM photos ORDER BY name,hash')
+                  if query.casefold() in name.casefold()]
+        finally:
+            db.close()
+        if not folder:
+            return rows
+        count=0
+        for key,name,size in rows:
+            if key not in chosen:
+                continue
+            clean=re.sub(r'[^\w .()-]','_',name)[:120].strip(' .')
+            if not clean or not re.fullmatch('[0-9a-f]{64}',key):
+                raise ValueError('File naam check karo')
+            target=dest/clean
+            if target.is_symlink() or target.is_dir():
+                raise ValueError('Dusra folder chuno')
+            if target.exists():
+                if policy=='skip':
+                    continue
+                if policy=='both':
+                    target=dest/(target.stem+'-'+key[:12]+target.suffix)
+                    if target.exists() or target.is_symlink():
+                        continue
+            with tempfile.TemporaryDirectory(dir=dest) as work:
+                pending=Path(work)/'copy'
+                shutil.copyfile(stage/key,pending)
+                if policy=='overwrite':
+                    os.replace(pending,target)
+                else:
+                    os.link(pending,target)
+            count+=1
+        return f'{count} files wapas aa gayi'

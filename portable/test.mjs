@@ -144,6 +144,9 @@ test('five editors converge over WebSockets, merge offline work and revoke a gue
    users[i].send(Y.encodeStateAsUpdate(doc))
   })
   await until(()=>docs.every(d=>d.getMap('cells').size===5))
+  users[0].send('mark:Family')
+  await until(()=>db.prepare("SELECT id FROM sheet_versions WHERE label='Family'").get())
+  const saved=db.prepare("SELECT id FROM sheet_versions WHERE label='Family'").get().id
   users[4].close()
   await once(users[4],'close')
   for(const i of [0,4])docs[i].getMap('cells').set('5','change'+i)
@@ -151,6 +154,9 @@ test('five editors converge over WebSockets, merge offline work and revoke a gue
   users[4]=await connect(true,invite.active,docs[4])
   users[4].send(Y.encodeStateAsUpdate(docs[4]))
   await until(()=>docs.every(d=>d.getMap('cells').get('5')&&d.getMap('cells').get('5')===docs[0].getMap('cells').get('5')))
+  users[0].send('restore:'+saved)
+  await until(()=>docs.every(d=>!d.getMap('cells').has('5')))
+  assert.equal(db.prepare('SELECT label FROM sheet_versions ORDER BY id DESC LIMIT 1').get().label,'Restore #'+saved)
   invite.active=null
   revoke()
   await until(()=>users.slice(1).every(ws=>ws.readyState===WebSocket.CLOSED))
@@ -160,4 +166,14 @@ test('five editors converge over WebSockets, merge offline work and revoke a gue
   server.close()
   db.close()
  }
+})
+
+test('private address selection, first phone binding and timed lockout',async()=>{
+ const {default:net}=await import('./network.cjs')
+ assert.deepEqual(net.addresses({wifi:['192.168.43.2','8.8.8.8','127.0.0.1'].map(address=>({address,family:'IPv4'}))}),['192.168.43.2'])
+ const check=net.admission()
+ for(let i=0;i<6;i++)assert.equal(check('a',false,0),403)
+ assert.equal(check('a',true,500),429)
+ assert.equal(check('a',true,60001),200)
+ assert.equal(check('b',true,60002),403)
 })

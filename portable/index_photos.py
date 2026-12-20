@@ -1,5 +1,6 @@
 """Opt-in local OCR for trusted portable images. Does not send or delete files."""
 import argparse
+import tempfile
 import datetime
 from pathlib import Path
 import re
@@ -26,7 +27,23 @@ def index(data, languages):
             image=data/digest
             if image.is_symlink() or image.stat().st_size>20000000:
                 continue
-            result=subprocess.run(["tesseract",str(image),"stdout","-l",languages],capture_output=True,timeout=60)
+            with tempfile.TemporaryDirectory() as tmp:
+                try:
+                    from PIL import Image
+                    if __package__:
+                        from .preprocess import prepare
+                    else:
+                        from preprocess import prepare
+                    with Image.open(image) as original:
+                        if original.width*original.height>24000000:
+                            continue
+                        image=Path(tmp)/'normalized.png'
+                        prepare(original).save(image)
+                except ImportError:
+                    pass
+                except (OSError,ValueError,Image.DecompressionBombError):
+                    continue
+                result=subprocess.run(["tesseract",str(image),"stdout","-l",languages,"--psm","6"],capture_output=True,timeout=60)
             if result.returncode:
                 print("Skipped unreadable image",digest[:8])
                 continue
@@ -42,6 +59,6 @@ def index(data, languages):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("data",type=Path)
-    parser.add_argument("--languages",choices=["eng","eng+hin"],default="eng+hin")
+    parser.add_argument("--languages",choices=["eng","hin+eng","eng+hin"],default="eng+hin")
     opts=parser.parse_args()
     index(opts.data.resolve(),opts.languages)

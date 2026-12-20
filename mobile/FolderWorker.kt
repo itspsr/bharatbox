@@ -188,6 +188,7 @@ class FolderPicker(private val activity: MainActivity) {
             val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED)
                 .setRequiresCharging(mode != "import").setRequiresBatteryNotLow(true).build()
             val request = PeriodicWorkRequestBuilder<FolderWorker>(30,TimeUnit.MINUTES)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 60, TimeUnit.SECONDS)
                 .setConstraints(constraints).setInputData(workDataOf("id" to id)).build()
             WorkManager.getInstance(activity).enqueueUniquePeriodicWork(job,ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,request)
             result.success(mode)
@@ -269,7 +270,15 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                 java.io.DataInputStream(input).readFully(bytes)
                 check(active())
                 val prior=known[number]
-                if (prior==null) request("PUT",path+"/parts/"+number,bytes,true)
+                if (prior==null) {
+                    val started = android.os.SystemClock.elapsedRealtime()
+                    request("PUT",path+"/parts/"+number,bytes,true)
+                    // Cap each scheduled transfer at 4 MiB/s.
+                    if (config.getString("mode") != "import") {
+                        val delay = bytes.size * 1000L / 4194304 - (android.os.SystemClock.elapsedRealtime() - started)
+                        if (delay > 0) Thread.sleep(delay)
+                    }
+                }
                 else if (prior!=digest(bytes)) {
                     prefs.edit().remove(key).apply()
                     throw java.io.IOException("Source changed")
@@ -287,7 +296,19 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
         var done = 0
         var failed = 0
         fun status(text: String) {
-            if (active()) prefs.edit().putString("status",text).apply()
+            if (!active()) return
+            prefs.edit().putString("status",text).apply()
+            if (android.os.Build.VERSION.SDK_INT >= 26) runCatching {
+                val manager = ctx.getSystemService(android.app.NotificationManager::class.java)
+                manager.createNotificationChannel(android.app.NotificationChannel("backup","Phone Backup",android.app.NotificationManager.IMPORTANCE_LOW))
+                if (manager.areNotificationsEnabled()) {
+                    manager.notify(230,android.app.Notification.Builder(ctx,"backup")
+                        .setSmallIcon(android.R.drawable.stat_sys_upload)
+                        .setContentTitle("BharatBox · Phone Backup")
+                        .setContentText(text).setOnlyAlertOnce(true)
+                        .setVisibility(android.app.Notification.VISIBILITY_SECRET).build())
+                }
+            }
         }
         try {
             config = open(prefs.getString("config",null)!!)
@@ -324,7 +345,7 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                         val hash = Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(stamp.toByteArray()),Base64.NO_WRAP)
                         if (prefs.contains(hash)) continue
                         if (done >= 20) {
-                            status("Saved "+total+" · more queued · errors "+failed)
+                            status("$total save ho gaye · aur files baaki hain")
                             return Result.success()
                         }
                         try {
@@ -335,7 +356,7 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                                 total++
                                 prefs.edit().putBoolean(hash,true).putInt("count",total).commit()
                                 done++
-                                status("Saved "+total)
+                                status("$total save ho gaye")
                             }
                         } catch (e: Expired) { throw e }
                         catch (e: PinChanged) { throw e }
@@ -343,14 +364,14 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                     }
                 }
             }
-            if (failed > 0 && runAttemptCount < 3) {
+            if (failed > 0 && (!once || runAttemptCount < 3)) {
                 status("Backup ruka · dobara try hoga")
                 return Result.retry()
             }
             if (once && failed == 0 && active()) {
                 ctx.stopFolder()
                 prefs.edit().putString("status","Import complete · "+total+" saved").apply()
-            } else status("Folder backup · "+total+" saved · errors "+failed)
+            } else status("$total save ho gaye · $failed mein dikkat")
         } catch (_: PinChanged) {
             status("Server badla hai · folder dobara chuno")
             return Result.failure()

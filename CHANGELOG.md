@@ -1,9 +1,12 @@
-# BharatBox v2.2.0 Family Cloud Beta
+# BharatBox v2.3.0 Family Cloud Reliability
 
-Ghar ke Wi-Fi par ek sample photo bhejo. Purane data ki alag copy rakho. Phone aur computer par 2.2 chalao.
+Reliability Beta · Pehle ek sample photo bhejo aur restore karke dekho. Original files ki alag copy rakho.
 
-- Portable adds Drive compatibility for basic transfers, ranked search, more regional controls, a hotspot walkthrough and collaborative sheet editing with temporary invitations.
-- Android scheduled folders on the full server can resume matching upload parts. Re-select a folder after changing server certificates. Portable Photo Drop still requires the foreground app.
-- The desktop companion adds a Backup Drive wizard for existing backup disks, private sharing controls, a drive watcher and offline updates with rollback. These companion features require the separate desktop tools.
-- Linux now includes an AppImage. Use the matching SHA256SUMS. Android packages marked debug are for testing. The iOS developer archive cannot be installed directly. Treat the Mac build as unnotarized unless separately confirmed.
-- Portable and full server accounts and storage remain separate. Keep originals until you check recovery. Large Vault operations restart after interruption. Physical hardware validation is pending. The Pi image is planned.
+- Drive adds common trash and restore checks. Portable and Docker accounts and storage remain separate.
+- Android scheduled folders on the full server add retry backoff, transfer pacing and progress notifications where enabled. Test overnight backup before relying on it. Portable Photo Drop still runs in the foreground.
+- Large Vault encryption can reuse completed chunks in the same browser. Select the same original and credentials. Decryption starts over. Use 2.3 or later to open new large files. Allow at least twice the input size in temporary space.
+- Live Sheets adds named checkpoints, change history and owner restore. Phone Drop can select a private network address.
+- The separate desktop companion can preview a prepared backup and export selected files. A full temporary restore needs free space. USB events, hotspot and Pi desktop setup need physical testing.
+- Android packages marked debug are for testing. The iOS developer archive cannot be installed directly. Treat the Mac build as unnotarized unless separately confirmed. Use SHA256SUMS for downloads.
+
+[Previous release](https://github.com/itspsr/bharatbox/releases/tag/v2.2.0)

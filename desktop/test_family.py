@@ -54,3 +54,32 @@ class Update(unittest.TestCase):
                 snapshot=update(old,new,digest(new))
             self.assertEqual((snapshot/'old').read_bytes(),b'old')
             self.assertEqual(old.read_bytes(),b'new')
+
+class Selective(unittest.TestCase):
+    def test_conflicts(self):
+        import sqlite3, tempfile, hashlib
+        from pathlib import Path
+        from family import selection
+        key=hashlib.sha256(b'file').hexdigest()
+        def restore(data,disk,expected,stage,snapshot):
+            stage.mkdir()
+            with sqlite3.connect(stage/'photos.sqlite') as db:
+                db.execute('CREATE TABLE photos(hash,name,size)')
+                db.execute('INSERT INTO photos VALUES(?,?,?)',(key,'Goa.jpg',4))
+            (stage/key).write_bytes(b'file')
+        with tempfile.TemporaryDirectory() as folder,patch('scripts.mirror.restore',restore):
+            dest=Path(folder)
+            args=(dest/'data',dest/'disk','id','snap','goa')
+            self.assertEqual(selection(*args),[(key,'Goa.jpg',4)])
+            first=dest/'Goa.jpg'
+            first.write_bytes(b'old')
+            for mode in ('skip','both','overwrite'):
+                selection(*args,dest,mode,{key})
+                self.assertEqual(first.read_bytes(),b'file' if mode=='overwrite' else b'old')
+            self.assertEqual(len(list(dest.glob('*.jpg'))),2)
+
+    def test_native_watchers(self):
+        from volume_agent import event_command
+        for name,tool in [('linux','udevadm'),('darwin','diskutil'),('win32','powershell.exe')]:
+            self.assertEqual(event_command(name)[0],tool)
+        self.assertIsNone(event_command('other'))

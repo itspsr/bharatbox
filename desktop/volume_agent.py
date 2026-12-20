@@ -64,11 +64,40 @@ class Agent:
                 raise RuntimeError('Server shutdown failed')
             self.child=None
 
+def event_command(platform):
+    if platform.startswith('linux'):
+        return ['udevadm','monitor','--udev','--subsystem-match=block']
+    if platform=='darwin':
+        return ['diskutil','activity']
+    if platform=='win32':
+        return ['powershell.exe','-NoProfile','-NonInteractive','-Command',
+                "Register-WmiEvent -Class Win32_VolumeChangeEvent -SourceIdentifier BB | Out-Null; while ($true) {Wait-Event -SourceIdentifier BB | Out-Null; Remove-Event -SourceIdentifier BB; Write-Output 'change'}"]
+
+
+def event_watch(signal,stop):
+    import sys
+    cmd=event_command(sys.platform)
+    if not cmd:
+        return
+    try:
+        with subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as child:
+            try:
+                for line in child.stdout:
+                    if stop.is_set():
+                        break
+                    if line.strip():
+                        signal.set()
+            finally:
+                if child.poll() is None:
+                    child.terminate()
+    except OSError:
+        pass
+
 def tray():
     import pystray
     from PIL import Image,ImageDraw
     from host import eject
-    from threading import Lock
+    from threading import Lock, Event, Thread
     from tkinter import filedialog,messagebox,Tk
     root=Tk()
     root.withdraw()
@@ -89,15 +118,20 @@ def tray():
     agent=Agent(Path(path),Path(volume),expected)
     root.destroy()
     lock=Lock()
+    wake,done=Event(),Event()
+    Thread(target=event_watch,args=(wake,done),daemon=True).start()
     def action(icon,item):
         with lock:
             try:
                 agent.stop()
-                if item.text=='Eject':
+                if item.text=='Safely eject':
                     if not matches(agent.drive,expected):
                         raise ValueError()
+                    if hasattr(os,'sync'):
+                        os.sync()
                     eject(agent.drive)
                 elif item.text=='Quit':
+                    done.set()
                     icon.stop()
                 else:
                     icon.title='Ab system se eject karo'
@@ -105,7 +139,7 @@ def tray():
                 icon.title='Drive check karo · system se eject karo'
     image=Image.new('RGB',(64,64),'#06382f')
     ImageDraw.Draw(image).rectangle((15,15,49,49),outline='#a1ffd9',width=5)
-    icon=pystray.Icon('BharatBox',image,'BharatBox',menu=pystray.Menu(*[pystray.MenuItem(t,action) for t in ('Stop','Eject','Quit')]))
+    icon=pystray.Icon('BharatBox',image,'BharatBox',menu=pystray.Menu(*[pystray.MenuItem(t,action) for t in ('Stop','Safely eject','Quit')]))
     def watch():
         icon.visible=True
         while icon.visible:
@@ -114,7 +148,8 @@ def tray():
                     icon.title=agent.tick()
                 except Exception:
                     icon.title='Drive check karo'
-            time.sleep(4)
+            wake.wait(4)
+            wake.clear()
     icon.run(setup=watch)
 
 if __name__=='__main__':

@@ -9,6 +9,18 @@ if(location.hostname==='127.0.0.1'||location.protocol==='https:'&&location.pathn
  document.querySelector('#undo').onclick=()=>undo.undo()
  document.querySelector('#redo').onclick=()=>undo.redo()
  let socket
+ const versions=document.querySelector('#versions')
+ if(versions){
+  const send=cmd=>{if(socket?.readyState===WebSocket.OPEN)socket.send(cmd);else status.textContent='Pehle reconnect karo'}
+  document.querySelector('#history').onclick=()=>send('history')
+  document.querySelector('#checkpoint').onclick=()=>{
+   const label=prompt('Is copy ka naam?')?.trim()
+   if(label){send('mark:'+label.slice(0,60));send('history')}
+  }
+  document.querySelector('#restoreSheet').onclick=()=>{
+   if(versions.value&&confirm('Sabhi editors ke liye yeh copy wapas laayein?')){send('restore:'+versions.value);send('history')}
+  }
+ }
  for(let i=0;i<24;i++){
   const input=document.createElement('input')
   input.disabled=true
@@ -35,6 +47,10 @@ if(location.hostname==='127.0.0.1'||location.protocol==='https:'&&location.pathn
   socket.onmessage=({data})=>{
    if(typeof data==='string'){
     const info=JSON.parse(data)
+    if(info.versions){
+     versions.replaceChildren(...info.versions.map(v=>new Option(new Date(v.at).toLocaleString()+' · '+v.actor+' · '+v.label,v.id)))
+     return
+    }
     status.textContent=info.online+' online'
     Array.from(grid.children).forEach((input,i)=>input.style.background=info.cursors.includes(i)?'#fff0b4':'')
     return
