@@ -1,0 +1,38 @@
+name: Desktop gallery
+on:
+  workflow_dispatch:
+  push:
+    branches: [upgrade/v2.3]
+    paths: [.github/workflows/gallery.yml]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y python3-tk python3-pil xvfb
+      - name: Capture the empty Backup Drive wizard
+        run: |
+          xvfb-run -a /usr/bin/python3 - <<'PY'
+          import sys, tkinter as tk
+          from PIL import ImageGrab
+          sys.path.insert(0, 'desktop')
+          tk.Tk.mainloop=lambda self:None
+          import server
+          server.window.withdraw()
+          server.wizard()
+          server.window.update()
+          panel=next(w for w in server.window.winfo_children() if isinstance(w,tk.Toplevel))
+          x,y=panel.winfo_rootx(),panel.winfo_rooty()
+          width,height=panel.winfo_width(),panel.winfo_height()
+          assert width>300 and height>200
+          ImageGrab.grab((x,y,x+width,y+height),xdisplay='').save('backup.png',optimize=True)
+          PY
+          echo "GALLERY=$(base64 -w0 backup.png)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-wizard
+          path: backup.png

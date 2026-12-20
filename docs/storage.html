@@ -26,7 +26,7 @@
 <p>To convert an external HDD into a personal cloud, connect it to a computer that stays awake. For short Wi-Fi transfers, try a compatible Android phone. Keep another copy on a separate disk.</p>
 <div class="explore"><a href="#phone">Android + HDD</a><a href="#desktop">Computer + HDD</a><a href="#backup">Backups</a><a href="tv.html">TV slideshow</a></div>
 <div class="panel" id="phone"><h2>Android + HDD</h2>
-<p><a class="btn" href="android.html">Get Android v2.2.0 beta</a> <a href="pocket-demo.html">Try the demo</a></p>
+<p><a class="btn" href="android.html">Get Android v2.3.0 beta</a> <a href="pocket-demo.html">Try the demo</a></p>
 <ol><li>Use a phone with USB host support and a compatible powered OTG hub. Connect the drive. Check that Android Files can read it. Keep originals elsewhere and decline any format prompt.</li>
 <li>Install the test APK. Open Pocket Server · Personal Cloud. Wait for the drive name under Storage location. One compatible removable drive is selected automatically. For multiple drives, choose one. If Phone is shown, files will go to the phone. Only writable app volumes appear. If missing, use the computer setup below.</li>
 <li>Optional: select a separate drive under Verified second copy. It copies new arrivals. Both app folders can be erased on uninstall.</li>
@@ -42,7 +42,7 @@
 <li>Windows: double-click <b>Storage Hub.cmd</b> or run <code>py -3 desktop/server.py</code>. Mac: run <code>python3 desktop/server.py</code>. Keep the terminal open.</li>
 <li>Click Detect drives. Choose a dedicated volume, set GiB per new family account and optionally select a second physical disk. Start server. Wait for Docker to finish and open <a href="http://localhost:8080">localhost:8080</a> on this computer.</li>
 <li>Register your account. Upload and download a sample file. Stop and restart with the same mounted drive and verify that it remains accessible.</li></ol>
-<p>Each drive creates a separate server project. The drive holds file objects. Docker on this computer holds account data, keys and database. Keep the volume.id file intact. Existing installations are not migrated. Never edit the objects folder manually.</p>
+<p>Each drive creates a separate server project. The drive holds file objects. Docker on this computer holds account data and the database. Keep the volume.id file intact. Existing installations are not migrated. Never edit the objects folder manually.</p>
 <h3>Long-running mode</h3><p>Services restart with Docker unless explicitly stopped. Keep the computer awake, Docker running and the same drive mounted and unlocked. Closing the launcher stops the backup timer. After reboot check the mount before starting Docker. No uptime guarantee.</p>
 <p>Localhost works on the host computer only. For other devices follow the <a href="server.html">server guide</a> for HTTPS and PUBLIC_ORIGIN. Use the launcher to restart the same project. Do not publish the raw storage port.</p>
 <h3>Family accounts</h3><p>Register each person separately. Select Family admin only for the trusted owner’s existing account. Sign in again and open Storage quotas to review usage and adjust per-person limits. Share selected albums through Partners.</p>
@@ -50,8 +50,8 @@
 <div class="panel" id="backup"><h2>Encrypted backups</h2>
 <ol><li>For live files use an already encrypted, unlocked volume such as BitLocker or encrypted APFS. Protect the host disk too. The launcher never formats or encrypts an existing volume.</li>
 <li>Install <a href="https://gnupg.org/download/">GnuPG</a> and confirm <code>gpg --version</code> in the launch terminal. Choose two different physical disks before starting.</li>
-<li>Click Backup now. The server pauses while the launcher archives objects, database and application keys. It verifies decryption before publishing the AES-256 archive and attempts to restart services.</li>
-<li>Store a separate protected copy of the matching key in <code>~/.bharatbox-host</code> (Windows user profile). Losing it can make recovery impossible. Keep it separate from the backup drive.</li>
+<li>Click Backup now. The server pauses while the launcher creates a backup. Wait for the check to finish before restarting the workspace.</li>
+<li>Keep recovery information in a separate safe place. Test a restore before removing originals.</li>
 <li>Enable daily backup for a new archive every 24 hours while the launcher stays open. Monitor free space. Old archives are retained.</li></ol>
 <p>Before relying on this, rehearse recovery into a clean, isolated Docker project using the <a href="https://github.com/itspsr/bharatbox/blob/main/scripts/snapshot.sh">snapshot tool</a>. A successful decryption check alone does not verify a full restore.</p></div>
 <div class="panel"><h2>Find photos and watch on TV</h2><p>Install the <a href="https://github.com/itspsr/bharatbox/blob/main/ai/README.md">optional AI dependencies</a>, then choose AI photo search, select a local CLIP model folder and enter a query. Sign in via the terminal to see ranked matches.</p><p><a href="tv.html">Open slideshow</a> in Chrome, select local pictures and cast the tab to a compatible Chromecast or Android TV. Use arrow keys and Space. This uses browser casting.</p></div>

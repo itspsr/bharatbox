@@ -28,3 +28,9 @@ Replace the example with your trusted HTTPS origin. For the local Compose server
 Each pass reads files directly in Drive root or the folder specified by `--folder UUID`. A new current version gets its own local filename containing the version ID. Existing paths are skipped. Local edits, older copies, and deleted server files remain on disk. Subfolders, uploads and deletions are outside this preview. Use a separate destination per account. Check disk space before starting.
 
 Omit the interval for one pass. Ctrl+C stops polling. After network errors or session expiry, run again. Incomplete downloads are discarded on handled errors. Native OS trials are pending.
+
+## Optional desktop alerts · Beta
+
+Use the desktop companion from main with the optional Python keyring package and a supported operating system credential store. Choose **Alerts**, select a channel and send a test before enabling it. Email requires an SSL mailbox on port 465. Webhooks must accept an HTTPS JSON POST. The Telegram bot needs access to the chosen chat.
+
+The companion sends short status messages for backup failures, low space or disk warnings on a drive refresh, updates and rollbacks. It sends no filenames. Repeated events are suppressed for 15 minutes. Alerts require the companion to stay open. Provider delivery is untested. Never rely on alerts as the only backup check.

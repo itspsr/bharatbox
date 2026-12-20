@@ -1,6 +1,7 @@
 """Run with python desktop/server.py from the extracted repository."""
 from pathlib import Path
 import queue
+import alerts
 import subprocess
 import sys
 import threading
@@ -50,7 +51,7 @@ ttk.Checkbutton(line, text='Backup every 24h while open', variable=daily).pack(s
 ttk.Label(panel, textvariable=report, wraplength=660).pack(anchor='w', pady=12)
 
 
-def worker(action, done):
+def worker(action, done, failure=None):
     global busy
     if busy:
         return
@@ -61,6 +62,8 @@ def worker(action, done):
         try:
             events.put((done, action(), None))
         except Exception as exc:
+            if failure:
+                alerts.notify(failure)
             events.put((done, None, str(exc)))
 
     threading.Thread(target=run).start()
@@ -87,6 +90,11 @@ def refresh():
         return {str(d): status(d) for d in drives()}
 
     def show(items):
+        for value in items.values():
+            if 'Hard drive mein problem' in value:
+                alerts.notify('disk')
+            if 'Jagah bahut kam' in value:
+                alerts.notify('space')
         main['values'] = list(items)
         copy['values'] = [''] + list(items)
         report.set('\n'.join(f'{k}   {v}' for k, v in items.items()) or 'No external drive detected.')
@@ -128,7 +136,7 @@ def stop():
 
 def backup():
     if host and host.second and not busy:
-        worker(host.backup, notice.set)
+        worker(host.backup, notice.set, 'backup')
     elif not busy:
         notice.set('Start with two different volumes and install GnuPG.')
 
@@ -226,6 +234,8 @@ def wizard():
             try:
                 return family.safe_backup(*args)
             except ValueError as err:
+                if not restore:
+                    alerts.notify('backup')
                 return str(err)
         worker(task,finish)
     def tick():
@@ -311,7 +321,7 @@ def remote(action):
 
 actions([('Update',upgrade),('Backup Drive',wizard),('Tailscale status',lambda:remote('status')),('Sharing on',lambda:remote('on')),('Sharing off',lambda:remote('off'))])
 
-actions([('Detect drives', refresh), ('Start server', start), ('Stop server', stop), ('Eject primary', remove)])
+actions([('Alerts',lambda:alerts.settings(window,worker,notice)),('Detect drives', refresh), ('Start server', start), ('Stop server', stop), ('Eject primary', remove)])
 actions([('Family admin', family), ('Backup now', backup), ('Open workspace', lambda: webbrowser.open('http://localhost:8080')),
          ('AI photo search', search), ('TV slideshow', lambda: webbrowser.open((ROOT/'docs/tv.html').as_uri()))])
 ttk.Label(panel, text='Backups pause the server. Save your recovery key separately. For live encryption use an already encrypted drive.', wraplength=650).pack(anchor='w', pady=12)

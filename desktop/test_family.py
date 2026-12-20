@@ -33,6 +33,7 @@ class MarkerTest(unittest.TestCase):
             self.assertFalse(matches(disk,expected))
 
 class Update(unittest.TestCase):
+    @patch("alerts.notify", lambda *_: None)
     def test_rollback_on_failed_health_check(self):
         import tempfile
         from update_portable import update,digest
@@ -66,6 +67,7 @@ class Selective(unittest.TestCase):
             with sqlite3.connect(stage/'photos.sqlite') as db:
                 db.execute('CREATE TABLE photos(hash,name,size)')
                 db.execute('INSERT INTO photos VALUES(?,?,?)',(key,'Goa.jpg',4))
+            db.close()
             (stage/key).write_bytes(b'file')
         with tempfile.TemporaryDirectory() as folder,patch('scripts.mirror.restore',restore):
             dest=Path(folder)

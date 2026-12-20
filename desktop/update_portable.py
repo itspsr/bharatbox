@@ -50,5 +50,9 @@ def update(installed,candidate,expected):
         except BaseException:
             shutil.copy2(saved,new)
             os.replace(new,installed)
+            import alerts
+            alerts.notify("rollback")
             raise
+    import alerts
+    alerts.notify("update")
     return snapshot
