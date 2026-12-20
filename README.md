@@ -140,6 +140,12 @@ Wait for the copy to finish, stop the app and eject through your operating syste
 
 [Good first issues](https://github.com/itspsr/bharatbox/issues?q=is%3Aopen+label%3A%22good+first+issue%22) · [FOSS United](https://fossunited.org/) · [Community](https://github.com/itspsr/bharatbox/discussions/34) · [Support](https://itspsr.github.io/bharatbox/#support) · [Family trials](marketing/FAMILIES.md)
 
+## Contributors
+
+- [@Divyanshgupta2580](https://github.com/Divyanshgupta2580) added a [desktop restore regression test](https://github.com/itspsr/bharatbox/pull/87) that checks files stay inside the selected folder.
+
+[See all contributors](https://github.com/itspsr/bharatbox/graphs/contributors)
+
 ## Security
 
 Report security issues privately to the maintainer by email.
