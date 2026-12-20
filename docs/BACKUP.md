@@ -66,3 +66,9 @@ python3 scripts/mirror.py ./bharatbox_data "$drive" "$id" --restore ./restored-t
 ```
 
 Open the restored library separately and compare a sample before changing the original. Physical drive recovery is untested.
+
+## Backup Drive · 2.2 desktop beta
+
+Open Storage Hub, choose **Backup Drive**, select your Portable data folder and the previously prepared backup drive. Enter its saved repository ID. Choose **Backup aur verify**. The latest successful run is shown for this session. Leave the window open to check on connection and every 24 hours.
+
+For recovery, select a different location with enough free space. The wizard restores the latest full copy to a new BharatBox-restored folder. Open a disposable file there before moving any originals. Cancel if you cannot identify the disk.

@@ -5,8 +5,8 @@ Choose one edition. They have independent storage and accounts.
 ## Photo inbox
 
 1. Get a [portable package](https://github.com/itspsr/bharatbox/releases) for your computer. Verify the exact filename against SHA256SUMS with sha256sum, shasum -a 256 on Mac or Get-FileHash on Windows. Unzip or copy to a private writable folder.
-2. Run Start BharatBox. On Linux installed from DEB run bharatbox. Allow the local browser to open. Check free space. The QR is optional.
-3. For 2.1, choose QR dikhao and use Scan server QR inside the matching BharatBox app on the same private Wi-Fi. Choose one JPG, PNG, WebP or MP4 up to 1 GB. Keep the app open. Refresh the computer, open your copy and choose Sharing band karo.
+2. Run Start BharatBox. On Linux, launch the DEB with bharatbox or allow the downloaded AppImage to run as a program. The DEB and AppImage keep data under your home folder. Allow the local browser to open. Check free space. The QR is optional.
+3. For 2.2, choose QR dikhao and use Scan server QR inside the matching BharatBox app on the same private Wi-Fi. Choose one JPG, PNG, WebP or MP4 up to 1 GB. Keep the app open. Refresh the computer, open your copy and choose Sharing band karo.
 
 Close the terminal with Ctrl+C before ejecting. Keep the entire bharatbox_data directory. The DEB uses your home directory. No automatic import into the workspace. Do not upload IDs, financial records or private images to the photo inbox. If the browser fails to open, restart in a desktop session with the default browser enabled and 8754 available. A VPN or virtual network can cause the QR to select an unreachable address.
 
