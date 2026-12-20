@@ -1,0 +1,35 @@
+{
+  "candidate": "v3.0.0-rc1",
+  "automated": {
+    "ci": false,
+    "dependencies": false,
+    "accountParity": false,
+    "migration": false,
+    "vault4GiB200MiB": false,
+    "lighthouse": false,
+    "artifactChecksums": false,
+    "hygiene": false,
+    "assetLicenses": false,
+    "languages": false
+  },
+  "human": {
+    "tenFamilyRecoveries": false,
+    "thirtyOvernightBackups": false,
+    "windows": false,
+    "macOS": false,
+    "linux": false,
+    "android": false,
+    "iOS": false,
+    "pi": false,
+    "pendrive": false,
+    "externalHDD": false,
+    "hotspot": false,
+    "androidDistribution": false,
+    "macOSDistribution": false,
+    "testFlight": false,
+    "languageReview": false,
+    "noUnexplainedDataLoss": false,
+    "localDocumentReview": false,
+    "notificationDelivery": false
+  }
+}

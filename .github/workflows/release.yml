@@ -1,9 +1,7 @@
 name: BharatBox release
 on:
   push:
-    tags: ['v*']
-    branches: [main]
-    paths: ['.github/workflows/release.yml', 'portable/**', 'mobile/**', 'scripts/release*', 'CHANGELOG.md']
+    tags: ['v3.0.0-rc1']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,12 +20,24 @@ jobs:
           node-version: 26
       - id: version
         run: |
-          tag=v$(node -p 'require("./package.json").version')
+          python scripts/gates.py candidate
+          tag=v3.0.0-rc1
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "$tag"; fi
-          grep -F "version: ${tag#v}+" mobile/pubspec.yaml
+          grep -F "version: 3.0.0-rc1+" mobile/pubspec.yaml
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - run: npm ci && npm ci --prefix sheets && npm ci --prefix portable
       - run: npm run lint && npm run build && npm test && node --test portable/test.mjs && python3 -m unittest portable.test_index scripts.test_mirror && node --import tsx scripts/vault-stress.mjs
+      - uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: sbom.json
+          upload-artifact: false
+          upload-release-assets: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-sbom
+          path: sbom.json
   desktop:
     needs: verify
     strategy:
@@ -157,9 +167,8 @@ jobs:
           path: artifacts/*
           if-no-files-found: error
   publish:
-    needs: [verify, desktop, phone, container]
-    if: >-
-      github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'chore: publish v2.3.0')))
+    needs: [verify, desktop, phone, container, pi]
+    if: github.ref == 'refs/tags/v3.0.0-rc1' || github.ref == 'refs/heads/main'
     permissions:
       actions: read
       contents: write
@@ -169,17 +178,6 @@ jobs:
       TAG: ${{ needs.verify.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
-      - name: Check the matching ARM64 image
-        if: env.TAG == 'v2.3.0'
-        run: |
-          set -euo pipefail
-          run=50610800920
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .head_sha | grep -Fx c51a8ea44daca26fc7b0dfbc0e1f215c42a7588b
-          gh run watch "$run" --exit-status --interval 30
-          gh run download "$run" -n pi-arm64-untested -D pi
-          (cd pi && sha256sum -c SHA256SUMS && xz -t *.img.xz)
-          mkdir -p artifacts
-          mv pi/*.img.xz "artifacts/BharatBox-$TAG-pi-arm64-untested.img.xz"
       - uses: actions/download-artifact@v4
         with:
           pattern: package-*
@@ -187,16 +185,20 @@ jobs:
           path: artifacts
       - run: |
           set -eu
-          for ext in apk aab dmg exe deb AppImage xcarchive.zip windows-portable.zip linux-x64-portable.zip; do
+          echo "${{ needs.container.outputs.digest }}" > artifacts/container.digest
+          grep -Eq '^sha256:[0-9a-f]{64}$' artifacts/container.digest
+          for ext in sbom.json img.xz apk aab dmg exe deb AppImage xcarchive.zip windows-portable.zip linux-x64-portable.zip; do
             ls artifacts/BharatBox-"$TAG"-*"$ext" || test -f "artifacts/BharatBox-$TAG.$ext"
           done
-          (cd artifacts && sha256sum BharatBox-* > SHA256SUMS && sha256sum -c SHA256SUMS)
-          gh release create "$TAG" artifacts/* --target "$GITHUB_SHA" --prerelease --notes-file CHANGELOG.md --title "BharatBox $TAG Family Cloud Reliability"
+          (cd artifacts && sha256sum * > SHA256SUMS && sha256sum -c SHA256SUMS)
+          gh release create "$TAG" artifacts/* --target "$GITHUB_SHA" --prerelease --notes-file CHANGELOG.md --title "BharatBox $TAG Release Candidate"
           mkdir downloaded
           gh release download "$TAG" --dir downloaded
           (cd downloaded && cmp SHA256SUMS ../artifacts/SHA256SUMS && sha256sum -c SHA256SUMS)
 
   container:
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
     needs: verify
     if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -213,9 +215,34 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
       - uses: docker/build-push-action@v6
+        id: image
         with:
           context: .
           target: app
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ghcr.io/itspsr/bharatbox:${{ needs.verify.outputs.tag }}
+  pi:
+    needs: verify
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm ci && npm ci --prefix portable && bash portable/build.sh
+      - run: BB_TEST=1 BB_SMOKE=1 BB_DATA="$RUNNER_TEMP/qa" "dist/Start BharatBox"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y coreutils quilt parted qemu-user-binfmt debootstrap zerofree zip dosfstools e2fsprogs libcap2-bin grep rsync xz-utils file git curl bc gpg pigz xxd arch-test bmap-tools kmod
+          bash scripts/pi-image.sh
+      - run: |
+          mv artifacts/*.img.xz artifacts/BharatBox-v3.0.0-rc1-pi-arm64-untested.img.xz
+          rm artifacts/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-pi
+          path: artifacts/*.img.xz

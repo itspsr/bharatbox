@@ -1,0 +1,69 @@
+name: promote-stable
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          python scripts/gates.py stable
+          git show v3.0.0-rc1:release-gates.json > /tmp/candidate.json
+          python -c "import json;from scripts.gates import check;exit(bool(check(json.load(open('/tmp/candidate.json')))))"
+          git diff --exit-code v3.0.0-rc1 HEAD -- . ':!release-gates.json' ':!docs/**' ':!README*' ':!ROADMAP.md'
+  promote:
+    needs: preflight
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+      pages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RC: v3.0.0-rc1
+      FINAL: v3.0.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify the immutable candidate before promotion
+        run: |
+          set -eu
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh release view "$RC" --json isPrerelease -q .isPrerelease)" = true
+          gh release download "$RC" -D source
+          python scripts/check_assets.py source
+          git rev-parse "$RC^{commit}" > /tmp/target
+          gh release view "$RC" --json body -q .body > /tmp/notes
+          sed -i 's/Release Candidate/Stable/g' /tmp/notes
+          if gh release view "$FINAL" >/dev/null 2>&1; then exit 1; fi
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Copy the same files and container manifest
+        run: |
+          set -eu
+          image=ghcr.io/itspsr/bharatbox
+          digest=$(cat source/container.digest)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          gh release create "$FINAL" source/* --draft --target "$(cat /tmp/target)" --title "BharatBox $FINAL Stable" --notes-file /tmp/notes
+          gh release download "$FINAL" -D copy
+          diff -qr source copy
+          docker buildx imagetools create --prefer-index=false -t "$image:$FINAL" "$image@$digest"
+          test "$(docker buildx imagetools inspect "$image:$FINAL" --format '{{.Manifest.Digest}}')" = "$digest"
+          gh release edit "$FINAL" --draft=false --latest
+          python scripts/release_status.py stable
+          git config user.name github-actions
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs README*.md
+          git commit -m "docs: promote the approved candidate to 3.0.0"
+          git push origin HEAD:main
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent

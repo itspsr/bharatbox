@@ -2,7 +2,7 @@ name: Raspberry Pi lab
 on:
   workflow_dispatch:
   push:
-    branches: [upgrade/v2.3]
+    branches: [upgrade/v3.0]
     paths: ['scripts/pi-image.sh', '.github/workflows/pi.yml']
 permissions:
   contents: read

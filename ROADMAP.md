@@ -19,7 +19,7 @@ Five minutes is a setup target. We need ten voluntary, timed backups and indepen
 - Photographer galleries with derivative-only watermark, password, favourites and revocation. Keep originals by default. Add opt-in WebP/HEVC transcoding, Chromecast/DLNA tests, savings images and optional attribution.
 - Signed Windows installer, multi-architecture container tests, iOS background limits, TestFlight and Mac notarization. No App Store listing or billing yet.
 
-## 2.4 reliability work
+## 3.0 development gates
 
 - [Shared migration and Android overnight transfers](https://github.com/itspsr/bharatbox/issues/72)
 - [Resumable restore and device approval](https://github.com/itspsr/bharatbox/issues/73)
