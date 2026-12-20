@@ -39,12 +39,12 @@ jobs:
           sudo setfacl -m "u:$USER:rw" /dev/kvm
           export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          adb start-server
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           image="system-images;android-35;google_apis;x86_64"
           sdkmanager "platform-tools" "emulator" "$image"
+          adb start-server
           echo no | avdmanager create avd -n box -k "$image" --force
-          "$ANDROID_HOME/emulator/emulator" -avd box -cores 2 -memory 2048 -no-metrics -no-snapshot-load -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > /tmp/emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd box -cores 2 -memory 2048 -no-snapshot-load -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > /tmp/emulator.log 2>&1 &
           trap 'adb emu kill || true' EXIT
           pid=$!
           for i in {1..90}; do
