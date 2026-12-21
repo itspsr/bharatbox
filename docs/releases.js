@@ -34,13 +34,6 @@
     card.append(a)
 
    }
-   const sums=release.assets.find(a=>a.name==='SHA256SUMS')
-   if(sums?.browser_download_url?.startsWith(base+'download/')){
-    const link=document.createElement('a')
-    link.href=sums.browser_download_url
-    link.textContent='SHA-256 · '+release.tag_name
-    card.append(link)
-   }
   }
  }catch{/* Static release link remains available offline. */}
 })()

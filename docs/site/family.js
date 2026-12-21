@@ -59,6 +59,43 @@ async function releaseLinks(){
  downloads.querySelector('.label').firstChild.textContent='BharatBox '+tag+' · '+title
  downloads.querySelector('p').textContent=title+' · '+tag
  downloads.querySelector('a.btn').href=url+'tag/'+tag
- downloads.querySelector('a[href$="/SHA256SUMS"]').href=url+'download/'+tag+'/SHA256SUMS'
 }
 releaseLinks().catch(()=>{})
+
+// Keep the navigation keyboard-accessible when the header collapses.
+;(()=>{
+ const button=document.querySelector('.navtoggle')
+ if(!button)return
+ const nav=button.closest('nav')
+ const close=()=>button.setAttribute('aria-expanded','false')
+ button.addEventListener('click',()=>{
+  button.setAttribute('aria-expanded',String(button.getAttribute('aria-expanded')!=='true'))
+ })
+ document.addEventListener('click',event=>{
+  if(!button.contains(event.target))close()
+ })
+ nav.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&button.getAttribute('aria-expanded')==='true'){
+   close()
+   button.focus()
+  }
+ })
+ nav.addEventListener('focusout',event=>{
+  if(event.relatedTarget && !nav.contains(event.relatedTarget))close()
+ })
+ matchMedia('(max-width:1180px)').addEventListener('change',close)
+ const reveal=()=>{
+  const target=document.getElementById(location.hash.slice(1))
+  if(target?.matches('details.device')){
+   target.open=true
+   target.scrollIntoView({block:'start'})
+  }
+ }
+ window.addEventListener('hashchange',reveal)
+ reveal()
+ for(const device of document.querySelectorAll('.device')){
+  device.addEventListener('toggle',()=>{
+   if(device.open&&device.getBoundingClientRect().top<0)device.scrollIntoView({block:'start'})
+  })
+ }
+})()

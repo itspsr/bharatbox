@@ -30,9 +30,17 @@ class Gates(unittest.TestCase):
                 rc=update(page.read_text(),False)
                 final=update(rc,True)
                 self.assertIn('Release Candidate',rc)
-                self.assertIn('/download/v3.0.0-rc1/SHA256SUMS',rc)
+                if page.suffix=='.html':
+                    self.assertNotIn('SHA256SUMS',rc)
+                    self.assertIn('/releases/tag/v3.0.0-rc1',rc)
+                else:
+                    self.assertIn('/download/v3.0.0-rc1/SHA256SUMS',rc)
                 self.assertIn('Stable',final)
-                self.assertIn('/download/v3.0.0/SHA256SUMS',final)
+                if page.suffix=='.html':
+                    self.assertNotIn('SHA256SUMS',final)
+                    self.assertIn('/releases/tag/v3.0.0',final)
+                else:
+                    self.assertIn('/download/v3.0.0/SHA256SUMS',final)
                 self.assertNotIn('v3.0.0-rc1',final)
                 self.assertEqual(final,update(final,True))
 
