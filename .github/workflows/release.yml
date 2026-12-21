@@ -7,6 +7,7 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -17,9 +18,14 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 26
+      - run: python -m scripts.gate_evidence verify
+        env:
+          GH_TOKEN: ${{ github.token }}
       - id: version
         run: |
           python scripts/gates.py candidate

@@ -43,3 +43,17 @@ class Gates(unittest.TestCase):
         for invalid in ([],[draft,draft],[dict(draft,draft=False)],[dict(draft,assets=[])],[dict(draft,assets=draft['assets']*2)]):
             with self.assertRaises(ValueError):
                 inventory(invalid,'test',{'test.apk'})
+
+    def test_evidence_is_bound_to_revision_and_latest_run(self):
+        from scripts.gate_evidence import generate
+        sha='a'*40
+        def run(i,name,**changes):
+            return dict(dict(id=i,name=name,head_sha=sha,event='pull_request',status='completed',conclusion='success'),**changes)
+        runs=[run(1,'CI'),run(2,'Flutter'),run(3,'Website checks')]
+        record=generate(self.data,sha,runs)
+        self.assertTrue(record['automated']['ci'])
+        self.assertFalse(record['automated']['languages'])
+        self.assertEqual(record['human'],self.data['human'])
+        self.assertFalse(any(generate(self.data,'b'*40,runs)['automated'].values()))
+        for change in ({'status':'in_progress'},{'conclusion':'failure'}):
+            self.assertFalse(generate(self.data,sha,runs+[run(4,'CI',**change)])['automated']['ci'])

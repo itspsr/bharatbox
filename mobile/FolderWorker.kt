@@ -118,6 +118,13 @@ class FolderPicker(private val activity: MainActivity) {
         channel.setMethodCallHandler { call, reply ->
             try {
                 when (call.method) {
+                    "manufacturer" -> reply.success(android.os.Build.MANUFACTURER)
+                    "appSettings" -> {
+                        val intent=Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package",activity.packageName,null))
+                        val opened=runCatching { activity.startActivity(intent) }.isSuccess
+                        reply.success(opened)
+                    }
                     "pocketChoose" -> {
                         check(pending == null)
                         pocketPicking = true
@@ -206,6 +213,8 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
     private val id = inputData.getString("id")
     private fun active() = !isStopped && id != null && id == prefs.getString("id",null)
     private lateinit var config: JSONObject
+    private class BatchPaused : Exception()
+    private var deadline=Long.MAX_VALUE
     private class Expired : Exception()
     private class PinChanged : Exception()
     private fun digest(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
@@ -276,6 +285,7 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                 check(active())
                 val prior=known[number]
                 if (prior==null) {
+                    if (android.os.SystemClock.elapsedRealtime() >= deadline) throw BatchPaused()
                     val started = android.os.SystemClock.elapsedRealtime()
                     request("PUT",path+"/parts/"+number,bytes,true)
                     // Cap each scheduled transfer at 4 MiB/s.
@@ -299,6 +309,7 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
     override fun doWork(): Result {
         if (!active()) return Result.success()
         val startedAt = android.os.SystemClock.elapsedRealtime()
+        deadline=startedAt+480000L
         var failed = 0
         fun status(text: String) {
             if (!active()) return
@@ -362,6 +373,9 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                                 check(prefs.edit().putBoolean(hash,true).putInt("count",total).putLong("lastSuccess",System.currentTimeMillis()).commit())
                                 status("$total saved")
                             }
+                        } catch (_: BatchPaused) {
+                            status("$total saved · large file paused, retry scheduled")
+                            return Result.retry()
                         } catch (e: Expired) { throw e }
                         catch (e: PinChanged) { throw e }
                         catch (_: Exception) { failed++ }

@@ -13,7 +13,7 @@ def distance(a,b):
             row.append(min(row[-1]+1,prev[j]+1,prev[j-1]+(x!=y)))
     return row[-1]
 
-def benchmark(degraded=False):
+def benchmark(degraded=False,low_light=False):
     from preprocess import prepare
     from PIL import ImageFilter
     labels=[('पापा का दस्तावेज','Papa PAN sample'),('गाड़ी का बीमा','Car insurance'),
@@ -45,7 +45,7 @@ def benchmark(degraded=False):
                     draw.point((rng.randrange(1000),rng.randrange(260)),fill='gray')
                 image=image.transform(image.size,Image.Transform.PERSPECTIVE,(1,.02,0,.01,1,0,.00003,.00001),Image.Resampling.BILINEAR,fillcolor='white')
                 image=image.resize((800,208)).filter(ImageFilter.GaussianBlur(0.6)).rotate(i%5-2,fillcolor='white',expand=True)
-                image=image.point(lambda x: 60+x*0.6)
+                image=image.point(lambda x: 12+x*0.31 if low_light else 60+x*0.6)
             prepare(image).save(file)
             result=subprocess.check_output(['tesseract',str(file),'stdout','-l','eng+hin','--psm','6'],env=dict(os.environ,OMP_THREAD_LIMIT='1')).decode().strip().splitlines()
             for j,line in enumerate(lines):
@@ -59,3 +59,4 @@ def benchmark(degraded=False):
 if __name__=='__main__':
     benchmark()
     benchmark(True)
+    benchmark(True,low_light=True)

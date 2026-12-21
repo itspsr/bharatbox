@@ -13,3 +13,7 @@ class Orientation(unittest.TestCase):
             fixed=prepare(rotated)
             self.assertEqual(fixed.size,reference.size)
             self.assertEqual(fixed.tobytes(),reference.tobytes())
+
+    def test_small_card_upscale_keeps_bounds(self):
+        for size,expected in [((540,180),(1080,360)),((1300,300),(2600,600)),((1301,200),(1301,200))]:
+            self.assertEqual(prepare(Image.new('RGB',size,'white')).size,expected)

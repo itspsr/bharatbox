@@ -22,3 +22,15 @@ The expanded set covers 20 synthetic topics in three styles (Noto Sans, Noto Ser
 | 60 degraded cards | 1 / 219 (0.46%) | 0 / 183 (0%) |
 
 The word counts differ from earlier runs. These results measure recognition on the generated cards only. Real phone photos remain untested.
+
+## Small-image retest
+
+The earlier Hindi errors included a short word read as Latin letters and a vowel error after rotation. The new preprocessing step doubles the dimensions of small cards before recognition while keeping the longest side within 2,600 pixels. Recognition still runs locally with English and Hindi together.
+
+| Synthetic cards | Hindi edits / words | English edits / words |
+| --- | --- | --- |
+| 60 clean | 0 / 219 | 0 / 183 |
+| 60 with noise, perspective and blur | 0 / 219 | 0 / 183 |
+| 60 with those distortions and lower brightness | 0 / 219 | 0 / 183 |
+
+These are repeat measurements on the same 20 topics in three font styles. No new documents from families were tested. Performance on unseen scenes, handwriting and real phone pictures remains unknown.

@@ -122,3 +122,28 @@ class Selective(unittest.TestCase):
             with self.assertRaises(InterruptedError):
                 selection('source','drive','id',versions[1][1],'')
             self.assertEqual(restore.call_args.args[-1],old)
+
+    def test_export_retry_validates_prefix_and_preserves_original(self):
+        from family import restore_file
+        import hashlib,tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as temp:
+            src=Path(temp)/'photo'
+            dst=Path(temp)/'restored'
+            src.write_bytes(b'a'*1048576+b'last')
+            digest=hashlib.sha256(src.read_bytes()).hexdigest()
+            dst.write_bytes(b'original')
+            def unplug(*args):raise InterruptedError()
+            with self.assertRaises(InterruptedError):
+                restore_file(src,dst,digest,src.stat().st_size,True,on_chunk=unplug)
+            self.assertEqual(dst.read_bytes(),b'original')
+            part=next(Path(temp).glob('*.part'))
+            part.write_bytes(b'damaged')
+            with self.assertRaises(ValueError):restore_file(src,dst,digest,src.stat().st_size,True)
+            self.assertEqual(dst.read_bytes(),b'original')
+            part.write_bytes(b'a'*1048576)
+            writes=[]
+            restore_file(src,dst,digest,src.stat().st_size,True,on_chunk=lambda *args:writes.append(args))
+            self.assertEqual(writes,[(1048576,4)])
+            self.assertEqual(src.read_bytes(),dst.read_bytes())
+            self.assertFalse(part.exists())
