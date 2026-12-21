@@ -25,6 +25,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: npm ci --prefix sheets
       - name: Run root unit tests and measure loaded API sources
         run: |
           node --import tsx --experimental-test-coverage \
