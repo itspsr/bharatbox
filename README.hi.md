@@ -144,6 +144,16 @@ Portable और पूरे सर्वर की लाइब्रेरी 
 
 [Good first issues](https://github.com/itspsr/bharatbox/issues?q=is%3Aopen+label%3A%22good+first+issue%22) · [FOSS United](https://fossunited.org/) · [Community](https://github.com/itspsr/bharatbox/discussions/34) · [Support](https://itspsr.github.io/bharatbox/#support) · [Family trials](marketing/FAMILIES.md)
 
+## BharatBox को सहयोग दें
+
+सभी सुविधाएँ मुफ़्त हैं। स्वेच्छा से सहयोग करने के लिए बटन दबाएँ या QR कोड स्कैन करें।
+
+<a href="https://www.buymeacoffee.com/Bharatboxcloud"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60"></a>
+
+<a href="https://www.buymeacoffee.com/Bharatboxcloud"><img src="docs/buy-me-a-coffee-qr.png" alt="BharatBox · Buy Me a Coffee QR" width="210" height="210"></a>
+
+[Bitcoin](https://itspsr.github.io/bharatbox/#support)
+
 ## Security
 
 [सुरक्षा की समस्या GitHub पर निजी तौर पर बताएं।](SECURITY.md)
