@@ -117,6 +117,8 @@ You provide storage, electricity and a backup drive. The software has no subscri
 
 [Contribute](CONTRIBUTING.md) · [Good first issues](https://github.com/itspsr/bharatbox/labels/good%20first%20issue) · [Support](https://github.com/itspsr/bharatbox/issues) · [Family trials](marketing/FAMILIES.md) · [FOSS United](https://fossunited.org/)
 
+[Try the demo](https://itspsr.github.io/bharatbox/try.html) · [Indie Hackers](https://www.indiehackers.com/product/bharatbox)
+
 ## Contributors
 
 - [@Phantom6Paradise7](https://github.com/Phantom6Paradise7) wrote a [beginner recovery drill](https://github.com/itspsr/bharatbox/pull/103) showing how to back up a test image, restore it to a separate folder, and compare both copies byte for byte.
@@ -125,6 +127,20 @@ You provide storage, electricity and a backup drive. The software has no subscri
 - [@rishav-raj-genx](https://github.com/rishav-raj-genx) documented [Android setup options](https://github.com/itspsr/bharatbox/pull/21), comparing the on-device demo with a personal server.
 
 [See all contributors](https://github.com/itspsr/bharatbox/graphs/contributors)
+
+## Support BharatBox
+
+All features are free. To support development, tap the button or scan the QR code.
+
+[<img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60">](https://www.buymeacoffee.com/Bharatboxcloud)
+
+[<img src="docs/buy-me-a-coffee-qr.png" alt="BharatBox · Buy Me a Coffee QR" width="210" height="210">](https://www.buymeacoffee.com/Bharatboxcloud)
+
+[<img src="docs/ko-fi-button.svg" alt="Support on Ko-fi" width="217" height="60">](https://ko-fi.com/bharatboxcloud)
+
+[<img src="docs/ko-fi-qr.png" alt="BharatBox · Ko-fi QR" width="205" height="205">](https://ko-fi.com/bharatboxcloud)
+
+[Bitcoin](https://itspsr.github.io/bharatbox/#support)
 
 ## Security
 

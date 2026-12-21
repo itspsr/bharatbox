@@ -57,7 +57,7 @@ restic snapshots
 restic restore latest --target "$(mktemp -d)"
 ```
 
-Initialize only once. Save the expected ID locally. Add `--watch` to the mirror command to back up when the selected disk mounts. It checks the mount, marker and repository, backs up a consistent SQLite snapshot plus immutable photo files and runs restic check. The restored database is under a temporary-directory path inside the restore target. Copy photos.sqlite and the hash files together into a fresh data folder, start offline, compare hashes and open several photos. Keep an independent offsite copy for 3-2-1. No automatic drive watcher yet.
+Initialize only once. Save the expected ID locally. Add `--watch` to the mirror command to back up when the selected disk mounts. It checks the mount, marker and repository, backs up a consistent SQLite snapshot plus immutable photo files and runs restic check. The restored database is under a temporary-directory path inside the restore target. Copy photos.sqlite and the hash files together into a fresh data folder, start offline, compare hashes and open several photos. Keep an independent offsite copy for 3-2-1. Keep the watcher process running for automatic checks.
 
 For a test restore, select a full snapshot ID from the same repository. Use a new destination on your computer.
 
@@ -86,3 +86,23 @@ The recovery folder is removed after a successful restore. If you abandon recove
 Choose the original snapshot, preview your selection, then enable **Resume exports in this private folder** before saving. If interrupted, repeat the same selection and destination. The app checks the snapshot again and compares the partial copy with the original before writing more bytes. It verifies each exported file before replacing an existing copy. A damaged partial copy requires a fresh destination.
 
 This option can leave readable partial files in the chosen folder. Use a private folder with enough space. The initial encrypted-drive restore still needs a temporary copy of the snapshot.
+
+## Practice recovering one photo
+
+Use a disposable Portable library and a separate test drive prepared as described above. Keep your real library disconnected. This exercise tests selected-file export.
+
+1. Create a new practice folder. In Paint or another drawing app, draw a bright triangle on a blank canvas and save it as `triangle.png` there. Keep this original for comparison.
+2. Start a fresh Portable instance in a separate writable location. Send the PNG as a file through Photo Drop and open the saved copy. Confirm the name is unchanged.
+3. In Backup Drive, select the test library’s data folder and the prepared test disk. Check its repository ID, then run **Backup aur verify**. Stop if verification fails.
+4. Choose **Date aur files chuno**, pick that snapshot and search for `triangle.png`. Choose **Preview aur verify**. Select the file and choose **Skip** for conflicts.
+5. For selected-file export, create an empty folder named `recovered` inside the practice folder and select it. For a full restore instead, choose a parent folder and let the wizard create the destination.
+6. Open both images. From the practice folder, compare the files with one command below.
+
+| System | Command | Passing result |
+| --- | --- | --- |
+| Windows PowerShell | `(Get-FileHash ./triangle.png).Hash -eq (Get-FileHash ./recovered/triangle.png).Hash` | True with no errors |
+| macOS or Linux | `cmp triangle.png recovered/triangle.png && echo Match` | Match |
+
+If either copy is missing or different, keep both copies and check the snapshot and file selection before retrying in a new empty folder. Keep your originals even after a successful test.
+
+Thanks to [@Phantom6Paradise7](https://github.com/itspsr/bharatbox/pull/103) for proposing this drill.

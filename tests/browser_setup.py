@@ -36,6 +36,19 @@ def landing(page,base,width):
                 page.click('.theme')
             expect(page.locator('html')).to_have_attribute('data-mode',mode)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(path,width)
+        if lang == "en":
+            grid = page.locator("#bbfoot .bbgrid")
+            assert grid.evaluate("el=>getComputedStyle(el).display") == "grid"
+            assert grid.locator(":scope > div > a").evaluate_all("links=>links.length>0 && links.every(a=>a.getBoundingClientRect().height>=24)")
+            controls = page.locator("#bbfoot .bbpay summary")
+            expect(controls).to_have_count(3)
+            for toggle in controls.all():
+                toggle.focus()
+                toggle.press("Enter")
+                image = toggle.locator("xpath=../div").locator("img")
+                expect(image).to_be_visible()
+                toggle.press("Enter")
+                expect(image).not_to_be_visible()
         for j,control in enumerate(page.locator('.controls button').all()):
             control.click()
             expect(page.locator('.stage>*').nth(j)).to_be_visible()

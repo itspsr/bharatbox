@@ -15,7 +15,7 @@ peerlist.io | Live | [Project](https://peerlist.io/itspsr0107/project/bharatbox)
 devhunt.org | Blocked | [Platform](https://devhunt.org/login?next=submit) | 20 Dec 2026 | Sign in via GitHub or Google. Check prior projects before booking.
 microlaunch.net | Needs approval | [Platform](https://microlaunch.net/) | 20 Dec 2026 | Only Pro appeared. Guide lists $49 Pro and $99 Plus, confirm checkout price.
 betalist.com | Blocked | [Platform](https://betalist.com/terms/submissions/) | 20 Dec 2026 | Free subdomains excluded. Priority price unknown.
-indiehackers.com | Blocked | [Platform](https://www.indiehackers.com/editor) | 20 Dec 2026 | Account lacks publishing access. Participate genuinely or consider IH+ at unverified cost.
+indiehackers.com | Live | [BharatBox](https://www.indiehackers.com/product/bharatbox) | 21 Dec 2026 | Existing product updated with logo, description, India, desktop platforms and four captioned screenshots. Community post access remains separate.
 news.ycombinator.com | Blocked | [Platform](https://news.ycombinator.com/showhn.html) | 20 Dec 2026 | Signed out. Author the submission yourself under HN rules.
 x.com | Blocked | [Platform](https://x.com/) | 20 Dec 2026 | X could not open. Verify prior posts before using drafts.
 openalternative.co | Blocked | [Platform](https://openalternative.co/submit) | 20 Dec 2026 | Own domain required. Also check 50 stars or 250 if under six months old.
