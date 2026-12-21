@@ -74,3 +74,52 @@ Open Storage Hub, choose **Backup Drive**, select your Portable data folder and 
 For recovery, select a different location with enough free space. The wizard restores the latest full copy to a new BharatBox-restored folder. Open a disposable file there before moving any originals. Cancel if you cannot identify the disk.
 
 For selected files, choose **Date aur files chuno**, select a snapshot, filter by name, then choose **Preview aur verify**. Select one or more files. Choose Skip to leave conflicts alone, Keep both to add a second copy, or Overwrite to replace the matching file. Export into a separate folder. Allow space for a full temporary restore on the computer. Network drives and disks without hard links may require a local destination.
+
+## Sample recovery drill (beginners)
+
+Practice restoring once using a throwaway folder and a synthetic test image before backing up real family photos. Always restore into a brand-new folder so your original folder stays untouched.
+
+### 1. Create a disposable folder and synthetic image
+
+Create a temporary source folder and an empty restore destination outside it, then generate a tiny synthetic image (for example, a 1x1 PNG) and record its SHA-256 checksum.
+
+On Linux or macOS:
+
+```bash
+mkdir -p "$HOME/bb-drill-source" "$HOME/bb-drill-restore"
+printf '\x89\x50\x4e\x47\x0d\x0a\x1a\x0a\x00\x00\x00\x0d\x49\x48\x44\x52\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90\x77\x53\xde\x00\x00\x00\x0c\x49\x44\x41\x54\x78\x9c\x63\xf8\xff\xff\x3f\x00\x05\xfe\x02\xfe\x0d\xef\x46\xb8\x00\x00\x00\x00\x49\x45\x4e\x44\xae\x42\x60\x82' > "$HOME/bb-drill-source/sample-drill.png"
+sha256sum "$HOME/bb-drill-source/sample-drill.png"
+```
+
+On Windows PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\bb-drill-source", "$HOME\bb-drill-restore" | Out-Null
+[IO.File]::WriteAllBytes("$HOME\bb-drill-source\sample-drill.png", [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC'))
+Get-FileHash "$HOME\bb-drill-source\sample-drill.png" -Algorithm SHA256
+```
+
+### 2. Back up and restore to a fresh destination
+
+1. Point your BharatBox backup flow (either **Backup Drive** in Storage Hub or `scripts/mirror.py`) at `$HOME/bb-drill-source` as the source folder and complete one backup run.
+2. Start a restore targeting the fresh empty destination `$HOME/bb-drill-restore` (never restore directly back over `$HOME/bb-drill-source`).
+
+### 3. Compare both copies
+
+Confirm that the restored synthetic image matches the original byte for byte and opens normally in an image viewer.
+
+On Linux or macOS:
+
+```bash
+diff -s "$HOME/bb-drill-source/sample-drill.png" "$HOME/bb-drill-restore/sample-drill.png"
+sha256sum "$HOME/bb-drill-source/sample-drill.png" "$HOME/bb-drill-restore/sample-drill.png"
+```
+
+On Windows PowerShell:
+
+```powershell
+cmd /c fc /b "$HOME\bb-drill-source\sample-drill.png" "$HOME\bb-drill-restore\sample-drill.png"
+Get-FileHash "$HOME\bb-drill-source\sample-drill.png", "$HOME\bb-drill-restore\sample-drill.png" -Algorithm SHA256
+```
+
+Both checksums must match and the byte comparison should report no differences. Once verified, remove both disposable drill folders (`$HOME/bb-drill-source` and `$HOME/bb-drill-restore`).
