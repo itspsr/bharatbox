@@ -1,14 +1,11 @@
-# BharatBox · v2.3.0 Family Cloud Reliability · Beta
-
-[हिन्दी](README.hi.md)
+# BharatBox · v3.0 Release Candidate in progress
 
 <div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/social.png">
-  <img src="docs/social.png" width="690" alt="BharatBox · Family photos and a private locker">
-</picture>
 
-**Your family photos and locker on your own computer. ₹0/month for software.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/site/assets/social-night.jpg">
+  <img src="docs/site/assets/social-en.jpg" width="880" alt="BharatBox">
+</picture>
 
 </div>
 
@@ -16,129 +13,103 @@
 
 [Website](https://itspsr.github.io/bharatbox/) · [Download](https://github.com/itspsr/bharatbox/releases) · [Docs](docs/INSTALL.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
-Turn a spare laptop and hard disk into a family photo library. Try one photo over home Wi-Fi and open the saved copy before moving your collection.
+[English](README.md) · [हिन्दी](README.hi.md) · [Hinglish](README.hinglish.md)
 
-![Drive workspace](docs/tour/workspace-small.webp)
+Give family photos and documents a home on your old laptop. Connect over home Wi-Fi and use your own hard drive for ₹0 a month in software fees.
+
+![Sheets · two browser sessions](docs/site/assets/sheets.gif)
 
 <details>
 <summary>Contents</summary>
 
-[Features](#features) · [Gallery](#gallery) · [Download](#download) · [Quick start](#quick-start) · [FAQ](#faq)
+[1](#why) Why BharatBox? · [2](#tools) Features · [3](#get) Downloads · [4](#setup) Five-minute setup · [FAQ](#faq)
 
 </details>
 
-## Kyun BharatBox?
+<div id="why"></div>
 
-- No monthly software bill. Storage and electricity cost extra.
-- Choose where the originals live.
-- Reuse a spare computer.
-- Hinglish pairing instructions.
-- Keep reminders and family lists with your files.
+## Why BharatBox?
+
+- Choose where your files live.
+- Reuse a spare computer and drive.
+- Start with a single test photo before moving a library.
+
+<div id="tools"></div>
 
 ## Features
 
-| Feature | Status | Notes |
+| Features | Status | Scope |
 | --- | --- | --- |
-| Drive, Photos, Notes, Reminders, Sheets, Vault | Available | Full server with Docker Compose |
-| Portable 2.3 | Beta | Separate storage, basic tools, 24-cell sheet |
-| Photo Drop | Beta | Keep the matching phone app open |
-| Vault | Beta | Up to 4 GiB on desktop, large files need spare space |
-| Live Sheets | Beta | Edit with a second browser. Keep offline tabs open until reconnected. |
-| Backup Drive / USB | Untested | Separate companion tools. Physical testing pending. |
-| Android | Beta | Scheduled folders require the full server. |
-| Pi image | Untested | Boot tests pending. |
+| Drive · Photos · Notes · Reminders | Beta | Home network |
+| Vault · Sheets | Beta | Large files and collaborative edits need a separate backup |
+| Study Hub | Available | [Guide](docs/STUDY_HUB.md) |
+| Android · USB · Pi | Untested | Physical trials pending |
 
 ## Gallery
 
-| Live Sheets · Desktop | Photo Drop · Desktop |
-| --- | --- |
-| ![Shared sample budget](docs/tour/live-sheet-22.png) | ![Phone setup in Hindi](docs/tour/pairing-22.png) |
+| Connect | Vault | Sheets |
+| --- | --- | --- |
+| ![Connect](docs/site/assets/connect.webp) | ![Locker](docs/site/assets/locker.webp) | ![Sheets](docs/site/assets/collaborate.webp) |
+| ![Photos illustration](docs/site/assets/photos.webp) | ![Vault illustration](docs/site/assets/vault.webp) | ![Sheets illustration](docs/site/assets/sheets.webp) |
 
-| Notes | Reminders |
-| --- | --- |
-| ![Notes editor](docs/tour/notes.webp) | ![Family reminders](docs/tour/reminders.webp) |
-| ![Sheet editor](docs/tour/sheets.webp) | ![Vault](docs/tour/vault.webp) |
+<div id="get"></div>
 
-![Backup Drive · 2.3](docs/tour/backup-23.png)
+## Downloads
 
-## Download
-
-Use only files listed under the same release as SHA256SUMS. A preview may have fewer packages.
+**v2.3.0 · Beta** · Current downloads. The v3 preview is source only.
 
 | Platform | Install | SHA-256 |
 | --- | --- | --- |
 | Android · debug | [APK](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-debug.apk) · [AAB](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-debug.aab) · [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
-| iOS · developer archive | [XCArchive](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-unsigned.xcarchive.zip) · [Guide](docs/IOS_SIDELOAD.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
-| macOS DMG | [DMG](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-universal.dmg) · [Guide](docs/MACOS_GATEKEEPER.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
+| iOS · unsigned archive | [XCArchive](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-unsigned.xcarchive.zip) · [Guide](docs/IOS_SIDELOAD.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
+| macOS DMG · unnotarized | [DMG](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-universal.dmg) · [Guide](docs/MACOS_GATEKEEPER.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
 | Windows EXE / ZIP | [EXE](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-portable.exe) · [ZIP](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-windows-portable.zip) · [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
 | Linux DEB / ZIP / AppImage | [DEB](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-amd64.deb) · [ZIP](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-linux-x64-portable.zip) · [AppImage](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-x86_64.AppImage) · [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
 | Docker | [Guide](docs/INSTALL.md) | [SHA-256](docs/DOWNLOADS.md#container-digest) |
 | Pendrive | [Guide](docs/PENDRIVE.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
 | Pi · [Guide](docs/PI.md) | [ARM64 · Untested](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-pi-arm64-untested.img.xz) | [SHA-256](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
 
-## Quick start
+<div id="setup"></div>
 
-**Five minutes is a target for Portable 2.2.**
+## Five-minute setup
 
-1. Start BharatBox in a writable folder. Laptop par app kholo.
-2. Tap QR dikhao. Same Wi-Fi par BharatBox 2.3 app mein Scan server QR chuno.
-3. Send one photo. Computer par refresh karke copy kholo aur sharing band karo.
+1. Start the server using the [install guide](docs/INSTALL.md).
+2. Connect both devices to the same Wi-Fi. Scan the computer’s pairing QR on your phone.
+3. Send a test photo and open the copy on the computer. Keep the original.
 
-## Remote access
+## Guides
 
-Start with a private connection. [Remote access](docs/REMOTE_ACCESS.md)
-
-## Backup
-
-Restore a sample from a separate disk first. [Backup](docs/BACKUP.md)
-
-## Pendrive
-
-Stop the app before ejecting. [Plug and play](docs/PENDRIVE.md)
-
-## Hotspot
-
-[Router nahi hai?](docs/HOTSPOT_MODE.md)
+[Remote access](docs/REMOTE_ACCESS.md) · [Backup & restore](docs/BACKUP.md) · [Pendrive](docs/PENDRIVE.md) · [Hotspot](docs/HOTSPOT_MODE.md) · [Family accounts](docs/FAMILY.md)
 
 ## Comparison
 
-| BharatBox | Google Drive / Photos | iCloud | DigiLocker |
-| --- | --- | --- | --- |
-| Home hardware | Google cloud | Apple device sync | Issued documents |
+| Service | Main use |
+| --- | --- |
+| BharatBox | Family library on your hardware |
+| Google Drive / Photos | Cloud files and photos |
+| iCloud | Apple device sync |
+| DigiLocker | Issued documents |
 
-## What's new in v2.3
+## What’s new in v3.0
 
-Resume large Vault encryption, restore a named Sheets checkpoint, or preview a backup by date and recover selected files. On Android, scheduled transfers now back off after errors.
-
-## Roadmap
-
-[2.3 milestones](ROADMAP.md) · [Known limitations](docs/KNOWN_ISSUES.md)
+Portable now takes a database snapshot before a metadata upgrade. The homepage opens in English with Hindi and Hinglish options. [Roadmap](ROADMAP.md)
 
 ### Known limitations
 
-Portable and the full server have separate libraries. Keep your originals.
-
-Keep originals until recovery succeeds. Use the same browser, original file and credentials to resume large Vault encryption. Allow double the file size in temporary space. Decryption starts over. New large files need v2.3 or later. Some controls still use English. Remote sharing and physical devices need testing.
+Account support differs between editions. Interrupted decryption may restart. Keep a separate copy and test recovery before relying on unattended backups.
 
 ## FAQ
 
 <details>
-<summary>Can I try it first?</summary>
+<summary>Does ₹0 cover storage?</summary>
 
-[Sample workspace](https://itspsr.github.io/bharatbox/try.html) · [Study Hub](docs/STUDY_HUB.md)
-
-</details>
-
-<details>
-<summary>Can I unplug the drive during a transfer?</summary>
-
-Wait for the copy to finish, stop the app and eject through your operating system.
+You provide storage, electricity and a backup drive. The software has no subscription.
 
 </details>
 
-## Contributing
+## Community and support
 
-[Good first issues](https://github.com/itspsr/bharatbox/issues?q=is%3Aopen+label%3A%22good+first+issue%22) · [FOSS United](https://fossunited.org/) · [Community](https://github.com/itspsr/bharatbox/discussions/34) · [Support](https://itspsr.github.io/bharatbox/#support) · [Family trials](marketing/FAMILIES.md)
+[Contribute](CONTRIBUTING.md) · [Good first issues](https://github.com/itspsr/bharatbox/labels/good%20first%20issue) · [Support](https://github.com/itspsr/bharatbox/issues) · [Family trials](marketing/FAMILIES.md) · [FOSS United](https://fossunited.org/)
 
 ## Contributors
 
@@ -151,10 +122,8 @@ Wait for the copy to finish, stop the app and eject through your operating syste
 
 ## Security
 
-Report security issues privately to the maintainer by email.
+Report security issues privately by email.
 
 ## License
 
-[AGPL-3.0](LICENSE) · Thanks to the open-source contributors and families testing BharatBox.
-
-[Made in India · BharatBox](https://itspsr.github.io/bharatbox/)
+[AGPL-3.0](LICENSE) · [Art & recordings](ASSETS_LICENSES.md) · BharatBox · Made in India

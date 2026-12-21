@@ -1,3 +1,4 @@
+import os
 """Check the static install pages inside the existing Playwright container."""
 import re
 from functools import partial
@@ -6,18 +7,62 @@ from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
 
+def landing(page,base,width):
+    errors=[]
+    def error(exc):
+        errors.append(type(exc).__name__)
+    def console(msg):
+        if msg.type=='error':
+            errors.append('console error')
+    page.on('pageerror',error)
+    page.on('console',console)
+    page.set_viewport_size({'width':width,'height':850})
+    page.emulate_media(reduced_motion='reduce')
+    page.goto(base+'/')
+    for index,(path,lang) in enumerate([('','en'),('hi/','hi'),('hinglish/','hi-Latn')]):
+        if index:
+            page.select_option('#language',value=lang)
+        page.wait_for_url(base+'/'+path)
+        page.reload()
+        expect(page.locator('html')).to_have_attribute('lang',lang)
+        expect(page.locator('#language')).to_have_value(lang)
+        expect(page.locator('h1')).to_have_count(1)
+        expect(page.locator('[hreflang]')).to_have_count(4)
+        expect(page.locator('link[rel=canonical]')).to_have_attribute('href','https://itspsr.github.io/bharatbox/'+path)
+        assert page.evaluate("document.querySelector('.packet').getAnimations().length===0")
+        assert page.evaluate('[...document.querySelectorAll("a[href^=\'#\']")].every(a=>document.getElementById(a.hash.slice(1)))')
+        for mode in ['dark','light']:
+            if page.locator('html').get_attribute('data-mode')!=mode:
+                page.click('.theme')
+            expect(page.locator('html')).to_have_attribute('data-mode',mode)
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(path,width)
+        for j,control in enumerate(page.locator('.controls button').all()):
+            control.click()
+            expect(page.locator('.stage>*').nth(j)).to_be_visible()
+        page.click('.hero a[href="#setup"]')
+        expect(page.locator('#setup')).to_be_in_viewport()
+        page.locator('footer a').last.click()
+        page.wait_for_url(base+'/'+path+'#top')
+        page.goto(base+'/'+path)
+    page.select_option('#language',value='en')
+    page.wait_for_url(base+'/')
+    page.remove_listener('pageerror',error)
+    page.remove_listener('console',console)
+    assert not errors,errors
+    page.emulate_media(reduced_motion='no-preference')
+
 def check_pages(page, base, width):
     page.set_viewport_size({"width": width, "height": 850})
-    for name in ["index", "test", "phone", "try", "compare", "community", "hindi", "roadmap", "photos", "android", "server", "demo", "download", "pocket-demo", "bharatbox-vs-google-drive", "bharatbox-vs-immich", "bharatbox-vs-nextcloud"]:
+    for name in ["explore", "test", "phone", "try", "compare", "community", "hindi", "roadmap", "photos", "android", "server", "demo", "download", "pocket-demo", "bharatbox-vs-google-drive", "bharatbox-vs-immich", "bharatbox-vs-nextcloud"]:
         page.goto(f"{base}/{name}.html")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, width)
-        if name in ("index", "photos"):
-            selector, image = ("[data-shot]", "#preview img") if name == "index" else ("[data-view]", "#tour img")
+        if name in ("explore", "photos"):
+            selector, image = ("[data-shot]", "#preview img") if name == "explore" else ("[data-view]", "#tour img")
             choices = page.locator(selector)
             expect(choices).to_have_count(7)
             for choice in choices.all():
                 choice.click()
-                path = choice.get_attribute("data-shot" if name == "index" else "data-view")
+                path = choice.get_attribute("data-shot" if name == "explore" else "data-view")
                 expect(page.locator(image)).to_have_attribute("src",path)
                 page.locator(image).evaluate("img => {img.loading='eager';return img.decode()}")
         if name == "compare":
@@ -99,7 +144,7 @@ def check_pages(page, base, width):
             page.keyboard.press("Escape")
             page.locator("#clear").click()
             expect(page.locator("#tray button")).to_have_count(0)
-        if name == "index":
+        if name == "explore":
             if width == 360:
                 expect(page.locator(".pulse")).to_be_hidden()
             else:
@@ -152,10 +197,10 @@ def check_pages(page, base, width):
     print(f"Setup pages passed at {width}px")
 
 
-with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="/docs")) as server:
+with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(__import__("pathlib").Path(__file__).resolve().parents[1]/"docs"))) as server:
     Thread(target=server.serve_forever, daemon=True).start()
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROME_PATH"))
         tab = browser.new_page(permissions=["clipboard-read", "clipboard-write"])
         def github(route):
             if "/commits?" in route.request.url:
@@ -170,6 +215,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
                 route.fulfill(headers={"Access-Control-Allow-Origin":"*"},json={"stargazers_count":7 if viewport == 360 else 50})
         tab.route("https://api.github.com/**", github)
         for viewport in (360, 768, 1440):
+            landing(tab, f"http://127.0.0.1:{server.server_port}", viewport)
             check_pages(tab, f"http://127.0.0.1:{server.server_port}", viewport)
         browser.close()
     server.shutdown()
