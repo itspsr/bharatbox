@@ -1,5 +1,7 @@
 name: CI
 on: [push, pull_request]
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
 permissions:
   contents: read
 jobs:
@@ -28,7 +30,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y restic && python -m unittest scripts.test_media scripts.test_mirror
       - run: python -m unittest discover -s ai
       - run: python -m unittest discover -s desktop
-      - run: python -m unittest scripts.test_gates && python -m pip install Pillow && python -m unittest portable.test_orientation scripts.test_visual_assets
+      - run: python -m unittest scripts.test_gates scripts.test_human_results scripts.test_migrate_volumes && python scripts/apply-human-results --check && python -m pip install Pillow && python -m unittest portable.test_orientation scripts.test_visual_assets
       - run: docker compose up --build --wait
       - run: curl --retry 30 --retry-all-errors --retry-delay 1 -fsS http://localhost:8080/api/health
       - run: docker build -t bharatbox-mcp:ci mcp

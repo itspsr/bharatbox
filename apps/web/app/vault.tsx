@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { request } from './api';
 import { transmit, type PendingUpload } from './upload';
-import { newRecoveryKey, seal, unseal, vaultLimit, streamLimit, stageVault } from './vault-crypto';
+import { newRecoveryKey, seal, unseal, vaultLimit, streamLimit, stageVault, folderCache } from './vault-crypto';
 
 function download(file: File) {
   const url = URL.createObjectURL(file);
@@ -31,13 +31,15 @@ export function Vault({ onChange }: { onChange: () => void }) {
     setStatus('Processing locally…');
     try {
       if (key && key.size > 128) throw new Error('Invalid recovery key');
+      const folder=data.has('resume')&&!protect?await (window as unknown as Window & {showDirectoryPicker:(options:{mode:string})=>Promise<FileSystemDirectoryHandle>}).showDirectoryPicker({mode:'readwrite'}):undefined;
       const recovery = key ? (await key.text()).trim() : '';
       if (!protect) {
         const credential = key ? { recovery } : { password };
         if(['BBV2','BBV3'].includes(await file.slice(0,4).text())){
-          const staged=await stageVault(file,credential);
+          const staged=await stageVault(file,credential,undefined,folder?folderCache(folder):undefined);
           download(staged.file);
           setTimeout(staged.remove,60000);
+          if(staged.cleanupPending)return setStatus('Download started. Delete remaining readable parts from your recovery folder.');
         }else download(await unseal(file,credential));
         setStatus('Decrypted copy sent to Downloads. Store it securely.');
       } else {
@@ -85,8 +87,10 @@ export function Vault({ onChange }: { onChange: () => void }) {
       <p>First time? Download a new key, then select it below. Reuse a saved key for future files.</p>
       <button disabled={busy} onClick={() => download(new File([newRecoveryKey()], 'bharatbox-' + crypto.randomUUID() + '.bbkey'))}>Download new recovery key</button>
     </div> : <p>Download the .bbvault file from Drive, then choose it here. Decryption stays on this device.</p>}
+    <p>Large files may use over 500 MiB of browser memory. Keep the original and allow twice its size in free space.</p>
     <form key={mode} onSubmit={submit} autoComplete="off">
       <fieldset disabled={busy} className="grid gap-4">
+        {!protect && <label><input type="checkbox" name="resume" disabled={typeof window==='undefined'||!('showDirectoryPicker' in window)} /> Resume large-file recovery in a private folder (supported desktop browsers only). This saves readable parts. Never choose a shared or synced folder. After interruption, select the same folder and file. Delete remaining parts if you cancel.</label>}
         <label className="grid gap-1">{protect ? 'Original file' : 'Encrypted file'}
           <input required name="file" type="file" accept={protect ? undefined : '.bbvault'} />
         </label>

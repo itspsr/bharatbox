@@ -43,3 +43,22 @@
   document.querySelectorAll('article').forEach(card=>observer.observe(card))
  }
 })()
+
+// Only a published, recognized channel may change the static beta fallback.
+async function releaseLinks(){
+ const root=document.documentElement
+ const config=new URL('site/release-config.json',new URL(root.dataset.base,location.href))
+ const response=await fetch(config)
+ if(!response.ok)return
+ const {channel,tag}=await response.json()
+ if(!((channel==='rc'&&tag==='v3.0.0-rc1')||(channel==='stable'&&tag==='v3.0.0')))return
+ const title=channel==='rc'?'Release Candidate':'Stable'
+ const url='https://github.com/itspsr/bharatbox/releases/'
+ document.querySelector('.status').textContent=tag+' · '+title
+ const downloads=document.querySelector('#downloads')
+ downloads.querySelector('.label').firstChild.textContent='BharatBox '+tag+' · '+title
+ downloads.querySelector('p').textContent=title+' · '+tag
+ downloads.querySelector('a.btn').href=url+'tag/'+tag
+ downloads.querySelector('a[href$="/SHA256SUMS"]').href=url+'download/'+tag+'/SHA256SUMS'
+}
+releaseLinks().catch(()=>{})

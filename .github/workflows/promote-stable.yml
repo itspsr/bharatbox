@@ -1,6 +1,11 @@
 name: promote-stable
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        type: boolean
+        default: true
+        description: Validate promotion without publishing
 permissions:
   contents: read
 jobs:
@@ -13,17 +18,24 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: |
+          python -m unittest scripts.test_gates scripts.test_human_results
+          python scripts/apply-human-results --check
           python scripts/gates.py stable
           git show v3.0.0-rc1:release-gates.json > /tmp/candidate.json
           python -c "import json;from scripts.gates import check;exit(bool(check(json.load(open('/tmp/candidate.json')))))"
-          git diff --exit-code v3.0.0-rc1 HEAD -- . ':!release-gates.json' ':!docs/**' ':!README*' ':!ROADMAP.md'
+          git diff --exit-code v3.0.0-rc1 HEAD -- . ':!release-gates.json' ':!human-test-results.md' ':!docs/**' ':!README*' ':!ROADMAP.md'
+          gh release download v3.0.0-rc1 -D "$RUNNER_TEMP/candidate"
+          python scripts/check_assets.py "$RUNNER_TEMP/candidate"
+        env:
+          GH_TOKEN: ${{ github.token }}
   promote:
+    if: inputs.dry_run == false
     needs: preflight
     runs-on: ubuntu-latest
     permissions:
       contents: write
       packages: write
-      pages: write
+      pull-requests: write
     env:
       GH_TOKEN: ${{ github.token }}
       RC: v3.0.0-rc1
@@ -66,5 +78,6 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add docs README*.md
           git commit -m "docs: promote the approved candidate to 3.0.0"
-          git push origin HEAD:main
-          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+          branch="publish/status-$GITHUB_RUN_ID"
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --base main --head "$branch" --title "docs: synchronize published release links" --body "Check the release links and checksums before merging."

@@ -1,3 +1,4 @@
+import os
 """Check the static install pages inside the existing Playwright container."""
 import re
 from functools import partial
@@ -196,10 +197,10 @@ def check_pages(page, base, width):
     print(f"Setup pages passed at {width}px")
 
 
-with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="/docs")) as server:
+with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(__import__("pathlib").Path(__file__).resolve().parents[1]/"docs"))) as server:
     Thread(target=server.serve_forever, daemon=True).start()
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROME_PATH"))
         tab = browser.new_page(permissions=["clipboard-read", "clipboard-write"])
         def github(route):
             if "/commits?" in route.request.url:

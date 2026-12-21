@@ -1,6 +1,22 @@
 """Run after npm ci with Playwright Chromium available."""
 import os, subprocess, tempfile
 from pathlib import Path
+import psutil,threading
+stop=threading.Event()
+peak_rss=0
+def sample_rss(process):
+    global peak_rss
+    while not stop.is_set():
+        total=0
+        for child in process.children(recursive=True):
+            try:
+                if 'chrom' in child.name().lower():
+                    total+=child.memory_info().rss
+            except psutil.NoSuchProcess:
+                continue
+        peak_rss=max(peak_rss,total)
+        stop.wait(.05)
+
 from playwright.sync_api import sync_playwright
 
 source = subprocess.check_output(['node_modules/.bin/esbuild','apps/web/app/vault-crypto.ts','--bundle','--global-name=Vault'],text=True)
@@ -11,6 +27,8 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as driver:
     test=Path(folder)/'test.bin'
     with test.open('wb') as sample:
         sample.truncate(mib*1048576)
+    sampler=threading.Thread(target=sample_rss,args=(psutil.Process(),),daemon=True)
+    sampler.start()
     browser=driver.chromium.launch_persistent_context(str(Path(folder)/'profile'),executable_path=os.getenv('CHROME_PATH'),args=['--enable-precise-memory-info'])
     page=browser.new_page()
     page.route('http://localhost/**', lambda route: route.fulfill(content_type='text/html',body='<title>Vault test</title>'))
@@ -38,9 +56,13 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as driver:
       await encrypted.remove();await output.remove()
       return {bytes:file.size,peakJSHeapMiB:Math.ceil(peak/1048576)}
     }""")
-    print(result)
+    stop.set()
+    sampler.join()
+    if not peak_rss:raise RuntimeError('Chromium RSS missing')
+    result['peakProcessTreeRSSMiB']=(peak_rss+1048575)//1048576
+    print(result,flush=True)
     if result['bytes']!=mib*1048576:
         raise AssertionError('Unexpected file size')
-    if 'BB_MAX_MIB' in os.environ and result['peakJSHeapMiB']>int(os.environ['BB_MAX_MIB']):
+    if "BB_MAX_MIB" in os.environ and result["peakProcessTreeRSSMiB"]>int(os.environ['BB_MAX_MIB']):
         raise AssertionError('Browser memory budget exceeded')
     browser.close()

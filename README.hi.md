@@ -1,4 +1,4 @@
-# BharatBox · 3.0 development preview
+# BharatBox · v3.0 का परीक्षण जारी है
 
 <div align="center">
 
@@ -61,8 +61,8 @@
 | Platform | Install | SHA-256 |
 | --- | --- | --- |
 | Android · debug | [APK](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-debug.apk) · [AAB](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-debug.aab) · [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
-| iOS · developer archive | [XCArchive](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-unsigned.xcarchive.zip) · [Guide](docs/IOS_SIDELOAD.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
-| macOS DMG | [DMG](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-universal.dmg) · [Guide](docs/MACOS_GATEKEEPER.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
+| iOS · unsigned archive | [XCArchive](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-unsigned.xcarchive.zip) · [Guide](docs/IOS_SIDELOAD.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
+| macOS DMG · unnotarized | [DMG](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-universal.dmg) · [Guide](docs/MACOS_GATEKEEPER.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
 | Windows EXE / ZIP | [EXE](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-portable.exe) · [ZIP](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-windows-portable.zip) · [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
 | Linux DEB / ZIP / AppImage | [DEB](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-amd64.deb) · [ZIP](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-linux-x64-portable.zip) · [AppImage](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-x86_64.AppImage) · [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
 | Docker | [Guide](docs/INSTALL.md) | [SHA-256](docs/DOWNLOADS.md#container-digest) |
@@ -110,6 +110,15 @@
 ## समुदाय और सहायता
 
 [Contribute](CONTRIBUTING.md) · [Good first issues](https://github.com/itspsr/bharatbox/labels/good%20first%20issue) · [Support](https://github.com/itspsr/bharatbox/issues) · [Family trials](marketing/FAMILIES.md) · [FOSS United](https://fossunited.org/)
+
+## Contributors
+
+- [@Phantom6Paradise7](https://github.com/Phantom6Paradise7) wrote a [beginner recovery drill](https://github.com/itspsr/bharatbox/pull/103) showing how to back up a test image, restore it to a separate folder, and compare both copies byte for byte.
+- [@Divyanshgupta2580](https://github.com/Divyanshgupta2580) added a [desktop restore regression test](https://github.com/itspsr/bharatbox/pull/87) that checks files stay inside the selected folder.
+- [@suirindo](https://github.com/suirindo) proposed a [Sheets CSV regression test](https://github.com/itspsr/bharatbox/pull/22) that checks whether Hindi text and quoted fields survive export and reimport.
+- [@rishav-raj-genx](https://github.com/rishav-raj-genx) documented [Android setup options](https://github.com/itspsr/bharatbox/pull/21), comparing the on-device demo with a personal server.
+
+[See all contributors](https://github.com/itspsr/bharatbox/graphs/contributors)
 
 ## Security
 

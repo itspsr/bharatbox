@@ -61,7 +61,7 @@ button,input{font:inherit;padding:12px;max-width:100%;box-sizing:border-box;bord
 <details><summary>Sheets</summary><p id="sheetLabel">Household budget</p><div id="sheet"></div><output id="total"></output></details>
 <details><summary>Live Sheets · Beta</summary><p>Open two tabs to work together. Keep them open while offline. <output id="presence"></output></p>${liveGrid}<p><button id="history">Pichhle badlav</button><button id="checkpoint">Naam dekar rakho</button><select aria-label="Pichhle badlav" id="versions"></select><button id="restoreSheet">Wapas lao</button> Yellow cells show other editors.</p>${remote?'<button id="invite">10 min editor QR</button> <button id="revoke">Access band karo</button><div id="inviteCode"></div>':''}</details>
 <button id="save">Save workspace</button> <output id="saved"></output>
-<details><summary>Vault · 4 GiB beta</summary><p>Keep the recovery file offline. Select it to encrypt or recover. Download a saved .bbvault from Drive before opening it.</p>
+<details><summary>Vault · 4 GiB beta</summary><p>Keep the recovery file offline. Select it to encrypt or recover. Download a saved .bbvault from Drive before opening it. Large files may need over 500 MiB of memory and twice the file size in free space.</p>
 <button id="recover">Create recovery file</button><p><label>Recovery file <input type="file" id="backup"></label></p>
 <label>Document <input type="file" id="private"></label><p><label>Passphrase (12+ characters) <input type="password" id="pass" autocomplete="off"></label></p>
 <button id="lock">Encrypt and save</button><button id="unlock">Decrypt copy</button> <output id="state"></output></details></section>
