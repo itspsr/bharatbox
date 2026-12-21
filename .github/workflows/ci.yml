@@ -14,7 +14,7 @@ jobs:
       REMINDER_INTERVAL_MS: "1000"
       VAPID_SUBJECT: mailto:qa@example.test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 24
