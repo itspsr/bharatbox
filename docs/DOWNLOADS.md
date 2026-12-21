@@ -1,8 +1,10 @@
-# Family Cloud Reliability · v2.3.0 Beta
+# Development Preview · v3.0.0-beta.1
 
-[Downloads](https://github.com/itspsr/bharatbox/releases/tag/v2.3.0) · [File checksums](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS)
+[Downloads](https://github.com/itspsr/bharatbox/releases/tag/v3.0.0-beta.1) · [File checksums](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/SHA256SUMS)
 
 Compare the complete SHA-256 value for your exact file, including the extension. Stop if it differs. Use a spare folder and a disposable photo for the first transfer.
+
+[Pi v2.3.0 checksums](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) · The Pi and container builds remain on v2.3.0.
 
 ## Container digest
 

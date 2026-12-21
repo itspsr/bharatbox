@@ -38,3 +38,18 @@ for file in subprocess.check_output(['git','ls-files'],text=True).splitlines():
     assert ('site'+'map.xml') not in file.lower()
     if file.startswith('docs/') or file.startswith('README'):
         assert ('site'+'map.xml').encode() not in Path(file).read_bytes().lower()
+
+# Test the static links as well as the API-powered download cards.
+config=json.loads((root/'site/release-config.json').read_text())
+if config['channel']=='beta':
+    from beta_packages import TAG,NAMES
+    assert config['tag']==TAG
+    prefix=f'https://github.com/itspsr/bharatbox/releases/download/{TAG}/'
+    for page in [root/'download.html',*Path('.').glob('README*.md')]:
+        files=set(re.findall(re.escape(prefix)+r'([\w.-]+)',page.read_text()))
+        assert files==NAMES|{'SHA256SUMS'},(page,files^(NAMES|{'SHA256SUMS'}))
+        assert '/download/v2.3.0/BharatBox-v2.3.0-pi-arm64-untested.img.xz' in page.read_text()
+    for lang in languages:
+        doc=pages[root/lang/'index.html']
+        assert TAG in doc.select_one('.status').get_text()
+        assert doc.select_one('#downloads a[href$="SHA256SUMS"]')['href']==prefix+'SHA256SUMS'
