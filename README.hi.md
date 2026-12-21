@@ -152,6 +152,10 @@ Portable और पूरे सर्वर की लाइब्रेरी 
 
 <a href="https://www.buymeacoffee.com/Bharatboxcloud"><img src="docs/buy-me-a-coffee-qr.png" alt="BharatBox · Buy Me a Coffee QR" width="210" height="210"></a>
 
+<a href="https://ko-fi.com/bharatboxcloud"><img src="docs/ko-fi-button.svg" alt="Support on Ko-fi" width="217" height="60"></a>
+
+<a href="https://ko-fi.com/bharatboxcloud"><img src="docs/ko-fi-qr.png" alt="BharatBox · Ko-fi QR" width="205" height="205"></a>
+
 [Bitcoin](https://itspsr.github.io/bharatbox/#support)
 
 ## Security
