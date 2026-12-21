@@ -56,6 +56,12 @@ body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,"Not
 #bbfoot .bbpay .bbfallback{color:#182320}
 #bbfoot .bbpay>a:hover{outline:2px solid #adf6c8;outline-offset:2px}
 #bbfoot .bbpay summary::-webkit-details-marker{display:none}
+
+#bbfoot .bbgrid,#bbfoot .bbgrid>div,#bbfoot .bbbadges{display:grid}
+#bbfoot .bbbadges{gap:12px}
+#bbfoot .bbgrid>div>a{min-height:28px}
+#bbfoot #load-activity{background:#b0ffdb;color:#08291e;border:none;padding:10px 16px;border-radius:24px;cursor:pointer}
+#bbfoot :focus-visible{outline:3px solid #efff87;outline-offset:3px}
 </style></head>
 <body id="top"><header><nav class="wrap"><a class="brand" href="#top"><img src="./icon.svg" alt="" width="36" height="36">BharatBox</a>
 <div class="navlinks"><a href="#setup">How it works</a><a href="#features">Features</a><a href="#comparison">Compare</a><a href="#downloads">Downloads</a></div><div class="choices"><select aria-label="Language" id="language"><option value="en" selected>English</option><option value="hi">हिन्दी</option><option value="hi-Latn">Hinglish</option></select><button class="theme" aria-label="Dark mode">☾</button></div></nav></header>
@@ -75,7 +81,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,"Not
 <footer id="bbfoot" class="directory familyfoot">
 <div class="bbwrap">
 <div class="bbrow"><a class="bbname" href="#top"><img src="icon.svg" width="44" height="44" alt="">BharatBox</a>
-<div class="bbstats" aria-label="GitHub repository activity"><a href="https://github.com/itspsr/bharatbox/stargazers"><strong data-count="stars">↗</strong>Stars</a><a href="https://github.com/itspsr/bharatbox/forks"><strong data-count="forks">↗</strong>Forks</a><a href="https://github.com/itspsr/bharatbox/graphs/contributors"><strong data-count="contributors">↗</strong>Contributors</a><a href="https://github.com/itspsr/bharatbox/releases"><strong data-count="releases">↗</strong>Releases</a></div></div>
+<button type="button" id="load-activity">Load GitHub counts</button><div class="bbstats" aria-label="GitHub repository activity"><a href="https://github.com/itspsr/bharatbox/stargazers"><strong data-count="stars">↗</strong>Stars</a><a href="https://github.com/itspsr/bharatbox/forks"><strong data-count="forks">↗</strong>Forks</a><a href="https://github.com/itspsr/bharatbox/graphs/contributors"><strong data-count="contributors">↗</strong>Contributors</a><a href="https://github.com/itspsr/bharatbox/releases"><strong data-count="releases">↗</strong>Releases</a></div></div>
 <div class="bbdiscover"><h2>Find BharatBox</h2>
 <div class="bbbadges"><a href="https://www.producthunt.com/products/bharatbox" target="_blank" rel="noopener noreferrer">Product Hunt</a>
 <a href="https://peerlist.io/itspsr0107/project/bharatbox" target="_blank" rel="noopener noreferrer"><span aria-hidden="true" style="background:#74e9a0">P</span>Peerlist <i aria-hidden="true">↗</i></a>
@@ -86,7 +92,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,"Not
 <div class="bbnotes"><a href="https://www.indiehackers.com/product/bharatbox" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;font-weight:650;color:white"><span aria-hidden="true" style="padding:4px 7px;background:#155b97;color:white;border-radius:6px">IH</span> Indie Hackers ↗</a><a href="https://dev.to/itspsr/what-can-an-mcp-client-see-in-a-self-hosted-bharatbox-drive-55l8">Read the MCP walkthrough on DEV ↗</a>
 <a href="https://fazier.com/launches/bharatbox">Fazier launch · 19 Jan 2027</a></div></div>
 <div class="bbgrid"><div id="support"><h2>Support BharatBox</h2><p>Free and open source. Help fund testing and development.</p>
-<div class="bbpay"><a href="https://www.buymeacoffee.com/Bharatboxcloud" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a><details><summary aria-label="Show Buy Me a Coffee QR code">QR</summary><div><a href="https://www.buymeacoffee.com/Bharatboxcloud"><img src="buy-me-a-coffee-qr.png" alt="Buy Me a Coffee QR code" width="175" loading="lazy"></a></div></details></div>
+<div class="bbpay"><a href="https://www.buymeacoffee.com/Bharatboxcloud" target="_blank" rel="noopener noreferrer" style="color:#182320">Buy Me a Coffee</a><details><summary aria-label="Show Buy Me a Coffee QR code">QR</summary><div><a href="https://www.buymeacoffee.com/Bharatboxcloud"><img src="buy-me-a-coffee-qr.png" alt="Buy Me a Coffee QR code" width="175" loading="lazy"></a></div></details></div>
 <div class="bbpay"><a href="https://ko-fi.com/bharatboxcloud" target="_blank" rel="noopener noreferrer"><img src="ko-fi-button.svg" alt="Ko-fi" width="155" height="43" loading="lazy"></a><details><summary aria-label="Show Ko-fi QR code">QR</summary><div><a href="https://ko-fi.com/bharatboxcloud"><img src="ko-fi-qr.png" alt="Ko-fi QR code" width="175" loading="lazy"></a></div></details></div>
 <div class="bbpay"><span>₿ &nbsp; Bitcoin</span><details><summary aria-label="Show Bitcoin QR code and address">QR</summary><div><img src="bitcoin-qr.jpg" alt="Bitcoin QR code" width="175" loading="lazy"><code id="btc">bc1qgragphxhay3882rktetftvtkwejewskmaxtj64</code><button data-copy="btc">Copy address</button></div></details></div>
 </div><div><b>Product</b><a href="#features">Features</a><a href="download.html">Downloads</a><a href="roadmap.html">Roadmap</a><a href="https://github.com/itspsr/bharatbox/blob/main/docs/STUDY_HUB.md">Study Hub</a><a href="try.html">Interactive demo</a></div><div><b>Docs</b><a href="https://github.com/itspsr/bharatbox/blob/main/docs/INSTALL.md">Install</a><a href="https://github.com/itspsr/bharatbox/blob/main/docs/REMOTE_ACCESS.md">Remote access</a><a href="https://github.com/itspsr/bharatbox/blob/main/docs/BACKUP.md">Backup</a><a href="https://github.com/itspsr/bharatbox/blob/main/docs/PENDRIVE.md">Pendrive</a><a href="faq.html">FAQ</a></div><div><b>Community</b><a href="https://opensourcealternative.dev/">Open Source Alternative</a><a href="https://github.com/itspsr/bharatbox/issues">Issues</a><a href="https://github.com/itspsr/bharatbox/discussions/34">Discussions</a><a href="https://github.com/itspsr/bharatbox/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://fossunited.org/">FOSS United</a><a href="https://github.com/itspsr/bharatbox/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">Good first issues</a></div><div><b>Info</b><a href="https://github.com/itspsr/bharatbox/blob/main/LICENSE">License</a><a href="privacy.html">Privacy</a><a href="https://github.com/itspsr/bharatbox/discussions/34">Contact</a><a href="https://github.com/itspsr/bharatbox/blob/main/docs/HOTSPOT_MODE.md">Hotspot · Untested</a><a href="https://github.com/itspsr/bharatbox/blob/main/docs/PI.md">Pi image · Untested</a></div></div>
@@ -101,4 +107,12 @@ for(const button of document.querySelectorAll('[data-copy]')){
  setTimeout(()=>button.textContent=label,2500)
  }
 }
-</script><script defer src="./stats.js"></script></body></html>
+</script><script>
+document.getElementById('load-activity').onclick = function () {
+  const script = document.createElement('script')
+  script.src = './stats.js'
+  this.disabled = true
+  script.onload = script.onerror = () => { this.disabled = false }
+  document.head.append(script)
+}
+</script></body></html>

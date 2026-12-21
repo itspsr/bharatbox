@@ -126,13 +126,13 @@ Disk aur bijli ka kharcha aapka hai. Software ki subscription nahi hai.
 
 Development mein madad ke liye button dabayein ya QR scan karein.
 
-<a href="https://www.buymeacoffee.com/Bharatboxcloud"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60"></a>
+[<img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60">](https://www.buymeacoffee.com/Bharatboxcloud)
 
-<a href="https://www.buymeacoffee.com/Bharatboxcloud"><img src="docs/buy-me-a-coffee-qr.png" alt="BharatBox · Buy Me a Coffee QR" width="210" height="210"></a>
+[<img src="docs/buy-me-a-coffee-qr.png" alt="BharatBox · Buy Me a Coffee QR" width="210" height="210">](https://www.buymeacoffee.com/Bharatboxcloud)
 
-<a href="https://ko-fi.com/bharatboxcloud"><img src="docs/ko-fi-button.svg" alt="Support on Ko-fi" width="217" height="60"></a>
+[<img src="docs/ko-fi-button.svg" alt="Support on Ko-fi" width="217" height="60">](https://ko-fi.com/bharatboxcloud)
 
-<a href="https://ko-fi.com/bharatboxcloud"><img src="docs/ko-fi-qr.png" alt="BharatBox · Ko-fi QR" width="205" height="205"></a>
+[<img src="docs/ko-fi-qr.png" alt="BharatBox · Ko-fi QR" width="205" height="205">](https://ko-fi.com/bharatboxcloud)
 
 [Bitcoin](https://itspsr.github.io/bharatbox/#support)
 

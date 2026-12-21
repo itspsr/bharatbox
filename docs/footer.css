@@ -43,3 +43,9 @@
 #bbfoot .bbpay .bbfallback{color:#182320}
 #bbfoot .bbpay>a:hover{outline:2px solid #adf6c8;outline-offset:2px}
 #bbfoot .bbpay summary::-webkit-details-marker{display:none}
+
+#bbfoot .bbgrid,#bbfoot .bbgrid>div,#bbfoot .bbbadges{display:grid}
+#bbfoot .bbbadges{gap:12px}
+#bbfoot .bbgrid>div>a{min-height:28px}
+#bbfoot #load-activity{background:#b0ffdb;color:#08291e;border:none;padding:10px 16px;border-radius:24px;cursor:pointer}
+#bbfoot :focus-visible{outline:3px solid #efff87;outline-offset:3px}
