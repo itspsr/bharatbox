@@ -1,0 +1,28 @@
+name: Refresh Pages sitemap
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**/*.html', 'scripts/sitemap.py', '.github/workflows/pages-sitemap.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pages-sitemap
+  cancel-in-progress: false
+jobs:
+  sitemap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          ref: main
+      - run: |
+          python3 scripts/sitemap.py
+          git add docs/sitemap.xml
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Refresh Pages sitemap"
+            git push origin HEAD:main
+          fi
