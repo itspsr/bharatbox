@@ -22,7 +22,7 @@ Back up family photos and files to a spare laptop and hard drive over home Wi-Fi
 
 ## Connect your phone
 
-![BharatBox pairing screen with the Show QR button and network selector](docs/site/assets/connect.webp)
+![BharatBox pairing screen with the Show QR button and network selector](docs/site/assets/show-qr.gif)
 
 On your computer, select **Show QR**. Scan the code with BharatBox on your phone. Share the invitation only with the intended sender.
 
