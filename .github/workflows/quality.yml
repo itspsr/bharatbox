@@ -1,0 +1,69 @@
+name: API coverage and SonarQube Cloud
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  coverage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Run root unit tests and measure loaded API sources
+        run: |
+          node --import tsx --experimental-test-coverage \
+            --test-coverage-include='apps/api/src/**/*.ts' \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=lcov --test-reporter-destination=lcov.info \
+            --test tests/*.test.ts
+          grep -q '^SF:.*apps/api/src/' lcov.info
+      - name: Upload API unit coverage to Codecov
+        id: codecov
+        continue-on-error: true
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: ./lcov.info
+          disable_search: true
+          flags: api-unit
+          fail_ci_if_error: true
+      - name: Check SonarQube Cloud configuration
+        id: sonar
+        env:
+          TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::notice::SonarQube Cloud scan skipped. Configure SONAR_TOKEN.'
+            echo 'SonarQube Cloud skipped (missing SONAR_TOKEN).' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Analyze API and web sources
+        if: steps.sonar.outputs.ready == 'true'
+        uses: SonarSource/sonarqube-scan-action@c7ee0f9df90b7aa20e8dcf9695dcfe2e7da5b4f2 # v7
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+        with:
+          args: >-
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION || 'itspsr' }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'itspsr_bharatbox' }}
+      - name: Report Codecov upload failure
+        if: steps.codecov.outcome == 'failure'
+        run: exit 1
