@@ -148,6 +148,8 @@ Portable और पूरे सर्वर की लाइब्रेरी 
 
 सभी सुविधाएँ मुफ़्त हैं। स्वेच्छा से सहयोग करने के लिए बटन दबाएँ या QR कोड स्कैन करें।
 
+**[GitHub Sponsors पर सहयोग दें](https://github.com/sponsors/itspsr)**
+
 <a href="https://www.buymeacoffee.com/Bharatboxcloud"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60"></a>
 
 <a href="https://www.buymeacoffee.com/Bharatboxcloud"><img src="docs/buy-me-a-coffee-qr.png" alt="BharatBox · Buy Me a Coffee QR" width="210" height="210"></a>

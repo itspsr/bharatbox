@@ -19,7 +19,7 @@
 #bbfoot .bbbadges span{display:grid;place-items:center;border-radius:8px;width:29px;height:29px;color:#102721;font:bold 12px system-ui}
 #bbfoot .bbbadges i{font-style:normal;color:#97b4aa}
 #bbfoot .bbnotes a{font-size:13px}
-#bbfoot .bbgrid{grid-template-columns:1.6fr repeat(4,1fr);align-items:start;gap:28px}
+#bbfoot .bbgrid{grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:28px}
 #bbfoot .bbgrid>div{min-width:0;gap:12px;overflow-wrap:anywhere}
 #bbfoot #support p{font:14px/1.5 system-ui;color:var(--muted);margin:0 0 6px}
 #bbfoot .bbpay{display:block;position:relative}
@@ -31,8 +31,8 @@
 #bbfoot details img{display:block;width:175px;max-width:100%;height:auto;padding:10px;background:white;border:0}
 #bbfoot #btc{white-space:normal;overflow-wrap:anywhere;color:white;background:transparent;padding:0;margin:0}
 #bbfoot .bbbase{font-size:13px}
-@media(max-width:1100px){#bbfoot .bbbadges{grid-template-columns:repeat(3,1fr)}#bbfoot .bbgrid{grid-template-columns:1.3fr 1fr 1fr}#bbfoot #support{grid-row:span 2}}
-@media(max-width:720px){#bbfoot .bbgrid,#bbfoot .bbbadges{grid-template-columns:repeat(2,minmax(0,1fr))}#bbfoot #support{grid-column:1/-1;grid-row:auto;max-width:320px}#bbfoot .bbstats{width:100%;gap:6px}#bbfoot .bbstats a{font-size:12px}#bbfoot .bbbadges a{font-size:13px;gap:5px}#bbfoot .bbbadges i{display:none}#bbfoot .bbbase span{order:3;width:100%}}
+@media(max-width:1100px){#bbfoot .bbbadges{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:720px){#bbfoot .bbgrid,#bbfoot .bbbadges{grid-template-columns:repeat(2,minmax(0,1fr))}#bbfoot .bbstats{width:100%;gap:6px}#bbfoot .bbstats a{font-size:12px}#bbfoot .bbbadges a{font-size:13px;gap:5px}#bbfoot .bbbadges i{display:none}#bbfoot .bbbase span{order:3;width:100%}}
 @media(max-width:375px){#bbfoot .bbbadges span{display:none}#bbfoot .bbstats{display:grid;grid-template-columns:1fr 1fr}}
 
 #bbfoot details{margin:0;padding:0;border:0;background:none}
@@ -43,3 +43,10 @@
 #bbfoot .bbpay .bbfallback{color:#182320}
 #bbfoot .bbpay>a:hover{outline:2px solid #adf6c8;outline-offset:2px}
 #bbfoot .bbpay summary::-webkit-details-marker{display:none}
+
+#bbfoot #support{display:grid;grid-template-columns:minmax(230px,320px) minmax(0,600px);justify-content:space-between;align-items:center;gap:32px;padding:32px 0;border-top:1px solid var(--rule)}
+#bbfoot .bboptions,#bbfoot .bbsponsor{min-width:0;gap:12px}
+#bbfoot .bbsponsor iframe{display:block;border-radius:10px;background:white}
+#bbfoot .bbsponsor a{color:#affaca;justify-self:start}
+@media(max-width:760px){#bbfoot #support{grid-template-columns:minmax(0,1fr)}#bbfoot .bboptions{max-width:320px}}
+@media(max-width:500px){#bbfoot .bbsponsor iframe{height:285px}}

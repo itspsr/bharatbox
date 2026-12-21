@@ -157,6 +157,8 @@ Wait for the copy to finish, stop the app and eject through your operating syste
 
 All features are free. To support development, tap the button or scan the QR code.
 
+**[Sponsor @itspsr on GitHub](https://github.com/sponsors/itspsr)**
+
 <a href="https://www.buymeacoffee.com/Bharatboxcloud"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60"></a>
 
 <a href="https://www.buymeacoffee.com/Bharatboxcloud"><img src="docs/buy-me-a-coffee-qr.png" alt="BharatBox · Buy Me a Coffee QR" width="210" height="210"></a>
