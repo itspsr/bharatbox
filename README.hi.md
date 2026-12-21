@@ -14,11 +14,13 @@
 
 [![Release](https://img.shields.io/github/v/release/itspsr/bharatbox?include_prereleases)](https://github.com/itspsr/bharatbox/releases) [![Downloads](https://img.shields.io/github/downloads/itspsr/bharatbox/total)](https://github.com/itspsr/bharatbox/releases) [![Stars](https://img.shields.io/github/stars/itspsr/bharatbox)](https://github.com/itspsr/bharatbox) [![CI](https://img.shields.io/github/actions/workflow/status/itspsr/bharatbox/ci.yml)](https://github.com/itspsr/bharatbox/actions) [![License](https://img.shields.io/github/license/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/blob/main/LICENSE) [![Beta platforms](https://img.shields.io/badge/Beta-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-08634B)](https://itspsr.github.io/bharatbox/download.html)
 
-[Website](https://itspsr.github.io/bharatbox/) · [Download](https://github.com/itspsr/bharatbox/releases) · [Docs](docs/INSTALL.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+**[बिना खाते के डेमो खोलें](https://itspsr.github.io/bharatbox/try.html)** · [Website](https://itspsr.github.io/bharatbox/) · [Download](https://github.com/itspsr/bharatbox/releases) · [Docs](docs/INSTALL.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
 पुराने लैपटॉप और हार्ड डिस्क पर अपनी फोटो लाइब्रेरी बनाएं। पहले घर के वाई-फाई पर एक फोटो भेजकर उसकी कॉपी खोलें।
 
-![Drive workspace](docs/tour/workspace-small.webp)
+[![भारतबॉक्स की झलक](docs/tour-preview.gif)](https://itspsr.github.io/bharatbox/try.html)
+
+[30 सेकंड का वीडियो](docs/tour.mp4) · [स्क्रीनशॉट](docs/tour/workspace-small.webp)
 
 <details>
 <summary>विषय सूची</summary>
@@ -102,6 +104,8 @@ Portable 2.3 का लक्ष्य पांच मिनट है।
 
 ## Comparison
 
+Google Drive और Google Photos का विकल्प अपने कंप्यूटर पर चलाना चाहते हैं? डेमो में अस्थायी डेटा है। एक फोटो से शुरुआत के लिए Portable चुनें। सभी छह ऐप के लिए [Docker सर्वर](docs/INSTALL.md) लगाएं। दोनों की लाइब्रेरी अलग है। [MCP प्रीव्यू](mcp/README.md) पूरे सर्वर से जुड़ता है।
+
 | BharatBox | Google Drive / Photos | iCloud | DigiLocker |
 | --- | --- | --- | --- |
 | अपना कंप्यूटर | गूगल क्लाउड | एप्पल डिवाइस सिंक | जारी दस्तावेज |
@@ -142,7 +146,7 @@ Portable और पूरे सर्वर की लाइब्रेरी 
 
 ## Security
 
-सुरक्षा की समस्या मेंटेनर को निजी ईमेल से बताएं।
+[सुरक्षा की समस्या GitHub पर निजी तौर पर बताएं।](SECURITY.md)
 
 ## License
 

@@ -14,11 +14,13 @@
 
 [![Release](https://img.shields.io/github/v/release/itspsr/bharatbox?include_prereleases)](https://github.com/itspsr/bharatbox/releases) [![Downloads](https://img.shields.io/github/downloads/itspsr/bharatbox/total)](https://github.com/itspsr/bharatbox/releases) [![Stars](https://img.shields.io/github/stars/itspsr/bharatbox)](https://github.com/itspsr/bharatbox) [![CI](https://img.shields.io/github/actions/workflow/status/itspsr/bharatbox/ci.yml)](https://github.com/itspsr/bharatbox/actions) [![License](https://img.shields.io/github/license/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/blob/main/LICENSE) [![Beta platforms](https://img.shields.io/badge/Beta-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-08634B)](https://itspsr.github.io/bharatbox/download.html)
 
-[Website](https://itspsr.github.io/bharatbox/) · [Download](https://github.com/itspsr/bharatbox/releases) · [Docs](docs/INSTALL.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+**[Try the live demo without an account](https://itspsr.github.io/bharatbox/try.html)** · [Website](https://itspsr.github.io/bharatbox/) · [Download](https://github.com/itspsr/bharatbox/releases) · [Docs](docs/INSTALL.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
 Turn a spare laptop and hard disk into a family photo library. Try one photo over home Wi-Fi and open the saved copy before moving your collection.
 
-![Drive workspace](docs/tour/workspace-small.webp)
+[![BharatBox preview](docs/tour-preview.gif)](https://itspsr.github.io/bharatbox/try.html)
+
+[30-second tour](docs/tour.mp4) · [Still screenshot](docs/tour/workspace-small.webp)
 
 <details>
 <summary>Contents</summary>
@@ -78,7 +80,7 @@ Use only files listed under the same release as SHA256SUMS. A preview may have f
 
 ## Quick start
 
-**Five minutes is a target for Portable 2.2.**
+**Five minutes is a target for Portable 2.3.**
 
 1. Start BharatBox in a writable folder. Laptop par app kholo.
 2. Tap QR dikhao. Same Wi-Fi par BharatBox 2.3 app mein Scan server QR chuno.
@@ -101,6 +103,8 @@ Stop the app before ejecting. [Plug and play](docs/PENDRIVE.md)
 [Router nahi hai?](docs/HOTSPOT_MODE.md)
 
 ## Comparison
+
+Looking for a self-hosted alternative to Google Drive or Google Photos? Explore the demo with temporary sample data. Try Portable for a first photo transfer, or [install the Docker server](docs/INSTALL.md) for all six apps and the optional [MCP preview](mcp/README.md). Portable and Docker keep separate libraries.
 
 | BharatBox | Google Drive / Photos | iCloud | DigiLocker |
 | --- | --- | --- | --- |
@@ -151,7 +155,7 @@ Wait for the copy to finish, stop the app and eject through your operating syste
 
 ## Security
 
-Report security issues privately to the maintainer by email.
+[Report security issues privately through GitHub](SECURITY.md).
 
 ## License
 
