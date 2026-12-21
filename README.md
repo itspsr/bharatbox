@@ -1,40 +1,47 @@
-# BharatBox · v3.0.0-beta.1 · Development Preview
+# BharatBox
 
 <div align="center">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/site/assets/social-night.jpg">
-  <img src="docs/site/assets/social-en.jpg" width="880" alt="BharatBox">
+  <img src="docs/site/assets/social-en.jpg" width="100%" alt="BharatBox">
 </picture>
 
 </div>
 
-[![Release](https://img.shields.io/github/v/release/itspsr/bharatbox?include_prereleases)](https://github.com/itspsr/bharatbox/releases) [![Downloads](https://img.shields.io/github/downloads/itspsr/bharatbox/total)](https://github.com/itspsr/bharatbox/releases) [![Stars](https://img.shields.io/github/stars/itspsr/bharatbox)](https://github.com/itspsr/bharatbox) [![CI](https://img.shields.io/github/actions/workflow/status/itspsr/bharatbox/ci.yml)](https://github.com/itspsr/bharatbox/actions) [![License](https://img.shields.io/github/license/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/blob/main/LICENSE) [![Beta platforms](https://img.shields.io/badge/Beta-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-08634B)](https://itspsr.github.io/bharatbox/download.html) [![Last commit](https://img.shields.io/github/last-commit/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/commits/main) [![Contributors](https://img.shields.io/github/contributors/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/graphs/contributors) [![Forks](https://img.shields.io/github/forks/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/forks) [![Open issues](https://img.shields.io/github/issues/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/issues) [![Open pull requests](https://img.shields.io/github/issues-pr/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/pulls) [![Repo size](https://img.shields.io/github/repo-size/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/tree/main) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/itspsr/bharatbox/badge)](https://scorecard.dev/viewer/?uri=github.com/itspsr/bharatbox) [![Featured on DevShelf](https://img.shields.io/badge/DevShelf-Featured-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![DevShelf Verified Free](https://img.shields.io/badge/DevShelf-Verified%20Free-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![Context Footprint: ~120 tok](https://img.shields.io/badge/Context-~120%20tok-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![Zero-Leak Verified (9/10)](https://img.shields.io/badge/Zero--Leak-9%2F10-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)](docs/INSTALL.md) [![Next.js](https://img.shields.io/badge/Next.js-black?logo=nextdotjs&logoColor=white)](package.json) [![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)](mobile/pubspec.yaml) [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](package.json) [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](package.json) [![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)](package.json)
+Back up family photos and files to a spare laptop and hard drive over home Wi-Fi. BharatBox is open source and has no monthly software fee.
 
-[Website](https://itspsr.github.io/bharatbox/) · [Download](https://github.com/itspsr/bharatbox/releases/tag/v3.0.0-beta.1) · [Docs](docs/INSTALL.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+**[Try the photo demo](https://itspsr.github.io/bharatbox/try.html)** · **[Download](#downloads)** · [Setup](#five-minute-setup)
 
 [English](README.md) · [हिन्दी](README.hi.md) · [Hinglish](README.hinglish.md)
 
-BharatBox is an open-source, self-hosted family cloud for photo backup and personal files on a spare laptop and hard drive. Connect over home Wi-Fi with no monthly software fee. This development preview needs hardware testing. Keep an independent second backup.
+> **v3.0.0-beta.1 · Development Preview**  
+> Hardware testing is still in progress. Keep an independent second backup.
 
-[Compare cloud alternatives](https://itspsr.github.io/bharatbox/alternatives/) · [Home server guides](https://itspsr.github.io/bharatbox/guides/) · [Family and study use cases](https://itspsr.github.io/bharatbox/use-cases/) · [Google Photos migration](https://itspsr.github.io/bharatbox/guides/google-photos-to-self-hosted-migration.html) · [हिन्दी](https://itspsr.github.io/bharatbox/guides/old-laptop-ko-cloud-banaye.html)
+[![Release](https://img.shields.io/github/v/release/itspsr/bharatbox?include_prereleases)](https://github.com/itspsr/bharatbox/releases) [![CI](https://img.shields.io/github/actions/workflow/status/itspsr/bharatbox/ci.yml)](https://github.com/itspsr/bharatbox/actions) [![License](https://img.shields.io/github/license/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/blob/main/LICENSE)
+
+## Connect your phone
+
+![BharatBox pairing screen with the Show QR button and network selector](docs/site/assets/connect.webp)
+
+On your computer, select **Show QR**. Scan the code with BharatBox on your phone. Share the invitation only with the intended sender.
 
 **Looking for 50 beta testers.** Can you mark a photo as a favourite and find it again? [Try the two-minute demo](https://itspsr.github.io/bharatbox/try.html) with sample photos, then [tell me where you got stuck](https://github.com/itspsr/bharatbox/issues/115). No signup to try it. GitHub login required to comment.
 
-![Sheets · two browser sessions](docs/site/assets/sheets.gif)
-
 <details>
-<summary>Contents</summary>
+<summary>Project links and repository status</summary>
 
-[1](#why) Why BharatBox? · [2](#tools) Features · [3](#get) Downloads · [4](#setup) Five-minute setup · [FAQ](#faq)
+[Website](https://itspsr.github.io/bharatbox/) · [Download](https://github.com/itspsr/bharatbox/releases/tag/v3.0.0-beta.1) · [Docs](docs/INSTALL.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+
+[![Downloads](https://img.shields.io/github/downloads/itspsr/bharatbox/total)](https://github.com/itspsr/bharatbox/releases) [![Stars](https://img.shields.io/github/stars/itspsr/bharatbox)](https://github.com/itspsr/bharatbox) [![Beta platforms](https://img.shields.io/badge/Beta-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-08634B)](https://itspsr.github.io/bharatbox/download.html) [![Last commit](https://img.shields.io/github/last-commit/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/commits/main) [![Contributors](https://img.shields.io/github/contributors/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/graphs/contributors) [![Forks](https://img.shields.io/github/forks/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/forks) [![Open issues](https://img.shields.io/github/issues/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/issues) [![Open pull requests](https://img.shields.io/github/issues-pr/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/pulls) [![Repo size](https://img.shields.io/github/repo-size/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/tree/main) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/itspsr/bharatbox/badge)](https://scorecard.dev/viewer/?uri=github.com/itspsr/bharatbox) [![Featured on DevShelf](https://img.shields.io/badge/DevShelf-Featured-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![DevShelf Verified Free](https://img.shields.io/badge/DevShelf-Verified%20Free-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![Context Footprint: ~120 tok](https://img.shields.io/badge/Context-~120%20tok-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![Zero-Leak Verified (9/10)](https://img.shields.io/badge/Zero--Leak-9%2F10-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)](docs/INSTALL.md) [![Next.js](https://img.shields.io/badge/Next.js-black?logo=nextdotjs&logoColor=white)](package.json) [![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)](mobile/pubspec.yaml) [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](package.json) [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](package.json) [![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)](package.json)
+
+[![Self-hosted](https://img.shields.io/badge/Self--Hosted-Yes-08634B)](docs/INSTALL.md) [![Open source AGPL-3.0](https://img.shields.io/badge/Open%20Source-AGPL--3.0-08634B)](LICENSE) [![Your hardware](https://img.shields.io/badge/Storage-Your%20Hardware-08634B)](docs/PENDRIVE.md) [![No subscription required](https://img.shields.io/badge/Subscription-Not%20Required-08634B)](#faq) [![Made in India](https://img.shields.io/badge/Made%20in-India-FF9933)](https://itspsr.github.io/bharatbox/)
 
 </details>
 
 <div id="why"></div>
 
 ## Why BharatBox?
-
-[![Self-hosted](https://img.shields.io/badge/Self--Hosted-Yes-08634B)](docs/INSTALL.md) [![Open source AGPL-3.0](https://img.shields.io/badge/Open%20Source-AGPL--3.0-08634B)](LICENSE) [![Your hardware](https://img.shields.io/badge/Storage-Your%20Hardware-08634B)](docs/PENDRIVE.md) [![No subscription required](https://img.shields.io/badge/Subscription-Not%20Required-08634B)](#faq) [![Made in India](https://img.shields.io/badge/Made%20in-India-FF9933)](https://itspsr.github.io/bharatbox/)
 
 - Choose where your files live.
 - Reuse a spare computer and drive.
@@ -44,25 +51,36 @@ BharatBox is an open-source, self-hosted family cloud for photo backup and perso
 
 ## Features
 
-| Features | Status | Scope |
-| --- | --- | --- |
-| Drive · Photos · Notes · Reminders | Beta | Home network |
-| Vault · Sheets | Beta | Large files and collaborative edits need a separate backup |
-| Study Hub | Available | [Guide](docs/STUDY_HUB.md) |
-| Android · USB · Pi | Untested | Physical trials pending |
+- **Drive, Photos, Notes and Reminders** are in beta on the home network.
+- **Vault and Sheets** are in beta. Keep separate backups of large files and collaborative edits.
+- **Study Hub** is available. [Read the guide](docs/STUDY_HUB.md)
+- **Android, USB and Raspberry Pi** still need physical testing.
 
 ## Gallery
 
-| Connect | Vault | Sheets |
-| --- | --- | --- |
-| ![Connect](docs/site/assets/connect.webp) | ![Locker](docs/site/assets/locker.webp) | ![Sheets](docs/site/assets/collaborate.webp) |
-| ![Photos illustration](docs/site/assets/photos.webp) | ![Vault illustration](docs/site/assets/vault.webp) | ![Sheets illustration](docs/site/assets/sheets.webp) |
+[Vault preview](docs/site/assets/locker.webp) · [Sheets preview](docs/site/assets/collaborate.webp) · [Watch two Sheets sessions](docs/site/assets/sheets.gif)
+
+<details>
+<summary>Backup and restore recordings</summary>
 
 3.0 in testing · Desktop recordings with a simulated drive and sample documents.
 
-| Backup Drive | Restore selected files |
-| --- | --- |
-| ![Backup Drive](docs/site/assets/drive-setup.gif) | ![Restore selected files](docs/site/assets/select-restore.gif) |
+![Backup Drive](docs/site/assets/drive-setup.gif)
+
+![Restore selected files](docs/site/assets/select-restore.gif)
+
+</details>
+
+<details>
+<summary>Photos, Vault and Sheets illustrations</summary>
+
+![Photos illustration](docs/site/assets/photos.webp)
+
+![Vault illustration](docs/site/assets/vault.webp)
+
+![Sheets illustration](docs/site/assets/sheets.webp)
+
+</details>
 
 <div id="get"></div>
 
@@ -72,16 +90,29 @@ BharatBox is an open-source, self-hosted family cloud for photo backup and perso
 
 Try one sample photo first. Use a separate backup and keep your original files.
 
-| Platform | Install | SHA-256 |
-| --- | --- | --- |
-| Android · debug | [APK](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-debug.apk) · [AAB](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-debug.aab) · [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/SHA256SUMS) |
-| iOS · unsigned archive | [XCArchive](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-unsigned.xcarchive.zip) · [Guide](docs/IOS_SIDELOAD.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/SHA256SUMS) |
-| macOS DMG · unnotarized | [DMG](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-universal-unnotarized.dmg) · [Guide](docs/MACOS_GATEKEEPER.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/SHA256SUMS) |
-| Windows EXE / ZIP | [EXE](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-portable.exe) · [ZIP](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-windows-portable.zip) · [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/SHA256SUMS) |
-| Linux DEB / ZIP / AppImage | [DEB](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-amd64.deb) · [ZIP](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-linux-x64-portable.zip) · [AppImage](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-x86_64.AppImage) · [Guide](docs/INSTALL.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/SHA256SUMS) |
-| Docker v2.3.0 | [Guide](docs/INSTALL.md) | [SHA-256](docs/DOWNLOADS.md#container-digest) |
-| Pendrive | [Guide](docs/PENDRIVE.md) | [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/SHA256SUMS) |
-| Pi v2.3.0 · [Guide](docs/PI.md) | [ARM64 · Untested](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-pi-arm64-untested.img.xz) | [SHA-256](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS) |
+**Android · debug**  
+[APK](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-debug.apk) · [AAB](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-debug.aab) · [Guide](docs/INSTALL.md) · [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/SHA256SUMS)
+
+**iOS · unsigned archive**  
+[XCArchive](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-unsigned.xcarchive.zip) · [Guide](docs/IOS_SIDELOAD.md) · [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/SHA256SUMS)
+
+**macOS DMG · unnotarized**  
+[DMG](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-universal-unnotarized.dmg) · [Guide](docs/MACOS_GATEKEEPER.md) · [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/SHA256SUMS)
+
+**Windows EXE / ZIP**  
+[EXE](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-portable.exe) · [ZIP](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-windows-portable.zip) · [Guide](docs/INSTALL.md) · [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/SHA256SUMS)
+
+**Linux DEB / ZIP / AppImage**  
+[DEB](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-amd64.deb) · [ZIP](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-linux-x64-portable.zip) · [AppImage](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/BharatBox-v3.0.0-beta.1-x86_64.AppImage) · [Guide](docs/INSTALL.md) · [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/SHA256SUMS)
+
+**Docker v2.3.0**  
+[Guide](docs/INSTALL.md) · [SHA-256](docs/DOWNLOADS.md#container-digest)
+
+**Pendrive**  
+[Guide](docs/PENDRIVE.md) · [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/SHA256SUMS)
+
+**Pi v2.3.0 · [Guide](docs/PI.md)**  
+[ARM64 · Untested](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/BharatBox-v2.3.0-pi-arm64-untested.img.xz) · [SHA-256](https://github.com/itspsr/bharatbox/releases/download/v2.3.0/SHA256SUMS)
 
 <div id="setup"></div>
 
@@ -94,6 +125,8 @@ Try one sample photo first. Use a separate backup and keep your original files.
 ## Guides
 
 [Remote access](docs/REMOTE_ACCESS.md) · [Backup & restore](docs/BACKUP.md) · [Pendrive](docs/PENDRIVE.md) · [Hotspot](docs/HOTSPOT_MODE.md) · [Family accounts](docs/FAMILY.md)
+
+[Compare cloud alternatives](https://itspsr.github.io/bharatbox/alternatives/) · [Home server guides](https://itspsr.github.io/bharatbox/guides/) · [Family and study use cases](https://itspsr.github.io/bharatbox/use-cases/) · [Google Photos migration](https://itspsr.github.io/bharatbox/guides/google-photos-to-self-hosted-migration.html) · [हिन्दी](https://itspsr.github.io/bharatbox/guides/old-laptop-ko-cloud-banaye.html)
 
 ## Comparison
 
@@ -146,11 +179,16 @@ All features are free. To support development, tap the button or scan the QR cod
 
 [<img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60">](https://www.buymeacoffee.com/Bharatboxcloud)
 
-[<img src="docs/buy-me-a-coffee-qr.png" alt="BharatBox · Buy Me a Coffee QR" width="210" height="210">](https://www.buymeacoffee.com/Bharatboxcloud)
-
 [<img src="docs/ko-fi-button.svg" alt="Support on Ko-fi" width="217" height="60">](https://ko-fi.com/bharatboxcloud)
 
+<details>
+<summary>Show donation QR codes</summary>
+
+[<img src="docs/buy-me-a-coffee-qr.png" alt="BharatBox · Buy Me a Coffee QR" width="210" height="210">](https://www.buymeacoffee.com/Bharatboxcloud)
+
 [<img src="docs/ko-fi-qr.png" alt="BharatBox · Ko-fi QR" width="205" height="205">](https://ko-fi.com/bharatboxcloud)
+
+</details>
 
 [Bitcoin](https://itspsr.github.io/bharatbox/#support)
 
