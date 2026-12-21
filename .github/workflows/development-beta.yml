@@ -190,6 +190,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      id-token: write
+      attestations: write
       actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -216,4 +218,13 @@ jobs:
           python scripts/download_draft.py "$TAG" packages downloaded
           diff -qr packages downloaded
           python scripts/beta_packages.py verify downloaded
+      - name: Attest verified release files before publication
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: 'packages/*'
+          create-storage-record: false
+      - name: Publish verified draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           gh release edit "$TAG" --draft=false --prerelease --latest=false
