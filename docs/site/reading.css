@@ -1,0 +1,32 @@
+*{box-sizing:border-box}
+:root{color-scheme:light;--paper:#fafbf7;--ink:#102e29;--muted:#405f57;--accent:#00604c;--wash:#e9f6e8;--line:#ceded7}
+:root[data-mode=dark]{color-scheme:dark;--paper:#0b1b1c;--ink:#f0f8eb;--muted:#b2cdc1;--accent:#94eec7;--wash:#15382d;--line:#365b52}
+body{margin:0;background:var(--paper);color:var(--ink);font:1.1rem/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+header,footer{border-block:1px solid var(--line)}
+nav,main{width:min(92%,1050px);margin:auto}
+nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px 1.3rem;padding:1rem 0;font-size:1rem}
+nav a:first-child{margin-right:auto;font-size:1.35rem;font-weight:800}
+button,nav a{border:0;background:transparent;color:var(--accent);padding:.5rem 0;font:inherit;text-decoration:none;cursor:pointer;font-weight:600}
+button{border:1px solid var(--line);border-radius:99px;padding:.4rem 1rem}
+main{max-width:800px;padding:clamp(22px,5vw,64px) 0}
+a{color:var(--accent);text-underline-offset:4px}
+a:hover{text-decoration:underline}
+h1,h2,h3{line-height:1.25;text-wrap:balance}
+h1{font-size:clamp(2rem,5vw,3.5rem);letter-spacing:-.035em;margin:.5em 0}
+:lang(hi) h1{letter-spacing:normal;line-height:1.4}
+h2{margin:2em 0 .65em;font-size:1.65rem}
+h3{margin-top:1.8em}
+.crumb,.stamp{color:var(--muted);font-size:.94rem;margin-bottom:1rem}
+.lead{font-size:1.22rem;color:var(--muted)}
+aside{padding:1.45rem;border-radius:18px;margin:2rem 0;background:var(--wash)}
+aside h2{margin:0}
+.matrix{overflow:auto;border:1px solid var(--line);border-radius:16px}
+table{border-collapse:collapse;font-size:1rem;width:100%}
+td,th{padding:.85rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+thead,.cards a:hover{background:var(--wash)}
+details{border-bottom:1px solid var(--line);padding:1rem 0}
+summary,li::marker{cursor:pointer;font-weight:700;color:var(--accent)}
+ol{padding-left:1.45rem}
+.cards{padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:.8rem}
+.cards a{display:block;height:100%;padding:1rem;border:1px solid var(--line);border-radius:14px;font-weight:600;font-size:1rem}
+@media(max-width:560px){nav a:first-child{width:100%}nav{gap:.25rem 1rem}td,th{padding:.5rem}td{min-width:8rem}body{font-size:1rem}}

@@ -35,9 +35,9 @@ for page in Path('.').glob('README*.md'):
 print(count,'local destinations checked')
 for file in subprocess.check_output(['git','ls-files'],text=True).splitlines():
     assert not re.search(r'(^|/)(secrets/|\.env(?!\.example$)(\.|$))|\.(jks|keystore|mobileprovision|p12|pem|pfx|key)$',file,re.I)
-    assert ('site'+'map.xml') not in file.lower()
-    if file.startswith('docs/') or file.startswith('README'):
-        assert ('site'+'map.xml').encode() not in Path(file).read_bytes().lower()
+from sitemap import pages as published_pages
+from xml.etree import ElementTree as ET
+assert {node.text for node in ET.parse(root / "sitemap.xml").findall(".//{*}loc")} == {url for _, url in published_pages()}
 
 # Test the static links as well as the API-powered download cards.
 config=json.loads((root/'site/release-config.json').read_text())
