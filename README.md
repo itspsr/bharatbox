@@ -28,16 +28,31 @@ On your computer, select **Show QR**. Scan the code with BharatBox on your phone
 
 **Looking for 50 beta testers.** Can you mark a photo as a favourite and find it again? [Try the two-minute demo](https://itspsr.github.io/bharatbox/try.html) with sample photos, then [tell me where you got stuck](https://github.com/itspsr/bharatbox/issues/115). No signup to try it. GitHub login required to comment.
 
-<details>
-<summary>Project links and repository status</summary>
+## Project overview
 
 [Website](https://itspsr.github.io/bharatbox/) · [Download](https://github.com/itspsr/bharatbox/releases/tag/v3.0.0-beta.1) · [Docs](docs/INSTALL.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
-[![Downloads](https://img.shields.io/github/downloads/itspsr/bharatbox/total)](https://github.com/itspsr/bharatbox/releases) [![Stars](https://img.shields.io/github/stars/itspsr/bharatbox)](https://github.com/itspsr/bharatbox) [![Beta platforms](https://img.shields.io/badge/Beta-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-08634B)](https://itspsr.github.io/bharatbox/download.html) [![Last commit](https://img.shields.io/github/last-commit/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/commits/main) [![Contributors](https://img.shields.io/github/contributors/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/graphs/contributors) [![Forks](https://img.shields.io/github/forks/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/forks) [![Open issues](https://img.shields.io/github/issues/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/issues) [![Open pull requests](https://img.shields.io/github/issues-pr/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/pulls) [![Repo size](https://img.shields.io/github/repo-size/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/tree/main) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/itspsr/bharatbox/badge)](https://scorecard.dev/viewer/?uri=github.com/itspsr/bharatbox) [![Featured on DevShelf](https://img.shields.io/badge/DevShelf-Featured-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![DevShelf Verified Free](https://img.shields.io/badge/DevShelf-Verified%20Free-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![Context Footprint: ~120 tok](https://img.shields.io/badge/Context-~120%20tok-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![Zero-Leak Verified (9/10)](https://img.shields.io/badge/Zero--Leak-9%2F10-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)](docs/INSTALL.md) [![Next.js](https://img.shields.io/badge/Next.js-black?logo=nextdotjs&logoColor=white)](package.json) [![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)](mobile/pubspec.yaml) [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](package.json) [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](package.json) [![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)](package.json)
+**Platforms and hosting**
 
-[![Self-hosted](https://img.shields.io/badge/Self--Hosted-Yes-08634B)](docs/INSTALL.md) [![Open source AGPL-3.0](https://img.shields.io/badge/Open%20Source-AGPL--3.0-08634B)](LICENSE) [![Your hardware](https://img.shields.io/badge/Storage-Your%20Hardware-08634B)](docs/PENDRIVE.md) [![No subscription required](https://img.shields.io/badge/Subscription-Not%20Required-08634B)](#faq) [![Made in India](https://img.shields.io/badge/Made%20in-India-FF9933)](https://itspsr.github.io/bharatbox/)
+[![Beta platforms](https://img.shields.io/badge/Beta-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-08634B)](https://itspsr.github.io/bharatbox/download.html)  
+[![Self-hosted](https://img.shields.io/badge/Self--Hosted-Yes-08634B)](docs/INSTALL.md) [![Open source AGPL-3.0](https://img.shields.io/badge/Open%20Source-AGPL--3.0-08634B)](LICENSE) [![Your hardware](https://img.shields.io/badge/Storage-Your%20Hardware-08634B)](docs/PENDRIVE.md)  
+[![No subscription required](https://img.shields.io/badge/Subscription-Not%20Required-08634B)](#faq) [![Made in India](https://img.shields.io/badge/Made%20in-India-FF9933)](https://itspsr.github.io/bharatbox/)
 
-</details>
+**Repository activity**
+
+[![Downloads](https://img.shields.io/github/downloads/itspsr/bharatbox/total)](https://github.com/itspsr/bharatbox/releases) [![Stars](https://img.shields.io/github/stars/itspsr/bharatbox)](https://github.com/itspsr/bharatbox) [![Forks](https://img.shields.io/github/forks/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/forks)  
+[![Contributors](https://img.shields.io/github/contributors/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/graphs/contributors) [![Open issues](https://img.shields.io/github/issues/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/issues) [![Open pull requests](https://img.shields.io/github/issues-pr/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/pulls)  
+[![Last commit](https://img.shields.io/github/last-commit/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/commits/main) [![Repo size](https://img.shields.io/github/repo-size/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/tree/main) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/itspsr/bharatbox/badge)](https://scorecard.dev/viewer/?uri=github.com/itspsr/bharatbox)
+
+**DevShelf**
+
+[![Featured on DevShelf](https://img.shields.io/badge/DevShelf-Featured-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![DevShelf Verified Free](https://img.shields.io/badge/DevShelf-Verified%20Free-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html)  
+[![Context Footprint: ~120 tok](https://img.shields.io/badge/Context-~120%20tok-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![Zero-Leak Verified (9/10)](https://img.shields.io/badge/Zero--Leak-9%2F10-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html)
+
+**Technology**
+
+[![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)](docs/INSTALL.md) [![Next.js](https://img.shields.io/badge/Next.js-black?logo=nextdotjs&logoColor=white)](package.json) [![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)](mobile/pubspec.yaml)  
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](package.json) [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](package.json) [![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)](package.json)
 
 <div id="why"></div>
 
