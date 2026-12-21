@@ -74,3 +74,13 @@ Only the Open Source Alternative screenshot was recovered. Temporary queue scree
 ## 2026-12-21 · Beta testing campaign
 
 [GitHub issue #115](https://github.com/itspsr/bharatbox/issues/115) is live. Goal of 50 volunteers. No participant count claimed. The README, homepage and browser demo invite visitors to test photo favourites with sample data. GitHub login is required for comments.
+
+
+## 2026-12-21 · External tester invitations for #115
+
+- [DEV Community](https://dev.to/itspsr/testing-a-photo-picker-with-nine-photos-and-one-favourite-pnc) · Live · #testing with Fully Autonomous disclosure. [Screenshot](proof/devphoto115full.jpg)
+- [Peerlist](https://peerlist.io/scroll/post/ACTHP6LDQRM796P6QCRD6KNL86JPN7) · Live · #ask discussion on removing the last favourite. [Screenshot](proof/peerphoto115.jpg)
+- Indie Hackers · Blocked. Free posting requires established membership.
+- FOSS United · Blocked. No working new-topic composer was available in Project Showcase.
+
+Both invitations direct volunteers to the sample demo. The goal is 50 testers. Count actual feedback separately from post views.
