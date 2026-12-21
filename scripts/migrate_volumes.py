@@ -1,5 +1,6 @@
 """Cold copy upgrade for the standard Compose named-volume layout."""
 from pathlib import Path
+import hashlib
 import argparse,os,re,subprocess,datetime,json
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -15,6 +16,15 @@ def migrate(source,target,version,archive,key,dry=False,execute=run):
     key=Path(key).resolve(strict=True)
     if archive.resolve().is_relative_to(ROOT) or key.is_relative_to(ROOT) or not key.is_file() or not archive.parent.is_dir():
         raise ValueError('Choose external recovery paths')
+    with key.open('rb') as handle:
+        if not re.fullmatch(rb'[0-9a-fA-F]{64}\n?',handle.read(66)):
+            raise ValueError('Invalid recovery file')
+    def fingerprint():
+        digest=hashlib.sha256()
+        with archive.open('rb') as stream:
+            for block in iter(lambda:stream.read(1048576),b''):
+                digest.update(block)
+        return digest.hexdigest()
     log=archive.with_name(archive.name+'.migration')
     identity=json.dumps([version,source,target])
     def record(step):
@@ -23,15 +33,22 @@ def migrate(source,target,version,archive,key,dry=False,execute=run):
             os.fsync(out.fileno())
     def compose(project,*args):
         return execute(['docker','compose','-f','compose.yaml',*args],project)
+    def require_running(project):
+        services=compose(project,'ps','--status','running','--services').splitlines()
+        if not {'db','storage','redis','api','worker','web'}.issubset(services):
+            raise ValueError('Project is offline or incomplete')
     if log.is_symlink() or archive.is_symlink():raise ValueError('Unexpected link')
     if log.exists():
         lines=log.read_text().splitlines()
         if lines and lines[0]==identity and lines[-1].endswith(' committed') and archive.is_file():
-            compose(target,'ps','--status','running','-q') or fail('Destination offline')
+            require_running(target)
+            expected=' backup-checked '+fingerprint()
+            if not any(line.endswith(expected) for line in lines):
+                raise ValueError('Recovery archive has changed')
             return 'already upgraded'
         raise ValueError('Review the previous attempt before retrying')
     if archive.exists():raise ValueError('Choose a new archive')
-    if not compose(source,'ps','--status','running','-q'):raise ValueError('Source is offline')
+    require_running(source)
     if compose(target,'ps','-a','-q') or execute(['docker','volume','ls','-q','--filter','label=com.docker.compose.project='+target],target):
         raise ValueError('Destination is already in use')
     if dry:return 'ready for cold copy'
@@ -42,11 +59,14 @@ def migrate(source,target,version,archive,key,dry=False,execute=run):
     try:
         compose(source,'stop')
         execute(['bash','scripts/snapshot.sh','backup',str(archive),str(key)],source)
-        record('backup-checked')
+        original=fingerprint()
+        record('backup-checked '+original)
         execute(['bash','scripts/snapshot.sh','restore',str(archive),str(key)],target)
+        if fingerprint()!=original:raise ValueError('Archive changed during restore')
         record('restored')
         staged=True
         compose(target,'up','--no-build','--wait','--wait-timeout','180')
+        require_running(target)
         record('committed')
         return 'upgraded'
     except (Exception,KeyboardInterrupt):
@@ -54,9 +74,6 @@ def migrate(source,target,version,archive,key,dry=False,execute=run):
         compose(source,'start')
         record('source-restarted')
         raise
-
-def fail(reason):
-    raise ValueError(reason)
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
