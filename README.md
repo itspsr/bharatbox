@@ -9,7 +9,7 @@
 
 </div>
 
-[![Release](https://img.shields.io/github/v/release/itspsr/bharatbox?include_prereleases)](https://github.com/itspsr/bharatbox/releases) [![Downloads](https://img.shields.io/github/downloads/itspsr/bharatbox/total)](https://github.com/itspsr/bharatbox/releases) [![Stars](https://img.shields.io/github/stars/itspsr/bharatbox)](https://github.com/itspsr/bharatbox) [![CI](https://img.shields.io/github/actions/workflow/status/itspsr/bharatbox/ci.yml)](https://github.com/itspsr/bharatbox/actions) [![License](https://img.shields.io/github/license/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/blob/main/LICENSE) [![Beta platforms](https://img.shields.io/badge/Beta-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-08634B)](https://itspsr.github.io/bharatbox/download.html) [![Featured on DevShelf](https://img.shields.io/badge/DevShelf-Featured-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![DevShelf Verified Free](https://img.shields.io/badge/DevShelf-Verified%20Free-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![Context Footprint: ~120 tok](https://img.shields.io/badge/Context-~120%20tok-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![Zero-Leak Verified (9/10)](https://img.shields.io/badge/Zero--Leak-9%2F10-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html)
+[![Release](https://img.shields.io/github/v/release/itspsr/bharatbox?include_prereleases)](https://github.com/itspsr/bharatbox/releases) [![Downloads](https://img.shields.io/github/downloads/itspsr/bharatbox/total)](https://github.com/itspsr/bharatbox/releases) [![Stars](https://img.shields.io/github/stars/itspsr/bharatbox)](https://github.com/itspsr/bharatbox) [![CI](https://img.shields.io/github/actions/workflow/status/itspsr/bharatbox/ci.yml)](https://github.com/itspsr/bharatbox/actions) [![License](https://img.shields.io/github/license/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/blob/main/LICENSE) [![Beta platforms](https://img.shields.io/badge/Beta-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-08634B)](https://itspsr.github.io/bharatbox/download.html) [![Last commit](https://img.shields.io/github/last-commit/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/commits/main) [![Contributors](https://img.shields.io/github/contributors/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/graphs/contributors) [![Forks](https://img.shields.io/github/forks/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/forks) [![Open issues](https://img.shields.io/github/issues/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/issues) [![Open pull requests](https://img.shields.io/github/issues-pr/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/pulls) [![Repo size](https://img.shields.io/github/repo-size/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/tree/main) [![Featured on DevShelf](https://img.shields.io/badge/DevShelf-Featured-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![DevShelf Verified Free](https://img.shields.io/badge/DevShelf-Verified%20Free-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![Context Footprint: ~120 tok](https://img.shields.io/badge/Context-~120%20tok-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html) [![Zero-Leak Verified (9/10)](https://img.shields.io/badge/Zero--Leak-9%2F10-08634B)](https://devshelf.ritualdev.in/tools/bharatbox-web.html)
 
 [Website](https://itspsr.github.io/bharatbox/) · [Download](https://github.com/itspsr/bharatbox/releases/tag/v3.0.0-beta.1) · [Docs](docs/INSTALL.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
@@ -31,6 +31,8 @@ Give family photos and documents a home on your old laptop. Connect over home Wi
 <div id="why"></div>
 
 ## Why BharatBox?
+
+[![Self-hosted](https://img.shields.io/badge/Self--Hosted-Yes-08634B)](docs/INSTALL.md) [![Open source AGPL-3.0](https://img.shields.io/badge/Open%20Source-AGPL--3.0-08634B)](LICENSE) [![Your hardware](https://img.shields.io/badge/Storage-Your%20Hardware-08634B)](docs/PENDRIVE.md) [![No subscription required](https://img.shields.io/badge/Subscription-Not%20Required-08634B)](#faq) [![Made in India](https://img.shields.io/badge/Made%20in-India-FF9933)](https://itspsr.github.io/bharatbox/)
 
 - Choose where your files live.
 - Reuse a spare computer and drive.
@@ -91,6 +93,10 @@ Try one sample photo first. Use a separate backup and keep your original files.
 
 [Remote access](docs/REMOTE_ACCESS.md) · [Backup & restore](docs/BACKUP.md) · [Pendrive](docs/PENDRIVE.md) · [Hotspot](docs/HOTSPOT_MODE.md) · [Family accounts](docs/FAMILY.md)
 
+### Technology stack
+
+[![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)](docs/INSTALL.md) [![Next.js](https://img.shields.io/badge/Next.js-black?logo=nextdotjs&logoColor=white)](package.json) [![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)](mobile/pubspec.yaml) [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](package.json) [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](package.json) [![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)](package.json)
+
 ## Comparison
 
 | Service | Main use |
@@ -119,6 +125,8 @@ You provide storage, electricity and a backup drive. The software has no subscri
 
 ## Community and support
 
+[![PRs welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen)](CONTRIBUTING.md) [![Beta testers wanted](https://img.shields.io/badge/Beta%20Testers-Wanted-blue)](https://github.com/itspsr/bharatbox/issues/115)
+
 [Contribute](CONTRIBUTING.md) · [Good first issues](https://github.com/itspsr/bharatbox/labels/good%20first%20issue) · [Support](https://github.com/itspsr/bharatbox/issues) · [Family trials](marketing/FAMILIES.md) · [FOSS United](https://fossunited.org/)
 
 [Try the demo](https://itspsr.github.io/bharatbox/try.html) · [Indie Hackers](https://www.indiehackers.com/product/bharatbox)
@@ -136,7 +144,7 @@ You provide storage, electricity and a backup drive. The software has no subscri
 
 All features are free. To support development, tap the button or scan the QR code.
 
-**[Sponsor @itspsr on GitHub](https://github.com/sponsors/itspsr)**
+[![GitHub Sponsors](https://img.shields.io/badge/Sponsor-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/itspsr) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/Bharatboxcloud) [![Ko-fi](https://img.shields.io/badge/Ko--fi-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/bharatboxcloud)
 
 [<img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60">](https://www.buymeacoffee.com/Bharatboxcloud)
 
