@@ -6,7 +6,7 @@ from bs4 import BeautifulSoup
 
 root=Path('docs').resolve()
 base='https://itspsr.github.io/bharatbox/'
-pages={p:BeautifulSoup(p.read_text(),'html.parser') for p in root.rglob('*.html') if not p.name.startswith('google')}
+pages={p:BeautifulSoup(p.read_text(),'html.parser') for p in root.rglob('*.html') if not re.fullmatch('google[0-9a-f]+[.]html', p.name)}
 languages={'':'en','hi/':'hi','hinglish/':'hi-Latn'}
 count=0
 for page,soup in pages.items():
@@ -16,7 +16,7 @@ for page,soup in pages.items():
     for el in soup.select('[href],[src],video[poster]'):
         link=urlsplit(el.get('href') or el.get('src') or el.get('poster') or '')
         if link.scheme or link.netloc:continue
-        p=(page.parent/unquote(link.path)).resolve() if link.path else page
+        p=(root / unquote(link.path.removeprefix("/bharatbox/"))).resolve() if link.path.startswith("/bharatbox/") else (page.parent/unquote(link.path)).resolve() if link.path else page
         if p.is_dir():p=p/'index.html'
         assert p.is_relative_to(root) and p.is_file(),(page,p)
         if link.fragment and p in pages:assert pages[p].find(id=link.fragment),(p,link.fragment)
@@ -59,3 +59,44 @@ if config['channel']=='beta':
             assert len(device.select('li')) == 3 and device.select_one('a[href]')
 for page,soup in pages.items():
     assert not re.search(r'sha-?256|checksum|ssh[ -]key',str(soup),re.I),page
+
+# Verify public absolute links as well as the older document-relative references.
+inventory = {url: file for file,url in published_pages()}
+for selector, attribute, low, high in [('title',None,50,60),('meta[name=description]','content',140,160)]:
+    seen = set()
+    for url, file in inventory.items():
+        els = pages[file].select(selector)
+        assert len(els)==1, (file,selector)
+        value = els[0].get(attribute) if attribute else els[0].get_text()
+        assert low <= len(value) <= high and value not in seen,(file,value,len(value))
+        seen.add(value)
+for url,file in inventory.items():
+    soup = pages[file]
+    assert soup.select_one('link[rel=canonical]')['href']==url
+    assert soup.select_one('script[type="application/ld+json"]')
+    for el in soup.select('a[href],link[hreflang],img[src],script[src],meta[property="og:image"],meta[name="twitter:image"]'):
+        dest = el.get('href') or el.get('src') or el.get('content') or ''
+        if not dest.startswith(base):
+            continue
+        link = urlsplit(dest)
+        path = (root / unquote(link.path.removeprefix('/bharatbox/'))).resolve()
+        if path.is_dir():path /= 'index.html'
+        assert path.is_relative_to(root) and path.is_file(), (url,dest)
+        if link.fragment and path in pages:
+            assert pages[path].find(id=link.fragment),(url,dest)
+        if el.name=='link' and path in pages and path!=file:
+            assert pages[path].find('link',href=url,hreflang=soup.html['lang']),(url,dest)
+    for img in soup.select('img'):
+        assert all(img.has_attr(a) for a in ['width','height','alt']),file
+    for block in soup.select('script[type="application/ld+json"]'):
+        data = json.loads(block.string)
+        assert data['@context']=='https://schema.org', file
+        for node in data.get('@graph',[data]):
+            assert node['@type']
+            if node['@type']=='FAQPage':
+                for item in node['mainEntity']:
+                    assert item['name'] in soup.get_text(' ',strip=True),file
+                    assert item['acceptedAnswer']['text'] in soup.get_text(' ',strip=True),file
+            if node['@type']=='HowTo':
+                assert node['step'] and all(x['text'] for x in node['step']),file
+print(len(inventory),'canonical pages checked')

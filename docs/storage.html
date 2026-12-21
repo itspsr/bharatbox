@@ -1,30 +1,29 @@
-<!doctype html>
+<!DOCTYPE html>
+
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Convert an external HDD into a personal cloud | BharatBox</title>
-<meta name="description" content="Compare external HDD setups for Android, Windows and Mac. Choose between temporary Wi-Fi transfers and a home server, then plan a second backup.">
-<meta name="keywords" content="BharatBox, self-hosted personal cloud, Google Drive alternative, photo backup, offline notes, file sharing, spreadsheets, Docker Compose, encrypted vault">
-<link rel="canonical" href="https://itspsr.github.io/bharatbox/storage.html">
-<link rel="icon" href="icon.svg"><meta name="theme-color" content="#0b392f">
-<meta property="og:type" content="website"><meta property="og:url" content="https://itspsr.github.io/bharatbox/storage.html">
-<meta property="og:title" content="Convert an external HDD into a personal cloud | BharatBox">
-<meta property="og:description" content="Compare external HDD setups for Android, Windows and Mac. Choose between temporary Wi-Fi transfers and a home server, then plan a second backup.">
-<meta property="og:image" content="https://itspsr.github.io/bharatbox/social.png">
-<meta property="og:image:alt" content="BharatBox personal cloud with a mint green open box">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"BharatBox","url":"https://itspsr.github.io/bharatbox/storage.html","codeRepository":"https://github.com/itspsr/bharatbox","license":"https://www.gnu.org/licenses/agpl-3.0.html","programmingLanguage":["TypeScript","Dart","Python"],"description":"Open-source personal cloud storage and productivity tools for self-hosting."}
-</script>
-<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="explore.css"><link rel="stylesheet" href="test.css"><link rel="stylesheet" href="system.css"><script src="system.js"></script><link rel="manifest" href="manifest.webmanifest"><meta name="twitter:title" content="Convert an external HDD into a personal cloud | BharatBox"><meta name="twitter:image" content="https://itspsr.github.io/bharatbox/social.png"><link rel="alternate" hreflang="en" href="https://itspsr.github.io/bharatbox/storage.html">
-<link rel="alternate" hreflang="x-default" href="https://itspsr.github.io/bharatbox/storage.html">
-</head>
+<meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+
+
+
+
+<link href="icon.svg" rel="icon"/><meta content="#0b392f" name="theme-color"/>
+
+
+
+
+
+
+
+<link href="site.css" rel="stylesheet"/><link href="explore.css" rel="stylesheet"/><link href="test.css" rel="stylesheet"/><link href="system.css" rel="stylesheet"/><script src="system.js"></script><link href="manifest.webmanifest" rel="manifest"/>
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "BharatBox", "url": "https://itspsr.github.io/bharatbox/storage.html", "codeRepository": "https://github.com/itspsr/bharatbox", "license": "https://www.gnu.org/licenses/agpl-3.0.html", "programmingLanguage": ["TypeScript", "Dart", "Python"], "description": "Open-source personal cloud storage and productivity tools for self-hosting."}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "BharatBox", "item": "https://itspsr.github.io/bharatbox/"}, {"@type": "ListItem", "position": 2, "name": "Convert an external HDD into a personal cloud | BharatBox", "item": "https://itspsr.github.io/bharatbox/storage.html"}]}]}</script><title>Convert an external HDD into a personal cloud | BharatBox</title><meta content="Compare external HDD setups for Android, Windows and Mac. Choose between temporary Wi-Fi transfers and a home server, then plan a second backup." name="description"/><link href="https://itspsr.github.io/bharatbox/storage.html" rel="canonical"/><link href="https://itspsr.github.io/bharatbox/storage.html" hreflang="en" rel="alternate"/><link href="https://itspsr.github.io/bharatbox/storage.html" hreflang="x-default" rel="alternate"/><meta content="Convert an external HDD into a personal cloud | BharatBox" property="og:title"/><meta content="Compare external HDD setups for Android, Windows and Mac. Choose between temporary Wi-Fi transfers and a home server, then plan a second backup." property="og:description"/><meta content="https://itspsr.github.io/bharatbox/storage.html" property="og:url"/><meta content="article" property="og:type"/><meta content="https://itspsr.github.io/bharatbox/site/assets/social-en.jpg" property="og:image"/><meta content="Convert an external HDD into a personal cloud | BharatBox" name="twitter:title"/><meta content="Compare external HDD setups for Android, Windows and Mac. Choose between temporary Wi-Fi transfers and a home server, then plan a second backup." name="twitter:description"/><meta content="summary_large_image" name="twitter:card"/><meta content="https://itspsr.github.io/bharatbox/site/assets/social-en.jpg" name="twitter:image"/></head>
 <body>
 <a class="jump" href="#content">Skip to content</a>
-<header class="top"><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="34" height="34" alt="">BharatBox</a>
-<button class="menu" aria-controls="links" aria-expanded="false">Menu ☰</button><div id="links">
+<header class="top"><nav aria-label="Primary"><a class="brand" href="./"><img alt="" height="34" src="icon.svg" width="34"/>BharatBox</a>
+<button aria-controls="links" aria-expanded="false" class="menu">Menu ☰</button><div id="links">
 <a href="./#features">Features</a><a href="try.html">Demo</a><a href="docs.html">Docs</a><a href="community.html">Community</a><a href="roadmap.html">Roadmap</a>
-<a class="star" href="https://github.com/itspsr/bharatbox">☆ GitHub <span></span></a><a href="hindi.html" lang="hi" hreflang="hi">हिन्दी</a><a class="btn" href="download.html">Download ↓</a></div>
-<button type="button" class="theme" aria-label="Dark mode">☾</button></nav></header><main id="content"><section class="sub"><a href="./">← BharatBox</a><h1>How to make an external HDD a personal cloud</h1><h2>Where do the files actually go?</h2><p>A USB drive needs a host. On Android select a dedicated folder on the drive. On a computer follow the Storage Hub instructions below. Starting the default Docker stack alone does not move its volumes to USB.</p><p>Upload a sample file, stop the host and confirm the data is on the intended disk before relying on it. Keep a separate backup and stop writes before ejecting.</p><div class="explore"><a href="phone.html">Try Pocket Server</a><a href="./#guides">All guides</a></div>
+<a class="star" href="https://github.com/itspsr/bharatbox">☆ GitHub <span></span></a><a href="hindi.html" hreflang="hi" lang="hi">हिन्दी</a><a class="btn" href="download.html">Download ↓</a><a href="https://itspsr.github.io/bharatbox/guides/">Guides</a> <a href="https://itspsr.github.io/bharatbox/alternatives/">Compare</a></div>
+<button aria-label="Dark mode" class="theme" type="button">☾</button></nav></header><main id="content"><section class="sub"><a href="./">← BharatBox</a><h1>How to make an external HDD a personal cloud</h1><h2>Where do the files actually go?</h2><p>A USB drive needs a host. On Android select a dedicated folder on the drive. On a computer follow the Storage Hub instructions below. Starting the default Docker stack alone does not move its volumes to USB.</p><p>Upload a sample file, stop the host and confirm the data is on the intended disk before relying on it. Keep a separate backup and stop writes before ejecting.</p><div class="explore"><a href="phone.html">Try Pocket Server</a><a href="./#guides">All guides</a></div>
 <p>To convert an external HDD into a personal cloud, connect it to a computer that stays awake. For short Wi-Fi transfers, try a compatible Android phone. Keep another copy on a separate disk.</p>
 <div class="explore"><a href="#phone">Android + HDD</a><a href="#desktop">Computer + HDD</a><a href="#backup">Backups</a><a href="tv.html">TV slideshow</a></div>
 <div class="panel" id="phone"><h2>Android + HDD</h2>
@@ -57,7 +56,7 @@
 <li>Enable daily backup for a new archive every 24 hours while the launcher stays open. Monitor free space. Old archives are retained.</li></ol>
 <p>Before relying on this, rehearse recovery into a clean, isolated Docker project using the <a href="https://github.com/itspsr/bharatbox/blob/main/scripts/snapshot.sh">snapshot tool</a>. A successful decryption check alone does not verify a full restore.</p></div>
 <div class="panel"><h2>Find photos and watch on TV</h2><p>Install the <a href="https://github.com/itspsr/bharatbox/blob/main/ai/README.md">optional AI dependencies</a>, then choose AI photo search, select a local CLIP model folder and enter a query. Sign in via the terminal to see ranked matches.</p><p><a href="tv.html">Open slideshow</a> in Chrome, select local pictures and cast the tab to a compatible Chromecast or Android TV. Use arrow keys and Space. This uses browser casting.</p></div>
-<p>Experimental desktop launcher. Test with sample files before moving personal data. <a href="ios.html">iOS test setup</a></p></section></main><footer class="directory"><div><b>Download</b><a href="server.html">Server</a><a href="android.html">Android</a><a href="ios.html">iOS</a></div><div><b>Resources</b><a href="photos.html">Photos</a><a href="community.html#projects">Contributor guide</a><a href="hindi.html">हिन्दी</a><a href="docs.html">Documentation</a><a href="api.html">API</a><a href="data.html">Data</a><a href="faq.html">FAQ</a></div><div><b>Project</b><a href="about.html">About</a><a href="roadmap.html">Roadmap</a><a href="./#support">Donate</a><a href="https://github.com/itspsr/bharatbox">GitHub</a></div><div><b>BharatBox</b><a href="privacy.html">Privacy</a><a href="https://github.com/itspsr/bharatbox/security">Security</a><a href="https://github.com/itspsr/bharatbox/blob/main/LICENSE">License</a><a href="https://github.com/itspsr/bharatbox/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/itspsr/bharatbox#contributors">Contributors</a></div><a href="compare.html">Compare</a><a href="community.html">Community</a></footer>
+<p>Experimental desktop launcher. Test with sample files before moving personal data. <a href="ios.html">iOS test setup</a></p></section><p><a href="https://itspsr.github.io/bharatbox/guides/external-hdd-photo-backup.html">External HDD photo backup with a separate restore test</a></p></main><footer class="directory"><div><b>Download</b><a href="server.html">Server</a><a href="android.html">Android</a><a href="ios.html">iOS</a></div><div><b>Resources</b><a href="photos.html">Photos</a><a href="community.html#projects">Contributor guide</a><a href="hindi.html">हिन्दी</a><a href="docs.html">Documentation</a><a href="api.html">API</a><a href="data.html">Data</a><a href="faq.html">FAQ</a></div><div><b>Project</b><a href="about.html">About</a><a href="roadmap.html">Roadmap</a><a href="./#support">Donate</a><a href="https://github.com/itspsr/bharatbox">GitHub</a></div><div><b>BharatBox</b><a href="privacy.html">Privacy</a><a href="https://github.com/itspsr/bharatbox/security">Security</a><a href="https://github.com/itspsr/bharatbox/blob/main/LICENSE">License</a><a href="https://github.com/itspsr/bharatbox/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/itspsr/bharatbox#contributors">Contributors</a></div><a href="compare.html">Compare</a><a href="community.html">Community</a><p><a href="https://itspsr.github.io/bharatbox/guides/">Guides</a> <a href="https://itspsr.github.io/bharatbox/alternatives/">Compare</a></p></footer>
 <script>
 for(const button of document.querySelectorAll('[data-copy]')){
  const label=button.textContent

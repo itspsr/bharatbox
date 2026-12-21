@@ -1,21 +1,20 @@
-<!doctype html>
+<!DOCTYPE html>
+
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Self-hosted Google Photos alternative | BharatBox</title>
-<meta name="description" content="Try a local gallery before setting up BharatBox Photos. Compare albums, sharing and backup needs using sample images in your browser.">
-<meta name="keywords" content="BharatBox, self-hosted personal cloud, Google Drive alternative, photo backup, offline notes, file sharing, spreadsheets, Docker Compose, encrypted vault">
-<link rel="canonical" href="https://itspsr.github.io/bharatbox/photos.html">
-<link rel="icon" href="icon.svg"><meta name="theme-color" content="#0b392f">
-<meta property="og:type" content="website"><meta property="og:url" content="https://itspsr.github.io/bharatbox/photos.html">
-<meta property="og:title" content="Self-hosted Google Photos alternative | BharatBox">
-<meta property="og:description" content="Try a local gallery before setting up BharatBox Photos. Compare albums, sharing and backup needs using sample images in your browser.">
-<meta property="og:image" content="https://itspsr.github.io/bharatbox/social.png">
-<meta property="og:image:alt" content="BharatBox personal cloud with a mint green open box">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"BharatBox","url":"https://itspsr.github.io/bharatbox/photos.html","codeRepository":"https://github.com/itspsr/bharatbox","license":"https://www.gnu.org/licenses/agpl-3.0.html","programmingLanguage":["TypeScript","Dart","Python"],"description":"Open-source personal cloud storage and productivity tools for self-hosting."}
-</script>
-<link rel="stylesheet" href="site.css"><style>
+<meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+
+
+
+
+<link href="icon.svg" rel="icon"/><meta content="#0b392f" name="theme-color"/>
+
+
+
+
+
+
+
+<link href="site.css" rel="stylesheet"/><style>
 body{background:#101b20;color:#f6fbfa}header{background:#122729}.sub{padding:clamp(28px,6vw,76px) 0}h1{font-size:clamp(38px,6vw,73px)}.tag{color:#88e5be}
 #tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(180px,100%),1fr));gap:5px;margin:26px 0}
 #tray button{background:#203335;aspect-ratio:1.2;overflow:hidden;border-radius:8px;padding:0}
@@ -33,33 +32,33 @@ dialog::backdrop{background:#000d}dialog img{width:100%;height:65vh;object-fit:c
 #tour a{display:grid;place-items:center;border:1px solid #365051;border-radius:18px;overflow:hidden;background:#0a151b}
 #tour img{display:block;max-width:100%;width:auto;height:auto;max-height:82vh}
 #tour small{display:block;color:#bcd3d2;margin-top:10px}
-</style><link rel="stylesheet" href="system.css"><script src="system.js"></script><link rel="manifest" href="manifest.webmanifest"><meta name="twitter:title" content="Self-hosted Google Photos alternative | BharatBox"><meta name="twitter:image" content="https://itspsr.github.io/bharatbox/social.png"><link rel="alternate" hreflang="en" href="https://itspsr.github.io/bharatbox/photos.html">
-<link rel="alternate" hreflang="x-default" href="https://itspsr.github.io/bharatbox/photos.html">
-</head>
+</style><link href="system.css" rel="stylesheet"/><script src="system.js"></script><link href="manifest.webmanifest" rel="manifest"/>
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "BharatBox", "url": "https://itspsr.github.io/bharatbox/photos.html", "codeRepository": "https://github.com/itspsr/bharatbox", "license": "https://www.gnu.org/licenses/agpl-3.0.html", "programmingLanguage": ["TypeScript", "Dart", "Python"], "description": "Open-source personal cloud storage and productivity tools for self-hosting."}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "BharatBox", "item": "https://itspsr.github.io/bharatbox/"}, {"@type": "ListItem", "position": 2, "name": "Self-hosted Google Photos alternative | BharatBox in India", "item": "https://itspsr.github.io/bharatbox/photos.html"}]}]}</script><title>Self-hosted Google Photos alternative | BharatBox in India</title><meta content="Try a local gallery before setting up BharatBox Photos. Compare albums, sharing and backup needs using sample images in your browser. Check beta limits." name="description"/><link href="https://itspsr.github.io/bharatbox/photos.html" rel="canonical"/><link href="https://itspsr.github.io/bharatbox/photos.html" hreflang="en" rel="alternate"/><link href="https://itspsr.github.io/bharatbox/photos.html" hreflang="x-default" rel="alternate"/><meta content="Self-hosted Google Photos alternative | BharatBox in India" property="og:title"/><meta content="Try a local gallery before setting up BharatBox Photos. Compare albums, sharing and backup needs using sample images in your browser. Check beta limits." property="og:description"/><meta content="https://itspsr.github.io/bharatbox/photos.html" property="og:url"/><meta content="article" property="og:type"/><meta content="https://itspsr.github.io/bharatbox/site/assets/social-en.jpg" property="og:image"/><meta content="Self-hosted Google Photos alternative | BharatBox in India" name="twitter:title"/><meta content="Try a local gallery before setting up BharatBox Photos. Compare albums, sharing and backup needs using sample images in your browser. Check beta limits." name="twitter:description"/><meta content="summary_large_image" name="twitter:card"/><meta content="https://itspsr.github.io/bharatbox/site/assets/social-en.jpg" name="twitter:image"/></head>
 <body>
 <a class="jump" href="#content">Skip to content</a>
-<header class="top"><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="34" height="34" alt="">BharatBox</a>
-<button class="menu" aria-controls="links" aria-expanded="false">Menu ☰</button><div id="links">
+<header class="top"><nav aria-label="Primary"><a class="brand" href="./"><img alt="" height="34" src="icon.svg" width="34"/>BharatBox</a>
+<button aria-controls="links" aria-expanded="false" class="menu">Menu ☰</button><div id="links">
 <a href="./#features">Features</a><a href="try.html">Demo</a><a href="docs.html">Docs</a><a href="community.html">Community</a><a href="roadmap.html">Roadmap</a>
-<a class="star" href="https://github.com/itspsr/bharatbox">☆ GitHub <span></span></a><a href="hindi.html" lang="hi" hreflang="hi">हिन्दी</a><a class="btn" href="download.html">Download ↓</a></div>
-<button type="button" class="theme" aria-label="Dark mode">☾</button></nav></header><main id="content"><section class="sub">
+<a class="star" href="https://github.com/itspsr/bharatbox">☆ GitHub <span></span></a><a href="hindi.html" hreflang="hi" lang="hi">हिन्दी</a><a class="btn" href="download.html">Download ↓</a><a href="https://itspsr.github.io/bharatbox/guides/">Guides</a> <a href="https://itspsr.github.io/bharatbox/alternatives/">Compare</a></div>
+<button aria-label="Dark mode" class="theme" type="button">☾</button></nav></header><main id="content"><section class="sub">
 <span class="tag">BharatBox / Photos</span>
 <h1>Self-hosted Google Photos alternative</h1><h2>Test a small photo library</h2><p>Export a small album using <a href="https://takeout.google.com/">Google Takeout</a>. Keep the archive intact, extract a copy and upload a few originals to Drive. Check Photos for orientation, dates and video playback.</p><p>Compare the downloaded originals with the export. Keep metadata files alongside your archive. Do not assume album membership or edited dates will transfer automatically.</p><div class="explore"><a href="try.html">Try the live demo</a><a href="./#guides">All guides</a></div>
 <p>Looking for a self-hosted Google Photos alternative? Try the gallery with up to 24 images. They stay in this browser. To keep an album on your server, use <a href="server.html">the setup guide</a>.</p>
-<div class="row"><button id="sample">Load sample album</button><label class="pick">Choose photos<input type="file" id="files" multiple accept="image/png,image/jpeg,image/webp,image/gif"></label>
-<button id="clear" hidden>Clear gallery</button><a href="server.html">Set up BharatBox →</a></div>
-<p>Sample images are AI-generated. Open a photo and use ← or → to browse.</p><p role="status" id="notice"></p><div id="tray"></div>
-<dialog aria-label="Photo viewer"><img id="photo" alt=""><div class="row"><button id="back">Previous</button><button id="next">Next</button><button id="close">Close</button><span id="name"></span></div></dialog>
+<div class="row"><button id="sample">Load sample album</button><label class="pick">Choose photos<input accept="image/png,image/jpeg,image/webp,image/gif" id="files" multiple="" type="file"/></label>
+<button hidden="" id="clear">Clear gallery</button><a href="server.html">Set up BharatBox →</a></div>
+<p>Sample images are AI-generated. Open a photo and use ← or → to browse.</p><p id="notice" role="status"></p><div id="tray"></div>
+<dialog aria-label="Photo viewer"><img alt="" height="640" id="photo" src="icon.svg" style="max-width:100%;object-fit:contain" width="960"/><div class="row"><button id="back">Previous</button><button id="next">Next</button><button id="close">Close</button><span id="name"></span></div></dialog>
 <div id="tour"><span class="tag">Workspace tour</span><h2>Seven ways to browse.</h2>
 <p>Recently saved, Favourites, Selfies, Videos, Portraits, Duplicates and Documents. Open a photo to mark favourites and add labels. Index images for exact duplicates and vertical portraits.</p>
 <nav aria-label="Screenshots"><button aria-pressed="true" data-view="tour/collections.jpg">Collections</button><button aria-pressed="false" data-view="tour/collections-mobile.jpg">Mobile web</button><button aria-pressed="false" data-view="tour/drive-grid.jpg">Drive</button><button aria-pressed="false" data-view="tour/timeline.jpg">Timeline</button><button aria-pressed="false" data-view="tour/photo-viewer.jpg">Photo viewer</button><button aria-pressed="false" data-view="tour/sharing.jpg">Sharing</button><button aria-pressed="false" data-view="tour/people.jpg">People</button></nav>
-<a href="tour/collections.jpg"><img src="tour/collections.jpg" alt="BharatBox Collections"></a>
+<a href="tour/collections.jpg"><img alt="BharatBox Collections" height="1000" loading="lazy" src="tour/collections.jpg" width="1440"/></a>
 <small>Open any screenshot at full size. These are web app screenshots with synthetic photos and a sample People group.</small></div>
 <div class="grid">
 <article><h3>Timeline</h3><p>Open a preview from Drive. Search by year, filename or camera in Photos. Use arrow keys to move through the grid.</p><a href="android.html">Android app →</a></article>
 <article><h3>Shared albums</h3><p>Invite a partner on your server or send an expiring preview link. Share the original separately if you want to include metadata.</p><a href="https://github.com/itspsr/bharatbox#photo-library">Sharing guide →</a></article>
 <article><h3>People</h3><p>Run optional face matching locally with consent. Import groups into Photos and check each match. Requires separate models.</p><a href="https://github.com/itspsr/bharatbox/tree/main/ai">Model setup →</a></article>
-</div></section></main>
+</div></section><p><a href="https://itspsr.github.io/bharatbox/alternatives/google-photos-alternative.html">Google Photos alternative for family backups in India</a></p></main>
 <script>
 const views=document.querySelectorAll('[data-view]')
 for(const button of views)button.onclick=()=>{
@@ -140,5 +139,5 @@ el('back').onclick=()=>show(index-1)
 el('next').onclick=()=>show(index+1)
 viewer.onkeydown=e=>{if(e.key==='ArrowLeft')show(index-1);if(e.key==='ArrowRight')show(index+1)}
 window.addEventListener('pagehide',reset)
-</script><footer class="directory"><div><b>Download</b><a href="server.html">Server</a><a href="android.html">Android</a><a href="ios.html">iOS</a></div><div><b>Resources</b><a href="photos.html">Photos</a><a href="community.html#projects">Contributor guide</a><a href="hindi.html">हिन्दी</a><a href="docs.html">Documentation</a><a href="api.html">API</a><a href="data.html">Data</a><a href="faq.html">FAQ</a></div><div><b>Project</b><a href="about.html">About</a><a href="roadmap.html">Roadmap</a><a href="./#support">Donate</a><a href="https://github.com/itspsr/bharatbox">GitHub</a></div><div><b>BharatBox</b><a href="privacy.html">Privacy</a><a href="https://github.com/itspsr/bharatbox/security">Security</a><a href="https://github.com/itspsr/bharatbox/blob/main/LICENSE">License</a><a href="https://github.com/itspsr/bharatbox/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/itspsr/bharatbox#contributors">Contributors</a></div></footer>
+</script><footer class="directory"><div><b>Download</b><a href="server.html">Server</a><a href="android.html">Android</a><a href="ios.html">iOS</a></div><div><b>Resources</b><a href="photos.html">Photos</a><a href="community.html#projects">Contributor guide</a><a href="hindi.html">हिन्दी</a><a href="docs.html">Documentation</a><a href="api.html">API</a><a href="data.html">Data</a><a href="faq.html">FAQ</a></div><div><b>Project</b><a href="about.html">About</a><a href="roadmap.html">Roadmap</a><a href="./#support">Donate</a><a href="https://github.com/itspsr/bharatbox">GitHub</a></div><div><b>BharatBox</b><a href="privacy.html">Privacy</a><a href="https://github.com/itspsr/bharatbox/security">Security</a><a href="https://github.com/itspsr/bharatbox/blob/main/LICENSE">License</a><a href="https://github.com/itspsr/bharatbox/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/itspsr/bharatbox#contributors">Contributors</a></div><p><a href="https://itspsr.github.io/bharatbox/guides/">Guides</a> <a href="https://itspsr.github.io/bharatbox/alternatives/">Compare</a></p></footer>
 </body></html>

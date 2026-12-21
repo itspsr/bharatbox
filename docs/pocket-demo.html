@@ -1,16 +1,17 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:; media-src blob:; base-uri 'none'; form-action 'none'"><meta name="description" content="Try the BharatBox Pocket Server storage hub in your browser before setting up an Android phone with USB storage."><link rel="canonical" href="https://itspsr.github.io/bharatbox/pocket-demo.html">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><meta property="og:title" content="Demo · Storage Hub · BharatBox"><meta property="og:type" content="website"><meta property="og:description" content="Try the BharatBox Pocket Server storage hub in your browser before setting up an Android phone with USB storage."><meta property="og:image" content="https://itspsr.github.io/bharatbox/social.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Demo · Storage Hub · BharatBox"><meta name="twitter:image" content="https://itspsr.github.io/bharatbox/social.png"><title>Demo · Storage Hub · BharatBox</title>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<meta content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:; media-src blob:; base-uri 'none'; form-action 'none'" http-equiv="Content-Security-Policy"/>
+<link href="manifest.webmanifest" rel="manifest"/><link href="icon.svg" rel="icon"/>
 <style>
 *{box-sizing:border-box}body{background:#0c1918;color:#e8f6ef;font:16px/1.55 system-ui;margin:auto;padding:4vw;max-width:980px}header,nav,.file{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header b{font-size:22px}small,a{color:#99e6be}section{margin:32px 0;background:#16332d;padding:clamp(18px,4vw,42px);border-radius:24px}h1{font-size:clamp(30px,6vw,54px);letter-spacing:-.05em;margin:0}button,input,.pick{font:inherit;background:#a3efc2;color:#11251e;border:0;border-radius:12px;padding:12px 16px;font-weight:650;cursor:pointer}input[type=search]{min-width:0;width:100%;background:#1c312e;color:white}button:disabled{opacity:.5}nav{justify-content:flex-start}.file{border-bottom:1px solid #34504a;padding:15px 0}.file span{flex:1;min-width:140px;overflow-wrap:anywhere}progress{accent-color:#86e7b1;width:100%}#msg{overflow-wrap:anywhere}video,img{width:100%;max-height:50vh;object-fit:contain}dialog{width:min(800px,95vw);background:#162f29;border:none;border-radius:14px}dialog::backdrop{background:#000c}
 </style>
-<header><b>BharatBox</b><small>POCKET SERVER 3.2 · BETA 15 DEMO</small></header>
-<p><a href="phone.html">← Setup guide</a> · <a href="android.html">Get Android beta</a> · <a href="https://github.com/itspsr/bharatbox" target="_blank" rel="noopener noreferrer">★ Star on GitHub</a></p><section><h1>Storage Hub</h1><p id="usage">Connecting to your phone…</p>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "BharatBox", "item": "https://itspsr.github.io/bharatbox/"}, {"@type": "ListItem", "position": 2, "name": "BharatBox Pocket Server demo for local file transfers", "item": "https://itspsr.github.io/bharatbox/pocket-demo.html"}]}]}</script><title>BharatBox Pocket Server demo for local file transfers</title><meta content="Explore the Pocket Server file manager in a browser simulation. Practise a folder transfer with disposable files before testing on an Android device." name="description"/><link href="https://itspsr.github.io/bharatbox/pocket-demo.html" rel="canonical"/><meta content="BharatBox Pocket Server demo for local file transfers" property="og:title"/><meta content="Explore the Pocket Server file manager in a browser simulation. Practise a folder transfer with disposable files before testing on an Android device." property="og:description"/><meta content="https://itspsr.github.io/bharatbox/pocket-demo.html" property="og:url"/><meta content="article" property="og:type"/><meta content="https://itspsr.github.io/bharatbox/site/assets/social-en.jpg" property="og:image"/><meta content="BharatBox Pocket Server demo for local file transfers" name="twitter:title"/><meta content="Explore the Pocket Server file manager in a browser simulation. Practise a folder transfer with disposable files before testing on an Android device." name="twitter:description"/><meta content="summary_large_image" name="twitter:card"/><meta content="https://itspsr.github.io/bharatbox/site/assets/social-en.jpg" name="twitter:image"/></head><body><header><b>BharatBox</b><small>POCKET SERVER 3.2 · BETA 15 DEMO</small></header>
+<p><a href="phone.html">← Setup guide</a> · <a href="android.html">Get Android beta</a> · <a href="https://github.com/itspsr/bharatbox" rel="noopener noreferrer" target="_blank">★ Star on GitHub</a></p><section><h1>Storage Hub</h1><p id="usage">Connecting to your phone…</p>
 <nav><button id="add">Upload files</button><button id="tree">Upload folder</button><button id="refresh">Refresh</button></nav>
-<input id="files" type="file" multiple hidden><input id="folder" type="file" webkitdirectory multiple hidden>
-<p id="msg" role="status">512 MiB per file · Try a file or folder. No server required.</p><progress id="bar" hidden></progress>
+<input hidden="" id="files" multiple="" type="file"/><input hidden="" id="folder" multiple="" type="file"/>
+<p id="msg" role="status">512 MiB per file · Try a file or folder. No server required.</p><progress hidden="" id="bar"></progress>
 <small>Demo only · Files stay in this tab. Reload to reset. Live sessions use unencrypted HTTP.</small></section>
-<input id="query" type="search" aria-label="Search files and folders" placeholder="Search files and folders">
+<input aria-label="Search files and folders" id="query" placeholder="Search files and folders" type="search"/>
 <div id="list"></div><dialog><button id="close">Close</button><div id="media"></div></dialog>
 <script>
 const samples=new Map([['Welcome.txt',new Blob(['Welcome to Pocket Server 3.2'])],['Trip/Checklist.txt',new Blob(['Phone, USB cable, external drive'])]]);
@@ -64,4 +65,6 @@ for(const id of ['files','folder'])el(id).onchange=()=>upload(el(id));
 el('refresh').onclick=refresh;el('query').oninput=render;el('close').onclick=()=>document.querySelector('dialog').close();
 document.querySelector('dialog').onclose=()=>el('media').replaceChildren();
 refresh();
-</script></html>
+
+document.getElementById('folder').webkitdirectory=true;</script>
+</body></html>

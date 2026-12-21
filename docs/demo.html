@@ -1,49 +1,48 @@
-<!doctype html>
+<!DOCTYPE html>
+
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BharatBox Demo | Browser Preview and Local Docker Setup</title>
-<meta name="description" content="Explore six BharatBox apps in a temporary browser demo without signing in, or run the local Docker demo to try authentication and two-step verification.">
-<meta name="keywords" content="BharatBox, self-hosted personal cloud, Google Drive alternative, photo backup, offline notes, file sharing, spreadsheets, Docker Compose, encrypted vault">
-<link rel="canonical" href="https://itspsr.github.io/bharatbox/demo.html">
-<link rel="icon" href="icon.svg"><meta name="theme-color" content="#0b392f">
-<meta property="og:type" content="website"><meta property="og:url" content="https://itspsr.github.io/bharatbox/demo.html">
-<meta property="og:title" content="BharatBox Demo | Browser Preview and Local Docker Setup">
-<meta property="og:description" content="Explore six BharatBox apps in a temporary browser demo without signing in, or run the local Docker demo to try authentication and two-step verification.">
-<meta property="og:image" content="https://itspsr.github.io/bharatbox/social.png">
-<meta property="og:image:alt" content="BharatBox personal cloud with a mint green open box">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"BharatBox","url":"https://itspsr.github.io/bharatbox/demo.html","codeRepository":"https://github.com/itspsr/bharatbox","license":"https://www.gnu.org/licenses/agpl-3.0.html","programmingLanguage":["TypeScript","Dart","Python"],"description":"Open-source personal cloud storage and productivity tools for self-hosting."}
-</script>
-<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="system.css"><script src="system.js"></script><link rel="manifest" href="manifest.webmanifest"><meta name="twitter:title" content="BharatBox Demo | Browser Preview and Local Docker Setup"><meta name="twitter:image" content="https://itspsr.github.io/bharatbox/social.png"><link rel="alternate" hreflang="en" href="https://itspsr.github.io/bharatbox/demo.html">
-<link rel="alternate" hreflang="x-default" href="https://itspsr.github.io/bharatbox/demo.html">
-</head>
+<meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+
+
+
+
+<link href="icon.svg" rel="icon"/><meta content="#0b392f" name="theme-color"/>
+
+
+
+
+
+
+
+<link href="site.css" rel="stylesheet"/><link href="system.css" rel="stylesheet"/><script src="system.js"></script><link href="manifest.webmanifest" rel="manifest"/>
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "BharatBox", "url": "https://itspsr.github.io/bharatbox/demo.html", "codeRepository": "https://github.com/itspsr/bharatbox", "license": "https://www.gnu.org/licenses/agpl-3.0.html", "programmingLanguage": ["TypeScript", "Dart", "Python"], "description": "Open-source personal cloud storage and productivity tools for self-hosting."}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "BharatBox", "item": "https://itspsr.github.io/bharatbox/"}, {"@type": "ListItem", "position": 2, "name": "BharatBox Demo | Browser Preview and Local Docker Setup", "item": "https://itspsr.github.io/bharatbox/demo.html"}]}]}</script><title>BharatBox Demo | Browser Preview and Local Docker Setup</title><meta content="Explore six BharatBox apps in a temporary browser demo without signing in, or run the local Docker demo to try authentication and two-step verification." name="description"/><link href="https://itspsr.github.io/bharatbox/demo.html" rel="canonical"/><link href="https://itspsr.github.io/bharatbox/demo.html" hreflang="en" rel="alternate"/><link href="https://itspsr.github.io/bharatbox/demo.html" hreflang="x-default" rel="alternate"/><meta content="BharatBox Demo | Browser Preview and Local Docker Setup" property="og:title"/><meta content="Explore six BharatBox apps in a temporary browser demo without signing in, or run the local Docker demo to try authentication and two-step verification." property="og:description"/><meta content="https://itspsr.github.io/bharatbox/demo.html" property="og:url"/><meta content="article" property="og:type"/><meta content="https://itspsr.github.io/bharatbox/site/assets/social-en.jpg" property="og:image"/><meta content="BharatBox Demo | Browser Preview and Local Docker Setup" name="twitter:title"/><meta content="Explore six BharatBox apps in a temporary browser demo without signing in, or run the local Docker demo to try authentication and two-step verification." name="twitter:description"/><meta content="summary_large_image" name="twitter:card"/><meta content="https://itspsr.github.io/bharatbox/site/assets/social-en.jpg" name="twitter:image"/></head>
 <body>
 <a class="jump" href="#content">Skip to content</a>
-<header class="top"><nav aria-label="Primary"><a class="brand" href="./"><img src="icon.svg" width="34" height="34" alt="">BharatBox</a>
-<button class="menu" aria-controls="links" aria-expanded="false">Menu ☰</button><div id="links">
+<header class="top"><nav aria-label="Primary"><a class="brand" href="./"><img alt="" height="34" src="icon.svg" width="34"/>BharatBox</a>
+<button aria-controls="links" aria-expanded="false" class="menu">Menu ☰</button><div id="links">
 <a href="./#features">Features</a><a href="try.html">Demo</a><a href="docs.html">Docs</a><a href="community.html">Community</a><a href="roadmap.html">Roadmap</a>
-<a class="star" href="https://github.com/itspsr/bharatbox">☆ GitHub <span></span></a><a href="hindi.html" lang="hi" hreflang="hi">हिन्दी</a><a class="btn" href="download.html">Download ↓</a></div>
-<button type="button" class="theme" aria-label="Dark mode">☾</button></nav></header><main id="content"><section class="sub"><a href="./">← BharatBox</a><h1>Try BharatBox locally</h1><p><a href="pocket-demo.html">Try Storage Hub in your browser</a> · No files leave this tab.</p>
+<a class="star" href="https://github.com/itspsr/bharatbox">☆ GitHub <span></span></a><a href="hindi.html" hreflang="hi" lang="hi">हिन्दी</a><a class="btn" href="download.html">Download ↓</a><a href="https://itspsr.github.io/bharatbox/guides/">Guides</a> <a href="https://itspsr.github.io/bharatbox/alternatives/">Compare</a></div>
+<button aria-label="Dark mode" class="theme" type="button">☾</button></nav></header><main id="content"><section class="sub"><a href="./">← BharatBox</a><h1>Try BharatBox locally</h1><p><a href="pocket-demo.html">Try Storage Hub in your browser</a> · No files leave this tab.</p>
 <p><a href="try.html">Open the browser demo →</a> Six apps, no login or Docker. Resets every 15 minutes.</p>
 <p>Try real two-step sign-in in your computer’s browser. This demo runs on your own computer. No public account or cloud subscription is required.</p>
-<h3>Which demo do you need?</h3><p>The Android demo runs in memory. The Docker demo below runs a separate server on your computer and keeps its data when stopped. Neither copies files to your personal server. <a href="android.html#compare">Compare Android options</a>.</p><p><a href="android.html">Download Android v3.0.0-beta.1</a> and choose <b>Try demo</b>. Credentials and a practice code appear on your phone. No laptop is needed for the local preview.</p><h3>1. Start a separate server</h3>
+<h2>Which demo do you need?</h2><p>The Android demo runs in memory. The Docker demo below runs a separate server on your computer and keeps its data when stopped. Neither copies files to your personal server. <a href="android.html#compare">Compare Android options</a>.</p><p><a href="android.html">Download Android v3.0.0-beta.1</a> and choose <b>Try demo</b>. Credentials and a practice code appear on your phone. No laptop is needed for the local preview.</p><h2>1. Start a separate server</h2>
 <p>Install <a href="server.html">Git and Docker</a> with Compose 2.24.4 or newer. Open Terminal or PowerShell. Use a fresh folder and reserve the project name bharatbox-demo for testing.</p>
 <div class="terminal"><pre id="commands">git clone https://github.com/itspsr/bharatbox.git bharatbox-demo
 cd bharatbox-demo
 docker compose -p bharatbox-demo -f compose.yaml -f compose.demo.yaml up -d --build --wait
 docker compose -p bharatbox-demo -f compose.yaml -f compose.demo.yaml exec web node scripts/demo.mjs</pre><button data-copy="commands">Copy demo commands</button></div>
-<h3 id="phone">Optional · Connect your phone to the demo server</h3>
+<h2 id="phone">Optional · Connect your phone to the demo server</h2>
 <p>Use a private network limited to your devices. On a dedicated test computer with port 443 free, join the same Tailscale network as your phone. In the demo folder, before the two Docker commands, run <code>tailscale serve --bg http://127.0.0.1:8181</code>. Set <code>DEMO_ORIGIN</code> in the local .env file to the HTTPS address from <code>tailscale serve status</code> without a trailing slash. Then run both Docker commands.</p>
 <p>Open that HTTPS address instead of localhost. After signing in, select <b>Security settings → Connect Android phone</b>. Tap <b>Scan server QR</b> on Android, check the address and use the terminal credentials with a fresh code. Upload a sample PDF and look for it in web Drive. Sign out on both devices. After stopping the demo, turn off the dedicated mapping with <code>tailscale serve --https=443 off</code>.</p>
-<h3>2. Sign in with your temporary codes</h3>
+<h2>2. Sign in with your temporary codes</h2>
 <p>After the build, allow up to a minute for verification. Open <b>http://localhost:8181</b> in a private browser window on this computer.</p>
-<div class="grid"><article><b>EMAIL</b><h3>Demo account</h3><p>Copy the unique email from your terminal.</p></article><article><b>PASSWORD</b><h3>Sign in</h3><p>Paste the generated password and choose Sign in.</p></article><article><b>TWO-FACTOR</b><h3>Verify</h3><p>Enter the current six-digit code and sign in again. Use a new code after 30 seconds.</p></article></div>
+<div class="grid"><article><b>EMAIL</b><h2>Demo account</h2><p>Copy the unique email from your terminal.</p></article><article><b>PASSWORD</b><h2>Sign in</h2><p>Paste the generated password and choose Sign in.</p></article><article><b>TWO-FACTOR</b><h2>Verify</h2><p>Enter the current six-digit code and sign in again. Use a new code after 30 seconds.</p></article></div>
 <p>Try uploading a sample file or creating a note. Both factors appear in the same terminal for this demonstration. Use test data only. For real Android backups, follow the <a href="server.html">private HTTPS and QR guide</a> instead.</p>
-<h3>3. End the demo</h3>
+<h2>3. End the demo</h2>
 <p>Sign out in the browser. Press Ctrl+C in the terminal, then run the command below. The code display stops automatically after 15 minutes. Accounts, sessions and files do not expire when the display ends.</p>
 <div class="terminal"><pre>docker compose -p bharatbox-demo -f compose.yaml -f compose.demo.yaml stop</pre></div>
-<p>Stopping preserves data. To try again, run the last two startup commands from the demo directory. Each run creates a new account.</p></section></main><footer class="directory"><div><b>Download</b><a href="server.html">Server</a><a href="android.html">Android</a><a href="ios.html">iOS</a></div><div><b>Resources</b><a href="photos.html">Photos</a><a href="community.html#projects">Contributor guide</a><a href="hindi.html">हिन्दी</a><a href="docs.html">Documentation</a><a href="api.html">API</a><a href="data.html">Data</a><a href="faq.html">FAQ</a></div><div><b>Project</b><a href="about.html">About</a><a href="roadmap.html">Roadmap</a><a href="./#support">Donate</a><a href="https://github.com/itspsr/bharatbox">GitHub</a></div><div><b>BharatBox</b><a href="privacy.html">Privacy</a><a href="https://github.com/itspsr/bharatbox/security">Security</a><a href="https://github.com/itspsr/bharatbox/blob/main/LICENSE">License</a><a href="https://github.com/itspsr/bharatbox/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/itspsr/bharatbox#contributors">Contributors</a></div></footer>
+<p>Stopping preserves data. To try again, run the last two startup commands from the demo directory. Each run creates a new account.</p></section></main><footer class="directory"><div><b>Download</b><a href="server.html">Server</a><a href="android.html">Android</a><a href="ios.html">iOS</a></div><div><b>Resources</b><a href="photos.html">Photos</a><a href="community.html#projects">Contributor guide</a><a href="hindi.html">हिन्दी</a><a href="docs.html">Documentation</a><a href="api.html">API</a><a href="data.html">Data</a><a href="faq.html">FAQ</a></div><div><b>Project</b><a href="about.html">About</a><a href="roadmap.html">Roadmap</a><a href="./#support">Donate</a><a href="https://github.com/itspsr/bharatbox">GitHub</a></div><div><b>BharatBox</b><a href="privacy.html">Privacy</a><a href="https://github.com/itspsr/bharatbox/security">Security</a><a href="https://github.com/itspsr/bharatbox/blob/main/LICENSE">License</a><a href="https://github.com/itspsr/bharatbox/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/itspsr/bharatbox#contributors">Contributors</a></div><p><a href="https://itspsr.github.io/bharatbox/guides/">Guides</a> <a href="https://itspsr.github.io/bharatbox/alternatives/">Compare</a></p></footer>
 <script>
 for(const button of document.querySelectorAll('[data-copy]')){
  const label=button.textContent
