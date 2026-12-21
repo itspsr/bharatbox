@@ -13,7 +13,7 @@ REQUIRED={
  'vault4GiB200MiB':['Vault process budget and recovery'],
  'lighthouse':['Website checks'],
  'artifactChecksums':['Candidate artifact verification'],
- 'hygiene':['Website checks'],
+ 'hygiene':['Website checks','Repository hygiene'],
  'assetLicenses':['Website checks'],
  'languages':['Application locale coverage'],
 }
