@@ -1,0 +1,33 @@
+name: Bug report
+description: Share a reproducible problem using sample files.
+body:
+  - type: markdown
+    attributes:
+      value: "Remove personal files, QR codes, server addresses and tokens. [Report security problems privately](https://github.com/itspsr/bharatbox/security/advisories/new)."
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Where did this happen?
+      options: [Portable, Full server, Android, Browser demo, MCP preview, Website, Other]
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: BharatBox version, operating system and browser
+      placeholder: "For example, v2.3.0 on Windows 11 with Firefox"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a clean session and use sample data.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What did you expect and what happened instead?
+    validations:
+      required: true

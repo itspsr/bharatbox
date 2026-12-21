@@ -57,7 +57,7 @@ restic snapshots
 restic restore latest --target "$(mktemp -d)"
 ```
 
-Initialize only once. Save the expected ID locally. Add `--watch` to the mirror command to back up when the selected disk mounts. It checks the mount, marker and repository, backs up a consistent SQLite snapshot plus immutable photo files and runs restic check. The restored database is under a temporary-directory path inside the restore target. Copy photos.sqlite and the hash files together into a fresh data folder, start offline, compare hashes and open several photos. Keep an independent offsite copy for 3-2-1. No automatic drive watcher yet.
+Initialize only once. Save the expected ID locally. Add `--watch` to the mirror command to back up when the selected disk mounts. It checks the mount, marker and repository, backs up a consistent SQLite snapshot plus immutable photo files and runs restic check. The restored database is under a temporary-directory path inside the restore target. Copy photos.sqlite and the hash files together into a fresh data folder, start offline, compare hashes and open several photos. Keep an independent offsite copy for 3-2-1. Keep the watcher process running for automatic checks.
 
 For a test restore, select a full snapshot ID from the same repository. Use a new destination on your computer.
 
@@ -74,3 +74,23 @@ Open Storage Hub, choose **Backup Drive**, select your Portable data folder and 
 For recovery, select a different location with enough free space. The wizard restores the latest full copy to a new BharatBox-restored folder. Open a disposable file there before moving any originals. Cancel if you cannot identify the disk.
 
 For selected files, choose **Date aur files chuno**, select a snapshot, filter by name, then choose **Preview aur verify**. Select one or more files. Choose Skip to leave conflicts alone, Keep both to add a second copy, or Overwrite to replace the matching file. Export into a separate folder. Allow space for a full temporary restore on the computer. Network drives and disks without hard links may require a local destination.
+
+## Practice recovering one photo
+
+Use a disposable Portable library and a separate test drive prepared as described above. Keep your real library disconnected. This exercise tests selected-file export.
+
+1. Create a new practice folder. In Paint or another drawing app, draw a bright triangle on a blank canvas and save it as `triangle.png` there. Keep this original for comparison.
+2. Start a fresh Portable instance in a separate writable location. Send the PNG as a file through Photo Drop and open the saved copy. Confirm the name is unchanged.
+3. In Backup Drive, select the test library’s data folder and the prepared test disk. Check its repository ID, then run **Backup aur verify**. Stop if verification fails.
+4. Choose **Date aur files chuno**, pick that snapshot and search for `triangle.png`. Choose **Preview aur verify**. Select the file and choose **Skip** for conflicts.
+5. For selected-file export, create an empty folder named `recovered` inside the practice folder and select it. For a full restore instead, choose a parent folder and let the wizard create the destination.
+6. Open both images. From the practice folder, compare the files with one command below.
+
+| System | Command | Passing result |
+| --- | --- | --- |
+| Windows PowerShell | `(Get-FileHash ./triangle.png).Hash -eq (Get-FileHash ./recovered/triangle.png).Hash` | True with no errors |
+| macOS or Linux | `cmp triangle.png recovered/triangle.png && echo Match` | Match |
+
+If either copy is missing or different, keep both copies and check the snapshot and file selection before retrying in a new empty folder. Keep your originals even after a successful test.
+
+Thanks to [@Phantom6Paradise7](https://github.com/itspsr/bharatbox/pull/103) for proposing this drill.

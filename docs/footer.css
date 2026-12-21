@@ -1,0 +1,51 @@
+/* Homepage footer */
+#bbfoot{--ink:#f3fff7;--muted:#b1c9c0;--rule:#ffffff24;display:block;width:100%;max-width:none;background:#071f1a;color:var(--muted);padding:0;margin:0;border:0;font-size:14px}
+#bbfoot .bbwrap{width:min(1140px,90%);margin:auto;gap:0;display:block}
+#bbfoot a,#bbfoot b{margin:0;color:inherit;font-size:14px;line-height:1.45;text-decoration:none;transition:color .18s,background .18s}
+#bbfoot a:hover,#bbfoot summary:hover{opacity:1;color:#affaca;text-decoration:underline}
+#bbfoot .bbrow,#bbfoot .bbbase,#bbfoot .bbnotes,#bbfoot .bbstats,#bbfoot .bbname{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#bbfoot .bbrow{padding:32px 0}
+#bbfoot .bbname{font-size:26px;font-weight:750;letter-spacing:-1px;gap:10px;color:white}
+#bbfoot .bbname img{border-radius:12px}
+#bbfoot .bbstats{gap:clamp(18px,4vw,60px)}
+#bbfoot .bbstats a{display:grid;gap:2px;font-size:13px}
+#bbfoot strong{font-size:21px;color:#aef0c8;font-variant-numeric:tabular-nums}
+#bbfoot .bbdiscover,#bbfoot .bbgrid,#bbfoot .bbbase{border-top:1px solid var(--rule);padding:28px 0}
+#bbfoot h2,#bbfoot b{color:white;font:650 16px/1.4 system-ui;letter-spacing:0;margin:0 0 6px}
+#bbfoot .bbbadges{grid-template-columns:repeat(6,minmax(0,1fr))}
+#bbfoot .bbbadges a{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:1px solid var(--rule);background:#ffffff08;min-height:58px;font-weight:650;color:white}
+#bbfoot .bbbadges a:hover{background:#154239;text-decoration:none}
+#bbfoot .bbbadges img{max-width:94%;max-height:48px;object-fit:contain}
+#bbfoot .bbbadges span{display:grid;place-items:center;border-radius:8px;width:29px;height:29px;color:#102721;font:bold 12px system-ui}
+#bbfoot .bbbadges i{font-style:normal;color:#97b4aa}
+#bbfoot .bbnotes a{font-size:13px}
+#bbfoot .bbgrid{grid-template-columns:1.6fr repeat(4,1fr);align-items:start;gap:28px}
+#bbfoot .bbgrid>div{min-width:0;gap:12px;overflow-wrap:anywhere}
+#bbfoot #support p{font:14px/1.5 system-ui;color:var(--muted);margin:0 0 6px}
+#bbfoot .bbpay{display:block;position:relative}
+#bbfoot .bbpay>a,#bbfoot .bbpay>span{display:grid;place-items:center;width:min(155px,calc(100% - 52px));height:43px;background:#233e35;color:white;border-radius:9px;font-weight:700}
+#bbfoot .bbpay>a img{width:100%;height:auto;max-height:43px;border:0}
+#bbfoot summary{position:absolute;right:0;top:0;display:grid;place-items:center;height:43px;width:44px;border:1px solid var(--rule);border-radius:10px;cursor:pointer;font-weight:700;list-style:none}
+#bbfoot details[open] summary{background:#28604c;color:white}
+#bbfoot details>div{margin-top:10px;justify-items:start;grid-template-columns:minmax(0,1fr)}
+#bbfoot details img{display:block;width:175px;max-width:100%;height:auto;padding:10px;background:white;border:0}
+#bbfoot #btc{white-space:normal;overflow-wrap:anywhere;color:white;background:transparent;padding:0;margin:0}
+#bbfoot .bbbase{font-size:13px}
+@media(max-width:1100px){#bbfoot .bbbadges{grid-template-columns:repeat(3,1fr)}#bbfoot .bbgrid{grid-template-columns:1.3fr 1fr 1fr}#bbfoot #support{grid-row:span 2}}
+@media(max-width:720px){#bbfoot .bbgrid,#bbfoot .bbbadges{grid-template-columns:repeat(2,minmax(0,1fr))}#bbfoot #support{grid-column:1/-1;grid-row:auto;max-width:320px}#bbfoot .bbstats{width:100%;gap:6px}#bbfoot .bbstats a{font-size:12px}#bbfoot .bbbadges a{font-size:13px;gap:5px}#bbfoot .bbbadges i{display:none}#bbfoot .bbbase span{order:3;width:100%}}
+@media(max-width:375px){#bbfoot .bbbadges span{display:none}#bbfoot .bbstats{display:grid;grid-template-columns:1fr 1fr}}
+
+#bbfoot details{margin:0;padding:0;border:0;background:none}
+#bbfoot .bbbadges .bbfallback,#bbfoot .bbpay .bbfallback{display:inline;width:auto;height:auto;font:650 14px system-ui;color:white}
+#bbfoot .bbbadges a:first-child .bbfallback{color:#ff977d}
+#bbfoot .bbbadges a:last-child .bbfallback{color:#ffce93}
+#bbfoot .bbpay:first-of-type>a{background:#ffdd00}
+#bbfoot .bbpay .bbfallback{color:#182320}
+#bbfoot .bbpay>a:hover{outline:2px solid #adf6c8;outline-offset:2px}
+#bbfoot .bbpay summary::-webkit-details-marker{display:none}
+
+#bbfoot .bbgrid,#bbfoot .bbgrid>div,#bbfoot .bbbadges{display:grid}
+#bbfoot .bbbadges{gap:12px}
+#bbfoot .bbgrid>div>a{min-height:28px}
+#bbfoot #load-activity{background:#b0ffdb;color:#08291e;border:none;padding:10px 16px;border-radius:24px;cursor:pointer}
+#bbfoot :focus-visible{outline:3px solid #efff87;outline-offset:3px}
