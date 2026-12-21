@@ -60,3 +60,12 @@ Freshcode | Live | [BharatBox 2.3.0](https://freshcode.club/projects/bharatbox) 
 [Top Self Hosted](https://www.topselfhosted.com/) | Already pending | The submission form identified itspsr/bharatbox as already waiting for review. | Do not resubmit.
 
 Only the Open Source Alternative screenshot was recovered. Temporary queue screenshots were lost during workspace maintenance. Freshcode has a direct public link instead.
+
+
+## 2026-12-21 · Free submissions without accounts or email
+
+| Directory | Status | Confirmation |
+| --- | --- | --- |
+| [OpenSourceChoice](https://opensourcechoice.com/) | Pending review | [Receipt](proof/osc-review.jpg) · AGPL-3.0 alternative to Google Drive, Google Photos and Dropbox. |
+| [Craftisle](https://craftisle.com/directory/) | Pending review | [Receipt](proof/craftisle-review.jpg) · Self-Hosted category. Estimated review within 2–3 business days. |
+| [OpenStore](https://openstore.site/submit) | Blocked | Hosting usage limit reached. No submission. |
