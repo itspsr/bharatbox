@@ -52,6 +52,12 @@
 | ![Connect](docs/site/assets/connect.webp) | ![Locker](docs/site/assets/locker.webp) | ![Sheets](docs/site/assets/collaborate.webp) |
 | ![Photos illustration](docs/site/assets/photos.webp) | ![Vault illustration](docs/site/assets/vault.webp) | ![Sheets illustration](docs/site/assets/sheets.webp) |
 
+3.0 का परीक्षण · ये रिकॉर्डिंग कंप्यूटर पर एक अस्थायी ड्राइव और नमूना फ़ाइलों से बनाई गई हैं।
+
+| बैकअप ड्राइव | चुनी हुई फ़ाइलें वापस लाएँ |
+| --- | --- |
+| ![बैकअप ड्राइव](docs/site/assets/drive-setup.gif) | ![चुनी हुई फ़ाइलें वापस लाएँ](docs/site/assets/select-restore.gif) |
+
 <div id="get"></div>
 
 ## डाउनलोड

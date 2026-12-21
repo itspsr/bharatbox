@@ -9,7 +9,7 @@ class Assets(unittest.TestCase):
         renders='home home-small board drive laptop phone usb photos vault reminders sheets study backup'.split()
         recordings='connect locker collaborate'.split()
         social=['social-'+s for s in ('en','hi','hinglish','night')]
-        expected={name+'.webp' for name in renders+recordings}|{name+'.jpg' for name in social}|{'sheets.gif','sheets.mp4'}
+        expected={name+'.webp' for name in renders+recordings}|{name+'.jpg' for name in social}|{n+ext for n in ('sheets','drive-setup','select-restore') for ext in ('.gif','.mp4')}
         self.assertEqual(expected,{p.name for p in folder.iterdir()})
         license=Path('ASSETS_LICENSES.md').read_text()
         self.assertIn('AGPL',license)
