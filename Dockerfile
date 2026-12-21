@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
-FROM golang:1.26-bookworm AS minio-build
+FROM golang:1.26-bookworm@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0 AS minio-build
 # MinIO RELEASE.2025-10-15T17-29-55Z, pinned to the release commit.
 ARG MINIO_VERSION=v0.0.0-20251015172955-9e49d5e7a648
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOBIN=/out go install github.com/minio/minio@${MINIO_VERSION}
 
-FROM debian:bookworm-slim AS storage
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS storage
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/* \
@@ -16,7 +16,7 @@ COPY --from=minio-build /out/minio /usr/local/bin/minio
 ENV HOME=/home/minio
 USER 1000:1000
 
-FROM node:24-bookworm-slim AS app
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS app
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci

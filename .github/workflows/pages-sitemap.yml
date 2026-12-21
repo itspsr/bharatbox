@@ -5,12 +5,14 @@ on:
     paths: ['docs/**/*.html', 'scripts/sitemap.py', '.github/workflows/pages-sitemap.yml']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: pages-sitemap
   cancel-in-progress: false
 jobs:
   sitemap:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
