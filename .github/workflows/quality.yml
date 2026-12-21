@@ -34,6 +34,13 @@ jobs:
             --test-reporter=lcov --test-reporter-destination=lcov.info \
             --test tests/*.test.ts
           grep -q '^SF:.*apps/api/src/' lcov.info
+      - name: Keep the LCOV report on GitHub
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: api-unit-lcov
+          path: lcov.info
+          retention-days: 14
+          if-no-files-found: error
       - name: Upload API unit coverage to Codecov
         id: codecov
         continue-on-error: true
@@ -67,4 +74,6 @@ jobs:
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'itspsr_bharatbox' }}
       - name: Report Codecov upload failure
         if: steps.codecov.outcome == 'failure'
-        run: exit 1
+        run: |
+          echo '::warning::Codecov upload failed. See the Codecov step and api-unit-lcov artifact.'
+          echo 'Codecov upload failed. Coverage is available in api-unit-lcov.' >> "$GITHUB_STEP_SUMMARY"
