@@ -20,6 +20,12 @@ Back up family photos and files to a spare laptop and hard drive over home Wi-Fi
 
 [![Release](https://img.shields.io/github/v/release/itspsr/bharatbox?include_prereleases)](https://github.com/itspsr/bharatbox/releases) [![CI](https://img.shields.io/github/actions/workflow/status/itspsr/bharatbox/ci.yml)](https://github.com/itspsr/bharatbox/actions) [![License](https://img.shields.io/github/license/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/blob/main/LICENSE)
 
+## Run the full workspace
+
+[Clone BharatBox and install Docker Compose](docs/INSTALL.md#full-workspace), then start the workspace and check the local server.
+
+![Animated Docker setup showing the BharatBox startup command and local health check](docs/site/assets/bharatbox-docker.gif)
+
 ## Connect your phone
 
 ![BharatBox pairing screen with the Show QR button and network selector](docs/site/assets/show-qr.gif)
