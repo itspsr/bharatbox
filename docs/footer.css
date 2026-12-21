@@ -44,9 +44,11 @@
 #bbfoot .bbpay>a:hover{outline:2px solid #adf6c8;outline-offset:2px}
 #bbfoot .bbpay summary::-webkit-details-marker{display:none}
 
-#bbfoot #support{display:grid;grid-template-columns:minmax(230px,320px) minmax(0,600px);justify-content:space-between;align-items:center;gap:32px;padding:32px 0;border-top:1px solid var(--rule)}
-#bbfoot .bboptions,#bbfoot .bbsponsor{min-width:0;gap:12px}
-#bbfoot .bbsponsor iframe{display:block;border-radius:10px;background:white}
-#bbfoot .bbsponsor a{color:#affaca;justify-self:start}
-@media(max-width:760px){#bbfoot #support{grid-template-columns:minmax(0,1fr)}#bbfoot .bboptions{max-width:320px}}
-@media(max-width:500px){#bbfoot .bbsponsor iframe{height:285px}}
+#bbfoot #support{display:grid;grid-template-columns:minmax(200px,300px) minmax(0,1fr);align-items:center;gap:28px;padding:28px 0;border-top:1px solid var(--rule)}
+#bbfoot .bbintro{gap:6px}
+#bbfoot a.bbheart{display:inline-flex;align-items:center;justify-self:start;gap:8px;background:#212830;border:1px solid #59636e;border-radius:7px;padding:0 15px;min-height:40px;color:#fff;font-weight:600;text-decoration:none}
+#bbfoot a.bbheart:hover{background:#30363d}
+#bbfoot a.bbheart:is(:hover,:focus-visible) svg{fill:#db61a2}
+#bbfoot .bboptions{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+@media(max-width:1100px){#bbfoot #support{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){#bbfoot .bboptions{grid-template-columns:minmax(0,1fr);max-width:320px;gap:12px}}
