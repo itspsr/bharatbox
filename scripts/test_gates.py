@@ -57,3 +57,17 @@ class Gates(unittest.TestCase):
         self.assertFalse(any(generate(self.data,'b'*40,runs)['automated'].values()))
         for change in ({'status':'in_progress'},{'conclusion':'failure'}):
             self.assertFalse(generate(self.data,sha,runs+[run(4,'CI',**change)])['automated']['ci'])
+
+    def test_scanner_requires_real_git_revision(self):
+        import subprocess
+        from unittest.mock import patch
+        from scripts.check_findings import is_public_commit
+        sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+        finding={'type':'Hex High Entropy String'}
+        def matches(value,extra=''):
+            line=f'    "revision": "{value}",'+extra
+            with patch.object(Path,'read_text',return_value=json.dumps({'evidence':{'revision':value}})):
+                return is_public_commit('release-gates.json',finding,line)
+        self.assertTrue(matches(sha))
+        self.assertFalse(matches('0'*40))
+        self.assertFalse(matches(sha,' extra'))
