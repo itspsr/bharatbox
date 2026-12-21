@@ -15,3 +15,7 @@ No identity documents, family photos, credentials, generated product interfaces 
 ## Desktop recovery walkthroughs
 
 The drive-setup and select-restore MP4 and GIF files are original BharatBox recordings under the same AGPL license. [The desktop test run](https://github.com/itspsr/bharatbox/actions/runs/50735127600) used the actual Tk dialogs on an isolated virtual display with a simulated removable volume, an encrypted backup and disposable text files. The MP4 sources were captured at 30 fps. The README versions are 10 fps GIFs. Physical drive behaviour remains untested.
+
+## Search and social previews
+
+The 35 JPEGs in docs/site/cards use the project's own icon, article titles and a CSS layout rendered at 1200 × 630. They are original BharatBox materials under the repository licence. Product names identify the services discussed and imply no endorsement.

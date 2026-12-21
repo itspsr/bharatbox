@@ -15,7 +15,9 @@
 
 [English](README.md) · [हिन्दी](README.hi.md) · [Hinglish](README.hinglish.md)
 
-Give family photos and documents a home on your old laptop. Connect over home Wi-Fi and use your own hard drive for ₹0 a month in software fees.
+BharatBox is an open-source, self-hosted family cloud for photo backup and personal files on a spare laptop and hard drive. Connect over home Wi-Fi with no monthly software fee. This development preview needs hardware testing. Keep an independent second backup.
+
+[Compare cloud alternatives](https://itspsr.github.io/bharatbox/alternatives/) · [Home server guides](https://itspsr.github.io/bharatbox/guides/) · [Family and study use cases](https://itspsr.github.io/bharatbox/use-cases/) · [Google Photos migration](https://itspsr.github.io/bharatbox/guides/google-photos-to-self-hosted-migration.html) · [हिन्दी](https://itspsr.github.io/bharatbox/guides/old-laptop-ko-cloud-banaye.html)
 
 **Looking for 50 beta testers.** Can you mark a photo as a favourite and find it again? [Try the two-minute demo](https://itspsr.github.io/bharatbox/try.html) with sample photos, then [tell me where you got stuck](https://github.com/itspsr/bharatbox/issues/115). No signup to try it. GitHub login required to comment.
 
