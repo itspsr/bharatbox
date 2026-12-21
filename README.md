@@ -156,9 +156,9 @@ All features are free. To support development, tap the button or scan the QR cod
 
 ## Security
 
-[OpenSSF Scorecard](https://github.com/itspsr/bharatbox/actions/workflows/scorecard.yml) checks repository practices. [API unit coverage](https://github.com/itspsr/bharatbox/actions/workflows/quality.yml) measures API TypeScript files loaded by the root unit tests. Download the `api-unit-lcov` artifact from a run for the report. These checks do not certify the security of stored files.
+[OpenSSF Scorecard](https://github.com/itspsr/bharatbox/actions/workflows/scorecard.yml) checks repository practices. [CodeQL](https://github.com/itspsr/bharatbox/actions/workflows/codeql.yml) analyzes JavaScript, TypeScript, Python and GitHub Actions workflows. [API unit coverage](https://github.com/itspsr/bharatbox/actions/workflows/quality.yml) measures API TypeScript files loaded by the root unit tests. Download the `api-unit-lcov` artifact from a run for the report. These checks do not certify the security of stored files.
 
-Report security issues privately by email.
+Follow the [security policy](SECURITY.md) to [report a vulnerability privately](https://github.com/itspsr/bharatbox/security/advisories/new).
 
 ## License
 
