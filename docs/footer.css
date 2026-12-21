@@ -52,3 +52,10 @@
 #bbfoot .bboptions{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
 @media(max-width:1100px){#bbfoot #support{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){#bbfoot .bboptions{grid-template-columns:minmax(0,1fr);max-width:320px;gap:12px}}
+
+#bbfoot .bbgrid,#bbfoot .bbgrid>div,#bbfoot .bbbadges{display:grid}
+#bbfoot .bbbadges{gap:12px}
+#bbfoot .bbgrid>div>a{min-height:28px}
+#bbfoot #load-activity{background:#b0ffdb;color:#08291e;border:none;padding:10px 16px;border-radius:24px;cursor:pointer}
+#bbfoot :focus-visible{outline:3px solid #efff87;outline-offset:3px}
+#bbfoot .bbintro,#bbfoot .bboptions{display:grid}
