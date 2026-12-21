@@ -19,6 +19,8 @@ jobs:
           npx --yes markdownlint-cli README*.md ASSETS_LICENSES.md CHANGELOG.md docs/FAMILY.md
       - name: Test mobile and desktop on each homepage
         run: |
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/qa" lighthouse@13.9.1 @sparticuz/chromium@158.0.1
+          export CHROME_PATH=$(cd "$RUNNER_TEMP/qa" && node --input-type=module -e 'import chromium from "@sparticuz/chromium";console.log(await chromium.executablePath())')
           mkdir -p "$RUNNER_TEMP/site"
           ln -s "$PWD/docs" "$RUNNER_TEMP/site/bharatbox"
           python -m http.server 8723 --bind 127.0.0.1 -d "$RUNNER_TEMP/site" >/dev/null 2>&1 &
@@ -28,10 +30,12 @@ jobs:
             for mode in mobile desktop; do
               args=()
               if [[ $mode == desktop ]]; then args+=(--preset=desktop); fi
-              npx --yes lighthouse@13.9.1 "http://127.0.0.1:8723/bharatbox/$lang" "${args[@]}" --quiet --chrome-flags="--headless --disable-gpu --no-sandbox" --output=json --output-path=/tmp/check.json
+              "$RUNNER_TEMP/qa/node_modules/.bin/lighthouse" "http://127.0.0.1:8723/bharatbox/$lang" "${args[@]}" --quiet --chrome-flags="--headless --disable-gpu --no-zygote --disable-dev-shm-usage --no-sandbox" --output=json --output-path=/tmp/check.json
               python - <<'PY'
           import json
           r=json.load(open('/tmp/check.json'))
+          print(r['finalDisplayedUrl'],r['configSettings']['formFactor'])
+          print({k:r['audits'][k]['numericValue'] for k in ('first-contentful-paint','largest-contentful-paint','total-blocking-time','cumulative-layout-shift')})
           for cat,minimum in [('performance',.90),('accessibility',1),('best-practices',.95),('seo',1)]:
               score=r['categories'][cat]['score']
               print(cat,score)

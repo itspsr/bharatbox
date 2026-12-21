@@ -1,5 +1,7 @@
 name: CI
 on: [push, pull_request]
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
 permissions:
   contents: read
 jobs:

@@ -23,6 +23,7 @@ for page,soup in pages.items():
         count+=1
 for path,lang in languages.items():
     soup=pages[root/path/'index.html']
+    assert soup.style.string.strip()==(root/'site/family.css').read_text().strip()
     assert soup.html['lang']==lang and soup.select_one('[rel=canonical]')['href']==base+path
     for suffix,code in languages.items():
         assert soup.select_one(f'head link[hreflang="{code}"]')['href']==base+suffix
