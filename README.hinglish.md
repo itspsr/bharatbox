@@ -126,6 +126,8 @@ Disk aur bijli ka kharcha aapka hai. Software ki subscription nahi hai.
 
 Development mein madad ke liye button dabayein ya QR scan karein.
 
+**[Sponsor @itspsr on GitHub](https://github.com/sponsors/itspsr)**
+
 [<img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60">](https://www.buymeacoffee.com/Bharatboxcloud)
 
 [<img src="docs/buy-me-a-coffee-qr.png" alt="BharatBox · Buy Me a Coffee QR" width="210" height="210">](https://www.buymeacoffee.com/Bharatboxcloud)

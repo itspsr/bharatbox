@@ -1,4 +1,4 @@
-# BharatBox · v3.0 Release Candidate in progress
+# BharatBox · v3.0 development preview
 
 <div align="center">
 
@@ -125,6 +125,8 @@ You provide storage, electricity and a backup drive. The software has no subscri
 ## Support BharatBox
 
 All features are free. To support development, tap the button or scan the QR code.
+
+**[Sponsor @itspsr on GitHub](https://github.com/sponsors/itspsr)**
 
 [<img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60">](https://www.buymeacoffee.com/Bharatboxcloud)
 
