@@ -84,3 +84,10 @@ Only the Open Source Alternative screenshot was recovered. Temporary queue scree
 - FOSS United · Blocked. No working new-topic composer was available in Project Showcase.
 
 Both invitations direct volunteers to the sample demo. The goal is 50 testers. Count actual feedback separately from post views.
+
+
+## 2026-12-21 · Beta directories
+
+- [Ossium](https://ossium.in/submit-oss) — Pending review. [Submission received](proof/ossium-bharatbox.jpg). The guidelines mention a minimum of 17 GitHub stars.
+- [BetaUser](https://betauser.com/submit/) — Unconfirmed. Browser policy blocked the final submission action. Check before retrying.
+- [Beta Testers Hub](https://betatestershub.com/startups/) — Not submitted. CAPTCHA and contact email required.
