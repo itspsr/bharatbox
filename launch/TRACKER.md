@@ -1,6 +1,6 @@
-# Launch tracker · 20 December 2026
+# Launch tracker · 21 December 2026
 
-Three free submissions, no purchases. Fazier date selected. Dates are checks unless a receipt or prior submission is shown. Links for blocked entries are starting points only.
+Seven new free submissions across both rounds, including Freshcode. No purchases. Fazier date selected. Dates are checks unless a receipt or prior submission is shown. Links for blocked entries are starting points only.
 
 Platform | Status | Page | Date | Evidence or next step
 ---|---|---|---|---
@@ -46,3 +46,17 @@ Free listing confirmed on maker profile with five images and maker comment. All 
 - [docusmartly](https://fazier.com/launches/docusmartly) · [Comment screenshot](proof/faz-c0.jpg)
 - [notch-now](https://fazier.com/launches/notch-now) · [Comment screenshot](proof/faz-c1.jpg)
 - [seasonal-closet-organizer](https://fazier.com/launches/seasonal-closet-organizer) · [Comment screenshot](proof/faz-c2.jpg)
+
+## Five additional directories · 21 December 2026
+
+Four new submissions on 20 December. One prior queue entry confirmed. No signup or payment. No repeat submissions during the 21 December check.
+
+Platform | Status | Evidence | Next step
+---|---|---|---
+Freshcode | Live | [BharatBox 2.3.0](https://freshcode.club/projects/bharatbox) opened and verified again on 21 December | Update with future releases. Original listing text shared under CC BY-SA. Software remains AGPL-3.0.
+[AppsGit](https://appsgit.com/apps?q=BharatBox) | Pending review | Repository accepted into the review queue. Approved apps usually appear within a week. | Check by 27 December.
+[Open Source Alternative](https://opensourcealternative.dev/) | Pending review | [Receipt](proof/osa-confirmation.jpg) · OSA-H605B7Q9 · [Footer link](https://github.com/itspsr/bharatbox/commit/5dab3cfecc9cb128584142607bfe60e3ad419df8) verified on the site | Check after the next weekly update.
+[OpenListing](https://www.altftool.com/project-listing/directory?q=BharatBox) | Pending review | Form confirmed submission for review. Required contact supplied. Marketing declined. | Check directory and submission email.
+[Top Self Hosted](https://www.topselfhosted.com/) | Already pending | The submission form identified itspsr/bharatbox as already waiting for review. | Do not resubmit.
+
+Only the Open Source Alternative screenshot was recovered. Temporary queue screenshots were lost during workspace maintenance. Freshcode has a direct public link instead.
