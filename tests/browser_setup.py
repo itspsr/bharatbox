@@ -31,6 +31,13 @@ def landing(page,base,width):
         expect(page.locator('link[rel=canonical]')).to_have_attribute('href','https://itspsr.github.io/bharatbox/'+path)
         assert page.evaluate("document.querySelector('.packet').getAnimations().length===0")
         assert page.evaluate('[...document.querySelectorAll("a[href^=\'#\']")].every(a=>document.getElementById(a.hash.slice(1)))')
+        for anchor,guide in [('setup','INSTALL'),('pendrive','PENDRIVE'),('remote-access','REMOTE_ACCESS')]:
+            target=page.locator('#'+anchor)
+            expect(target.locator('h2')).to_have_count(1)
+            expect(target.locator(f'a[href$="/{guide}.md"]')).to_have_count(1)
+            expect(target.locator('article' if anchor=='setup' else 'li')).to_have_count(3)
+            page.locator(f'.startlinks a[href="#{anchor}"]').first.click()
+            expect(target).to_be_in_viewport()
         for mode in ['dark','light']:
             if page.locator('html').get_attribute('data-mode')!=mode:
                 page.click('.theme')
