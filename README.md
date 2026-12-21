@@ -17,6 +17,8 @@
 
 Give family photos and documents a home on your old laptop. Connect over home Wi-Fi and use your own hard drive for ₹0 a month in software fees.
 
+**Looking for 50 beta testers.** Can you mark a photo as a favourite and find it again? [Try the two-minute demo](https://itspsr.github.io/bharatbox/try.html) with sample photos, then [tell me where you got stuck](https://github.com/itspsr/bharatbox/issues/115). No signup to try it. GitHub login required to comment.
+
 ![Sheets · two browser sessions](docs/site/assets/sheets.gif)
 
 <details>

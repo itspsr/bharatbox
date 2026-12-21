@@ -69,3 +69,8 @@ Only the Open Source Alternative screenshot was recovered. Temporary queue scree
 | [OpenSourceChoice](https://opensourcechoice.com/) | Pending review | [Receipt](proof/osc-review.jpg) · AGPL-3.0 alternative to Google Drive, Google Photos and Dropbox. |
 | [Craftisle](https://craftisle.com/directory/) | Pending review | [Receipt](proof/craftisle-review.jpg) · Self-Hosted category. Estimated review within 2–3 business days. |
 | [OpenStore](https://openstore.site/submit) | Blocked | Hosting usage limit reached. No submission. |
+
+
+## 2026-12-21 · Beta testing campaign
+
+[GitHub issue #115](https://github.com/itspsr/bharatbox/issues/115) is live. Goal of 50 volunteers. No participant count claimed. The README, homepage and browser demo invite visitors to test photo favourites with sample data. GitHub login is required for comments.
