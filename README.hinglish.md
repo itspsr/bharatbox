@@ -52,6 +52,12 @@ Purane laptop aur hard drive ko ghar ka photo cloud aur family locker banayein. 
 | ![Connect](docs/site/assets/connect.webp) | ![Locker](docs/site/assets/locker.webp) | ![Sheets](docs/site/assets/collaborate.webp) |
 | ![Photos illustration](docs/site/assets/photos.webp) | ![Vault illustration](docs/site/assets/vault.webp) | ![Sheets illustration](docs/site/assets/sheets.webp) |
 
+3.0 testing · Demo drive aur sample files ke saath desktop recording.
+
+| Backup Drive | Files wapas laayein |
+| --- | --- |
+| ![Backup Drive](docs/site/assets/drive-setup.gif) | ![Files wapas laayein](docs/site/assets/select-restore.gif) |
+
 <div id="get"></div>
 
 ## Downloads

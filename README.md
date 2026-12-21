@@ -52,6 +52,12 @@ Give family photos and documents a home on your old laptop. Connect over home Wi
 | ![Connect](docs/site/assets/connect.webp) | ![Locker](docs/site/assets/locker.webp) | ![Sheets](docs/site/assets/collaborate.webp) |
 | ![Photos illustration](docs/site/assets/photos.webp) | ![Vault illustration](docs/site/assets/vault.webp) | ![Sheets illustration](docs/site/assets/sheets.webp) |
 
+3.0 in testing · Desktop recordings with a simulated drive and sample documents.
+
+| Backup Drive | Restore selected files |
+| --- | --- |
+| ![Backup Drive](docs/site/assets/drive-setup.gif) | ![Restore selected files](docs/site/assets/select-restore.gif) |
+
 <div id="get"></div>
 
 ## Downloads
