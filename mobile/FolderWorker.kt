@@ -118,6 +118,13 @@ class FolderPicker(private val activity: MainActivity) {
         channel.setMethodCallHandler { call, reply ->
             try {
                 when (call.method) {
+                    "manufacturer" -> reply.success(android.os.Build.MANUFACTURER)
+                    "appSettings" -> {
+                        val intent=Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package",activity.packageName,null))
+                        val opened=runCatching { activity.startActivity(intent) }.isSuccess
+                        reply.success(opened)
+                    }
                     "pocketChoose" -> {
                         check(pending == null)
                         pocketPicking = true
@@ -142,7 +149,12 @@ class FolderPicker(private val activity: MainActivity) {
                             }
                         }
                     }
-                    "status" -> reply.success(activity.prefs().getString("status", "Off"))
+                    "status" -> {
+                        val prefs=activity.prefs()
+                        val last=prefs.getLong("lastSuccess",0L)
+                        val date=if(last>0) java.text.DateFormat.getDateTimeInstance().format(java.util.Date(last)) else "No files saved yet"
+                        reply.success(prefs.getString("status","Off")+"\nLast file saved: "+date)
+                    }
                     "stop" -> {
                         config = null
                         activity.stopFolder()
@@ -184,7 +196,7 @@ class FolderPicker(private val activity: MainActivity) {
             activity.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             val id = UUID.randomUUID().toString()
             activity.prefs().edit().putString("folder", uri.toString()).putString("config", encrypted)
-                .putString("id",id).putString("status","Queued · Wi-Fi aur charging ka intezaar").commit()
+                .putString("id",id).putString("status","Queued · waiting for Wi-Fi and charging").commit()
             val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED)
                 .setRequiresCharging(mode != "import").setRequiresBatteryNotLow(true).build()
             val request = PeriodicWorkRequestBuilder<FolderWorker>(30,TimeUnit.MINUTES)
@@ -201,6 +213,8 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
     private val id = inputData.getString("id")
     private fun active() = !isStopped && id != null && id == prefs.getString("id",null)
     private lateinit var config: JSONObject
+    private class BatchPaused : Exception()
+    private var deadline=Long.MAX_VALUE
     private class Expired : Exception()
     private class PinChanged : Exception()
     private fun digest(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
@@ -271,6 +285,7 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                 check(active())
                 val prior=known[number]
                 if (prior==null) {
+                    if (android.os.SystemClock.elapsedRealtime() >= deadline) throw BatchPaused()
                     val started = android.os.SystemClock.elapsedRealtime()
                     request("PUT",path+"/parts/"+number,bytes,true)
                     // Cap each scheduled transfer at 4 MiB/s.
@@ -293,7 +308,8 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
     }
     override fun doWork(): Result {
         if (!active()) return Result.success()
-        var done = 0
+        val startedAt = android.os.SystemClock.elapsedRealtime()
+        deadline=startedAt+480000L
         var failed = 0
         fun status(text: String) {
             if (!active()) return
@@ -316,7 +332,7 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
             if (!once) {
                 val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
                 if (cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) != true) {
-                    status("Wi-Fi ka intezaar")
+                    status("Waiting for Wi-Fi")
                     return Result.retry()
                 }
             }
@@ -344,9 +360,9 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                         val stamp = doc+"|"+size+"|"+cursor.getLong(3)
                         val hash = Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(stamp.toByteArray()),Base64.NO_WRAP)
                         if (prefs.contains(hash)) continue
-                        if (done >= 20) {
-                            status("$total save ho gaye · aur files baaki hain")
-                            return Result.success()
+                        if (android.os.SystemClock.elapsedRealtime()-startedAt >= 480000L) {
+                            status("$total saved · more files queued")
+                            return Result.retry()
                         }
                         try {
                             val suffix = hash.take(12).replace('/','_').replace('+','-')
@@ -354,10 +370,12 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                             send(Docs.buildDocumentUriUsingTree(root,doc),target,size,hash)
                             if (active()) {
                                 total++
-                                prefs.edit().putBoolean(hash,true).putInt("count",total).commit()
-                                done++
-                                status("$total save ho gaye")
+                                check(prefs.edit().putBoolean(hash,true).putInt("count",total).putLong("lastSuccess",System.currentTimeMillis()).commit())
+                                status("$total saved")
                             }
+                        } catch (_: BatchPaused) {
+                            status("$total saved · large file paused, retry scheduled")
+                            return Result.retry()
                         } catch (e: Expired) { throw e }
                         catch (e: PinChanged) { throw e }
                         catch (_: Exception) { failed++ }
@@ -365,15 +383,15 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                 }
             }
             if (failed > 0 && (!once || runAttemptCount < 3)) {
-                status("Backup ruka · dobara try hoga")
+                status("Backup paused · retry scheduled")
                 return Result.retry()
             }
             if (once && failed == 0 && active()) {
                 ctx.stopFolder()
                 prefs.edit().putString("status","Import complete · "+total+" saved").apply()
-            } else status("$total save ho gaye · $failed mein dikkat")
+            } else status("$total saved · $failed failed")
         } catch (_: PinChanged) {
-            status("Server badla hai · folder dobara chuno")
+            status("Server changed · select the folder again")
             return Result.failure()
         } catch (_: Expired) {
             if (active()) {
@@ -381,7 +399,7 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                 prefs.edit().putString("status","Session expired · sign in and select again").apply()
             }
         } catch (_: Exception) {
-            status("Backup ruka · folder aur Wi-Fi check karo")
+            status("Backup paused · check your folder and Wi-Fi")
             if (active() && runAttemptCount<3) return Result.retry()
         }
         return Result.success()

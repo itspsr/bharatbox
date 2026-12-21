@@ -3,19 +3,31 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const {createHash,randomBytes} = require('node:crypto')
-const {DatabaseSync} = require('node:sqlite')
+const migrate=require('./migrate.cjs')
+const {readiness}=require('./health.cjs')
 const {createServer} = require('node:http')
 const QR = require('qrcode')
 const {spawn} = require('node:child_process')
 const root = process.env.BB_DATA || path.join(require('node:sea').isSea() ? path.dirname(process.execPath) : process.cwd(),'bharatbox_data')
 fs.mkdirSync(root,{recursive:true,mode:0o700})
-const db = new DatabaseSync(path.join(root,'photos.sqlite'))
-db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
-CREATE TABLE IF NOT EXISTS photos(hash TEXT PRIMARY KEY,name TEXT,size INTEGER,added INTEGER);
-CREATE TABLE IF NOT EXISTS pending(id TEXT PRIMARY KEY,name TEXT,size INTEGER,sha TEXT,updated INTEGER);
-CREATE TABLE IF NOT EXISTS trash(hash TEXT PRIMARY KEY);
-CREATE TABLE IF NOT EXISTS desk(id INTEGER PRIMARY KEY,revision INTEGER,data TEXT);
-CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(name,hash UNINDEXED);`)
+if(process.argv.includes('--dry-run')){
+ console.log(JSON.stringify(migrate(root,{dry:true})))
+ process.exit(0)
+}
+let db
+try{
+ db=migrate(root)
+ const issue=readiness(db,root,true)
+ if(issue){
+  db.close()
+  console.error(issue+(issue==='BB_LOW_SPACE'?': Free up space on this drive.':': Check folder access.'))
+  process.exit(1)
+ }
+ db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;')
+}catch{
+ console.error('BB_STORAGE: Startup stopped. Keep the original folder and check the database and free space.')
+ process.exit(1)
+}
 const token = () => randomBytes(24).toString('hex')
 const admin = token()
 const fileKey = hash => require('node:crypto').createHmac('sha256',admin).update(hash).digest('hex')
@@ -35,11 +47,11 @@ body{margin:auto;max-width:900px;padding:5vw;background:#f4faf7;color:#0b392f;fo
 section{background:white;border:1px solid #cedeD7;border-radius:20px;padding:24px;margin:20px 0}h1{line-height:1.1;font-size:clamp(32px,5vw,60px);letter-spacing:-.045em}
 button,input{font:inherit;padding:12px;max-width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #789789}button{background:#0b392f;color:white;cursor:pointer}
 #list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px}a{overflow-wrap:anywhere;color:inherit}img{width:100%;max-width:320px;aspect-ratio:1;object-fit:cover;border-radius:12px}progress{accent-color:#147453;width:100%}details{padding:16px 0;border-bottom:1px solid #daebe2}summary{font-weight:bold;cursor:pointer}textarea{width:100%;box-sizing:border-box;font:inherit;padding:12px}#sheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}#sheet input{min-width:0}input,button{margin:3px 0}button:hover{background:#145744}#code img{object-fit:contain}body{overflow-wrap:anywhere}#live input,button{min-width:0;max-width:100%}#lang{padding:8px;border-radius:10px}#review figure{margin:12px 0}#review img{object-fit:contain}#list a{padding:10px;background:#eff7f4;border-radius:12px}button:focus-visible{outline:3px solid #f49a30}</style>
-<b>◈ BharatBox · 2.3 · Reliability Beta</b>
-<select id="lang" aria-label="Language"><option>हिन्दी</option><option>English</option><option>தமிழ்</option><option>తెలుగు</option><option>मराठी</option><option>বাংলা</option><option>ગુજરાતી</option></select><h1 id="title">Photo Drop</h1><div id="health"></div>
-<section id="host" hidden>${process.env.BB_PI==='1'?'<details open id="piWelcome"><summary>Pi par pehli baar? · Beta</summary><ol><li>Pi desktop par apna account set karo. Phone aur Pi ko ek Wi-Fi se jodo.</li><li>Neeche QR dikhao dabao. Phone mein BharatBox kholo aur Scan server QR chuno.</li><li>Ek sample photo bhejo. Pi par Drive mein photo kholkar dekho. Phir sharing band karo.</li></ol></details>':''}<b>1 · Server chalu hai</b><p>2 · BharatBox app mein Scan server QR chuno. Sirf apne private Wi-Fi par use karo. QR se 10 minute tak koi bhi upload kar sakta hai.</p>
+<b>◈ BharatBox · 3.0 development preview</b>
+<select id="lang" aria-label="Language"><option>हिन्दी</option><option selected>English</option><option>தமிழ்</option><option>తెలుగు</option><option>मराठी</option><option>বাংলা</option><option>ગુજરાતી</option><option>Hinglish</option></select><h1 id="title">Photo Drop</h1><div id="health"></div>
+<section id="host" hidden>${process.env.BB_PI==='1'?'<details open id="piWelcome"><summary>First time on Pi?</summary><ol><li>Set up your Pi desktop and connect both devices to the same Wi-Fi.</li><li>Select Show QR. Open BharatBox on your phone and choose Scan server QR.</li><li>Send one photo. Open it in Drive on the Pi, then stop sharing.</li></ol></details>':''}<b>1 · Connect a phone</b><p>2 · On your home Wi-Fi, choose Scan server QR in the phone app. Only share this ten-minute invitation with the intended sender.</p>
 <select id="network" aria-label="Wi-Fi address"><option value="">Wi-Fi / Hotspot</option></select> <button id="pair">QR dikhao</button> <button id="stop">Sharing band karo</button><div id="code"></div>
-<details><summary id="router">Router nahi hai?</summary><ol><li>Phone ka hotspot on karo.</li><li>Laptop ko isi hotspot se jodo. Baaki Wi-Fi disconnect karo.</li><li>QR banao aur phone par BharatBox se scan karo. Pehle sample photo bhejo.</li></ol><button id="hotspot">Hotspot QR</button><p>Connection fail? Kuch phones connected devices ko alag rakhte hain. Private router try karo.</p></details></section>
+<details><summary id="router">Router nahi hai?</summary><ol><li>Turn on your phone hotspot.</li><li>Connect the laptop to the hotspot.</li><li>Create a QR and scan it with BharatBox. Send a sample photo first.</li></ol><button id="hotspot">Hotspot QR</button><p>Some hotspots isolate devices. Try a private router if pairing fails.</p></details></section>
 <section><h2>3 · Photos bhejo</h2>Original quality · 1 GB each<p><input aria-label="Photos" id="files" type="file" multiple ></p>
 <button id="send">Backup shuru karo</button><progress id="bar" value="0"></progress><output id="status" aria-live="polite"></output></section>
 <section id="library" hidden><h2>Drive · Photos</h2><button id="wa">WhatsApp media</button> <button id="all">Sab dekho</button><button id="checkphotos">Review · Beta</button><button id="trash">Trash</button><p>Latest 200 files · Photo dekhkar decide karo. Trash se restore kar sakte ho. Disk space free nahi hoga.</p><div id="review"></div><input type="search" id="query" placeholder="Goa trip 2025" aria-label="Naam se dhoondo"><p id="count"></p><div id="list"></div></section>
@@ -47,9 +59,9 @@ button,input{font:inherit;padding:12px;max-width:100%;box-sizing:border-box;bord
 <details><summary id="notesLabel">Notes</summary><textarea maxlength="60000" id="notes" rows="6" aria-label="Family note"></textarea></details>
 <details><summary><span id="taskLabel">Reminders</span> <span id="due"></span></summary><input id="task" placeholder="Renew insurance" aria-label="Reminder"><input type="datetime-local" aria-label="Due" id="when"></details>
 <details><summary>Sheets</summary><p id="sheetLabel">Household budget</p><div id="sheet"></div><output id="total"></output></details>
-<details><summary>Live Sheets · Beta</summary><p>Same computer par do tabs kholo. Offline edits ke liye tab khula rakho. <output id="presence"></output></p>${liveGrid}<p><button id="history">Pichhle badlav</button><button id="checkpoint">Naam dekar rakho</button><select aria-label="Pichhle badlav" id="versions"></select><button id="restoreSheet">Wapas lao</button> Yellow cell par koi aur kaam kar raha hai.</p>${remote?'<button id="invite">10 min editor QR</button> <button id="revoke">Access band karo</button><div id="inviteCode"></div>':''}</details>
+<details><summary>Live Sheets · Beta</summary><p>Open two tabs to work together. Keep them open while offline. <output id="presence"></output></p>${liveGrid}<p><button id="history">Pichhle badlav</button><button id="checkpoint">Naam dekar rakho</button><select aria-label="Pichhle badlav" id="versions"></select><button id="restoreSheet">Wapas lao</button> Yellow cells show other editors.</p>${remote?'<button id="invite">10 min editor QR</button> <button id="revoke">Access band karo</button><div id="inviteCode"></div>':''}</details>
 <button id="save">Save workspace</button> <output id="saved"></output>
-<details><summary>Vault · 4 GiB beta</summary><p>Keep the recovery file offline. Select it to encrypt or recover. Download a saved .bbvault from Drive before opening it.</p>
+<details><summary>Vault · 4 GiB beta</summary><p>Keep the recovery file offline. Select it to encrypt or recover. Download a saved .bbvault from Drive before opening it. Large files may need over 500 MiB of memory and twice the file size in free space.</p>
 <button id="recover">Create recovery file</button><p><label>Recovery file <input type="file" id="backup"></label></p>
 <label>Document <input type="file" id="private"></label><p><label>Passphrase (12+ characters) <input type="password" id="pass" autocomplete="off"></label></p>
 <button id="lock">Encrypt and save</button><button id="unlock">Decrypt copy</button> <output id="state"></output></details></section>
@@ -62,10 +74,11 @@ const labels=[
  ['ఫోటోలు పంపండి','బ్యాకప్ ప్రారంభించండి','QR చూపించు'],
  ['फोटो पाठवा','बॅकअप सुरू करा','QR दाखवा'],
  ['ছবি পাঠান','ব্যাকআপ শুরু করুন','QR দেখান'],
- ['ફોટા મોકલો','બેકઅપ શરૂ કરો','QR બતાવો']
+ ['ફોટા મોકલો','બેકઅપ શરૂ કરો','QR બતાવો'],
+ ['Photos bhejo','Backup shuru karo','QR dikhao']
 ]
 const words=${JSON.stringify(require('./locale.json'))}
-const locales=['hi-IN','en-IN','ta-IN','te-IN','mr-IN','bn-IN','gu-IN']
+const locales=['hi-IN','en-IN','ta-IN','te-IN','mr-IN','bn-IN','gu-IN','hi-Latn']
 let visible=0
 function localCount(){
  const i=el('lang').selectedIndex,loc=locales[i]
@@ -83,7 +96,7 @@ function language(){
  el('pair').textContent=pair
 }
 el('lang').onchange=()=>{language();try{localStorage.setItem('bbLocale',document.documentElement.lang)}catch{}}
-try{el('lang').selectedIndex=Math.max(0,locales.indexOf(localStorage.getItem('bbLocale')))}catch{}
+try{el('lang').selectedIndex=locales.includes(localStorage.getItem("bbLocale"))?locales.indexOf(localStorage.getItem("bbLocale")):1}catch{}
 if(location.hostname==='127.0.0.1')language()
 async function api(url,body,offset=0){
  const r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'X-Offset':String(offset)},body})
@@ -192,7 +205,11 @@ async function handle(req,res){
   setTimeout(()=>{if(invite.active===access){invite.active=null;revoke()}},600000).unref()
   return json({qr:await QR.toDataURL(remote+'/shared#'+access,{width:320})})
  }
- if(p==='/api/health'||p==='/health')return json({ok:true})
+ if(p==='/api/health'||p==='/health'){
+  const issue=readiness(db,root)
+  if(issue){res.statusCode=503;return json({ok:false,code:issue})}
+  return json({ok:true})
+ }
  if(p==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(page)}
  const api=p.startsWith('/api/drive/')
  if(api&&!owner)return fail(401)

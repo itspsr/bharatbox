@@ -48,5 +48,6 @@ try{
  const name=await openStream(await openAsBlob(cipher),{recovery},async bytes=>{b.update(bytes)})
  assert.equal(name,source.name)
  assert.equal(a.digest('hex'),b.digest('hex'))
+ if(process.env.BB_MAX_MIB)assert.ok(process.resourceUsage().maxRSS<=Number(process.env.BB_MAX_MIB)*1024,'Vault RSS exceeded limit')
  console.log('Kill, reject, checkpoint resume and recovery passed',size,'bytes. Peak RSS MiB',Math.ceil(process.resourceUsage().maxRSS/1024))
 }finally{if(!child)rmSync(dir,{recursive:true,force:true})}

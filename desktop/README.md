@@ -4,7 +4,7 @@
 
 From the extracted root with Docker Desktop running, use `py -3 desktop/server.py` on Windows or `python3 desktop/server.py` on Mac. Select your dedicated drive and start. Use the same launcher and volume for each restart. The normal server scripts use a different Docker project.
 
-# Pocket Server · copy new files both ways
+## Pocket Server · copy new files both ways
 
 Use Python 3.11+ and a dedicated folder on NTFS or APFS. Start Browser file access in Beta 13. Browser file access uses unencrypted HTTP. Anyone with the link on your network can read the entire selected Pocket inbox and upload files. Use trusted Wi-Fi only. In the browser upload a folder named Desktop or start with local files.
 
@@ -15,7 +15,7 @@ python desktop/pocket_sync.py ./Pocket --apply --watch
 
 Enter the session link at the prompt. First preview, then copy every minute. Only Shared/Desktop is paired. No overwrite, merge or deletion. Existing paths are skipped even if contents differ. Removing one side causes a new copy on the next pass. Stop with Ctrl+C. Windows and macOS hardware validation pending.
 
-# Desktop snapshots · experimental
+## Desktop snapshots · experimental
 
 Python 3.11+ on Windows or macOS. Run from the project root with a dedicated local folder on a filesystem supporting hard links.
 
@@ -23,7 +23,7 @@ Python 3.11+ on Windows or macOS. Run from the project root with a dedicated loc
 python desktop/sync.py https://cloud.example.org ./BharatBoxCopies --interval 300
 ```
 
-Replace the example with your trusted HTTPS origin. For the local Compose server use http://localhost:8080. Use python3 on macOS or py on Windows as needed. Sign in interactively. Remote use requires an already reachable HTTPS server, for example over your private network. This tool does not set up remote networking.
+Replace the example with your trusted HTTPS origin. For the local Compose server use <http://localhost:8080>. Use python3 on macOS or py on Windows as needed. Sign in interactively. Remote use requires an already reachable HTTPS server, for example over your private network. This tool does not set up remote networking.
 
 Each pass reads files directly in Drive root or the folder specified by `--folder UUID`. A new current version gets its own local filename containing the version ID. Existing paths are skipped. Local edits, older copies, and deleted server files remain on disk. Subfolders, uploads and deletions are outside this preview. Use a separate destination per account. Check disk space before starting.
 

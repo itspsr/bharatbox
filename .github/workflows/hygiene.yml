@@ -1,0 +1,17 @@
+name: Repository hygiene
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  hygiene:
+    name: Repository hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          python -m pip install detect-secrets
+          detect-secrets scan --no-verify > "$RUNNER_TEMP/findings.json"
+          python scripts/check_findings.py "$RUNNER_TEMP/findings.json"

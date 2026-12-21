@@ -38,15 +38,25 @@ test('cold backup and restore to a fresh project preserves TOTP and file bytes',
     { stdio: 'inherit', env });
   const compose = (...args) => execFileSync('docker', ['compose', ...args], { encoding: 'utf8' });
   const source = JSON.parse(compose('config', '--format', 'json')).name;
-  const services = Object.fromEntries(['api', 'worker', 'web', 'storage'].map(name =>
-    [name, { image: source + '-' + name }]));
-  writeFileSync(dir + '/images.json', JSON.stringify({ services }));
-  compose('stop');
-  snapshot('backup', process.env);
-  const target = { ...process.env, COMPOSE_PROJECT_NAME: project };
-  snapshot('restore', target);
-  assert.throws(() => snapshot('restore', target), 'Reject writing over existing volumes');
-  compose('-p', project, '-f', 'compose.yaml', '-f', dir + '/images.json', 'up', '--no-build', '--wait');
+  if (process.env.HISTORICAL_VERSION) {
+    const upgrade = (...args) => execFileSync('python', [
+      'scripts/migrate_volumes.py', source, project, process.env.HISTORICAL_VERSION,
+      dir + '/snapshot.gpg', key, ...args,
+    ], { encoding: 'utf8' }).trim();
+    assert.equal(upgrade('--dry-run'), 'ready for cold copy');
+    assert.equal(upgrade(), 'upgraded');
+    assert.equal(upgrade(), 'already upgraded');
+  } else {
+    const services = Object.fromEntries(['api', 'worker', 'web', 'storage'].map(name =>
+      [name, { image: source + '-' + name }]));
+    writeFileSync(dir + '/images.json', JSON.stringify({ services }));
+    compose('stop');
+    snapshot('backup', process.env);
+    const target = { ...process.env, COMPOSE_PROJECT_NAME: project };
+    snapshot('restore', target);
+    assert.throws(() => snapshot('restore', target), 'Reject writing over existing volumes');
+    compose('-p', project, '-f', 'compose.yaml', '-f', dir + '/images.json', 'up', '--no-build', '--wait');
+  }
   cookie = undefined;
   const login = await request('auth/login', { ...credentials, code: totp(secret, Math.max(Date.now(), enrollment + 30000)) });
   cookie = login.headers.get('set-cookie').split(';')[0];

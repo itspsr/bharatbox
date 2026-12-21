@@ -100,6 +100,4 @@ Integrated PR #21 with corrected upload destinations. The Android guide compares
 
 ## December 17, 2026 · Discovery
 
-
 ## December 17, 2026 · Search guides
-

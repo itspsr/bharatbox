@@ -73,6 +73,12 @@ export async function unseal(data: Blob, credential: { password: string } | { re
 // original filename and length. Each 4 MiB chunk has a distinct counter IV.
 export const streamLimit = 4 * 1024 ** 3;
 const block = 4 * 1024 ** 2;
+// Drop exclusively owned large backing stores after the last asynchronous consumer.
+// Older engines release them on the next garbage collection.
+function releaseBuffer(buffer:ArrayBuffer){
+  const owned=buffer as ArrayBuffer & {transfer?:(size:number)=>ArrayBuffer};
+  if(buffer.byteLength)owned.transfer?.(0);
+}
 type Sink = (bytes: Uint8Array<ArrayBuffer>) => Promise<void>;
 function counter(i: number) {
   const iv = new Uint8Array(12);
@@ -95,7 +101,60 @@ export async function sealStream(file:File,password:string,recovery:string,write
     await write(new Uint8Array(await crypto.subtle.encrypt(cipher(counter(i),header),content,raw)));
   }
 }
-export async function openStream(file:Blob,credential:{password:string}|{recovery:string},write:Sink){
+// Optional recovery in an explicitly selected local scratch directory. The
+// authentication receipt binds each stored part to its source, index and bytes.
+export type RestoreCache = {
+  read:(name:string,limit:number)=>Promise<Uint8Array<ArrayBuffer>|undefined>;
+  save:(name:string,data:Uint8Array<ArrayBuffer>)=>Promise<void>;
+  remove:(name:string)=>Promise<void>;
+};
+export function folderCache(dir:FileSystemDirectoryHandle):RestoreCache{
+  return {
+    async read(name,limit){
+      try{
+        const f=await (await dir.getFileHandle(name)).getFile();
+        if(f.size>limit)throw Error('Unexpected recovery file');
+        return f.size?new Uint8Array(await f.arrayBuffer()):undefined;
+      }catch(e){if((e as Error).name!=='NotFoundError')throw e;}
+    },
+    async save(name,data){
+      const f=await dir.getFileHandle(name,{create:true});
+      const out=await f.createWritable();
+      try{await out.write(data);await out.close();}
+      catch(e){await out.abort().catch(()=>undefined);throw e;}
+    },
+    async remove(name){await dir.removeEntry(name);}
+  };
+}
+async function restoreJournal(cache:RestoreCache,secret:ArrayBuffer,header:Uint8Array<ArrayBuffer>){
+  const material=await crypto.subtle.importKey('raw',secret,'HKDF',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:header,info:encoder.encode('BharatBox restore receipt v1')},material,{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+  const hash=async (data:ArrayBuffer)=>new Uint8Array(await crypto.subtle.digest('SHA-256',data));
+  return async function chunk(i:number,encrypted:ArrayBuffer,decrypt:()=>Promise<Uint8Array<ArrayBuffer>>){
+    const binding=new Uint8Array(68);
+    new DataView(binding.buffer).setUint32(0,i);
+    binding.set(await hash(encrypted),4);
+    const id=new Uint8Array(await crypto.subtle.sign('HMAC',key,binding.subarray(0,36)));
+    const name='bb-restore-'+Array.from(id,x=>x.toString(16).padStart(2,'0')).join('');
+    const part=name+'.part',receipt=name+'.receipt';
+    const tag=await cache.read(receipt,32);
+    if(tag){
+      const data=await cache.read(part,block);
+      if(data){
+        binding.set(await hash(data.buffer),36);
+        if(await crypto.subtle.verify('HMAC',key,tag,binding))return {data,part,receipt};
+        releaseBuffer(data.buffer);
+      }
+    }
+    const data=await decrypt();
+    binding.set(await hash(data.buffer),36);
+    const proof=new Uint8Array(await crypto.subtle.sign('HMAC',key,binding));
+    await cache.save(part,data);
+    await cache.save(receipt,proof);
+    return {data,part,receipt};
+  };
+}
+export async function openStream(file:Blob,credential:{password:string}|{recovery:string},write:Sink,resume?:{cache:RestoreCache;used:string[]}){
   const start=new DataView(await file.slice(0,8).arrayBuffer());
   const size=start.getUint32(4);
   const v3=start.getUint32(0)===0x42425633;
@@ -107,24 +166,35 @@ export async function openStream(file:Blob,credential:{password:string}|{recover
   const length=new DataView(bytes).getFloat64(32);
   const count=Math.ceil(length/block), overhead=v3?28:16;
   if(!Number.isSafeInteger(length)||length<=0||length>streamLimit||file.size!==header.length+length+count*overhead)throw Error('Incomplete file');
+  const journal=resume?await restoreJournal(resume.cache,bytes.slice(0,32),header):undefined;
   for(let i=0;i<count;i++){
     const offset=header.length+i*(block+overhead);
     const encrypted=await file.slice(offset,offset+block+overhead).arrayBuffer();
-    await write(v3?await unpack(header,content,i,new Uint8Array(encrypted)):new Uint8Array(await crypto.subtle.decrypt(cipher(counter(i),header),content,encrypted)));
+    const decrypt=async()=>v3?await unpack(header,content,i,new Uint8Array(encrypted)):new Uint8Array(await crypto.subtle.decrypt(cipher(counter(i),header),content,encrypted));
+    const restored=journal?await journal(i,encrypted,decrypt):undefined;
+    const plaintext=restored?.data??await decrypt();
+    if(restored)resume!.used.push(restored.receipt,restored.part);
+    releaseBuffer(encrypted);
+    await write(plaintext);
   }
   return meta.name;
 }
 
 // Only publish the result after all writes and authentication checks succeed.
-export async function stageVault(file:File,credential:{password:string}|{recovery:string},protect?:{password:string;recovery:string}){
+export async function stageVault(file:File,credential:{password:string}|{recovery:string},protect?:{password:string;recovery:string},cache?:RestoreCache){
   const dir=await navigator.storage.getDirectory();
   const id=crypto.randomUUID()+'.bbvault';
   const handle=await dir.getFileHandle(id,{create:true});
   const remove=()=>dir.removeEntry(id).catch(()=>undefined);
   try{
     const stream=await handle.createWritable();
-    const write:Sink=bytes=>stream.write(bytes);
+    const write:Sink=async bytes=>{
+      await stream.write(bytes);
+      // The authenticated header is reused by every chunk.
+      if(!protect||bytes.length>2056)releaseBuffer(bytes.buffer);
+    };
     let name=id;
+    const used:string[]=[];
     try{
       if(protect){
         const identity=encoder.encode(JSON.stringify([file.name,file.size,file.lastModified,protect.recovery]));
@@ -149,9 +219,14 @@ export async function stageVault(file:File,credential:{password:string}|{recover
           await dir.removeEntry(id,{recursive:true}).catch(()=>undefined);
         });
       }
-      else {name=await openStream(file,credential,write);await stream.close();}
+      else {name=await openStream(file,credential,write,cache?{cache,used}:undefined);await stream.close();}
     }catch(error){await stream.abort().catch(()=>undefined);throw error;}
-    return {file:new File([await handle.getFile()],name),remove};
+    const fileOut=new File([await handle.getFile()],name);
+    let cleanupPending=false;
+    if(cache)for(const key of used){
+      try{await cache.remove(key);}catch{cleanupPending=true;}
+    }
+    return {file:fileOut,remove,cleanupPending};
   }catch(error){await remove();throw error;}
 }
 
@@ -192,13 +267,16 @@ export async function checkpointSeal(file:File,auth:{password:string;recovery:st
     if(part){
       const previous=await unpack(header,key,i,part);
       if(previous.length!==raw.length||!previous.every((v,j)=>v===raw[j]))throw Error('Source changed');
+      releaseBuffer(previous.buffer);
     }else{
       const iv=random(12);
       const encrypted=await crypto.subtle.encrypt(chunkParams(header,i,iv),key,raw);
       part=new Uint8Array(12+encrypted.byteLength);
       part.set(iv);part.set(new Uint8Array(encrypted),12);
+      releaseBuffer(encrypted);
       await cache.put(i,part);
     }
+    releaseBuffer(raw.buffer);
     await write(part);
   }
 }

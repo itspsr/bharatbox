@@ -1,0 +1,7 @@
+from pathlib import Path
+import sys
+root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root))
+from scripts.human_results import apply
+if sys.argv[1:] not in ([],['--check']):sys.exit('Use --check or no arguments')
+print(apply(root,write=len(sys.argv)==1),'human passes backed by committed records')

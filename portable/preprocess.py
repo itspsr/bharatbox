@@ -14,4 +14,8 @@ def prepare(source):
         rows=list(projection.tobytes())
         return sum((a-b)**2 for a,b in zip(rows,rows[1:]))
     angle=max([0,-1,1,-2,2,-3,3,-4,4],key=score)
-    return image.rotate(angle,resample=Image.Resampling.BICUBIC,expand=True,fillcolor=255) if angle else image
+    image=image.rotate(angle,resample=Image.Resampling.BICUBIC,expand=True,fillcolor=255) if angle else image
+    # Preserve aspect ratio and the existing 2600-pixel per-side cap.
+    if max(image.size)<=1300:
+        image=image.resize((image.width*2,image.height*2),Image.Resampling.LANCZOS)
+    return image

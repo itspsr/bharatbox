@@ -1,4 +1,6 @@
-# BharatBox 2.3 · Family Cloud Reliability · Beta
+# BharatBox 3.0 · Development preview
+
+The current downloads are v2.3 beta. The preview adds Portable database snapshots, timed Android batches and three homepage languages. See [release gates](docs/RELEASE_GATES.md) and [open work](https://github.com/itspsr/bharatbox/issues).
 
 Five minutes is a setup target. We need ten voluntary, timed backups and independent restores to assess it. Record failures as well as successful runs.
 
@@ -6,10 +8,10 @@ Five minutes is a setup target. We need ten voluntary, timed backups and indepen
 
 | Milestone | In the beta | Next acceptance test |
 | --- | --- | --- |
-| [Drive and Android](https://github.com/itspsr/bharatbox/issues/55) | Common transfer and trash checks, ranked search and resumable scheduled folders on the full server | Shared account and folder behavior, real phone reboot and battery saver |
-| [Recovery and access](https://github.com/itspsr/bharatbox/issues/56) | Desktop backup wizard for prepared drives, stop-before-eject and staged offline updates | Wrong media and offline restore with real disks, remote access and network limits |
-| [Vault and collaboration](https://github.com/itspsr/bharatbox/issues/57) | Large file recovery, five-client edit test, seven-language controls and OCR samples | Interrupted decryption resume, real browsers on separate devices, complete translations |
-| [Hardware and families](https://github.com/itspsr/bharatbox/issues/58) | Linux AppImage, hotspot walkthrough and a Pi lab image | Device testing, household feedback and store distribution |
+| [Drive and Android](https://github.com/itspsr/bharatbox/issues/72) | Common transfer and trash checks, ranked search and resumable scheduled folders on the full server | Shared account and folder behavior, real phone reboot and battery saver |
+| [Recovery and access](https://github.com/itspsr/bharatbox/issues/73) | Desktop backup wizard for prepared drives, stop-before-eject and staged offline updates | Wrong media and offline restore with real disks, remote access and network limits |
+| [Vault and collaboration](https://github.com/itspsr/bharatbox/issues/74) | Large file recovery, five-client edit test, seven-language controls and OCR samples | Interrupted decryption resume, real browsers on separate devices, complete translations |
+| [Hardware and families](https://github.com/itspsr/bharatbox/issues/75) | Linux AppImage, hotspot walkthrough and a Pi lab image | Device testing, household feedback and store distribution |
 
 [Known issues](docs/KNOWN_ISSUES.md) · [Study Hub](docs/STUDY_HUB.md) · [Family trials](marketing/FAMILIES.md) · [OCR results](docs/OCR_RESULTS.md)
 
@@ -19,7 +21,7 @@ Five minutes is a setup target. We need ten voluntary, timed backups and indepen
 - Photographer galleries with derivative-only watermark, password, favourites and revocation. Keep originals by default. Add opt-in WebP/HEVC transcoding, Chromecast/DLNA tests, savings images and optional attribution.
 - Signed Windows installer, multi-architecture container tests, iOS background limits, TestFlight and Mac notarization. No App Store listing or billing yet.
 
-## 2.4 reliability work
+## 3.0 development gates
 
 - [Shared migration and Android overnight transfers](https://github.com/itspsr/bharatbox/issues/72)
 - [Resumable restore and device approval](https://github.com/itspsr/bharatbox/issues/73)

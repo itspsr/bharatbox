@@ -82,3 +82,33 @@ test('BBV3 resumes committed chunks after quota failure, rejects swapped chunks 
   assert.equal(size,file.size);
   await assert.rejects(openStream(new Blob([output[0],output[2],output[1]]),auth,async()=>{}));
 });
+
+test('restore receipts survive interruption and reject changed parts and ciphertext',async()=>{
+  const {sealStream,openStream}=await import('../apps/web/app/vault-crypto');
+  const raw=new Uint8Array(4194304+11);
+  raw[0]=11;raw[4194304]=42;
+  const auth={password:crypto.randomUUID(),recovery:newRecoveryKey()};
+  const encrypted:BlobPart[]=[];
+  await sealStream(new File([raw],'family.bin'),auth.password,auth.recovery,async data=>{encrypted.push(data);});
+  const cipher=new Blob(encrypted);
+  const files=new Map<string,Uint8Array<ArrayBuffer>>();
+  let writes=0;
+  const cache={
+    async read(k:string){return files.get(k)?.slice();},
+    async save(k:string,data:Uint8Array<ArrayBuffer>){files.set(k,data.slice());writes++;},
+    async remove(k:string){files.delete(k);}
+  };
+  await assert.rejects(openStream(cipher,auth,async()=>{throw Error('disk full');},{cache,used:[]}),/disk full/);
+  assert.equal(writes,2);
+  const recovered:BlobPart[]=[];
+  const state={cache,used:[] as string[]};
+  await openStream(cipher,{recovery:auth.recovery},async b=>{recovered.push(b);},state);
+  assert.equal(writes,4);
+  assert.deepEqual(new Uint8Array(await new Blob(recovered).arrayBuffer()),raw);
+  files.get(state.used[1])![0]^=1;
+  await openStream(cipher,auth,async b=>{assert.notEqual(b[0],10);},{cache,used:[]});
+  assert.equal(writes,6);
+  const changed=new Blob([cipher.slice(0,-1),Uint8Array.of(new Uint8Array(await cipher.slice(-1).arrayBuffer())[0]^1)]);
+  await assert.rejects(openStream(changed,auth,async()=>{},{cache,used:[]}));
+  await assert.rejects(openStream(cipher,{password:'invalid'},async()=>{},{cache,used:[]}));
+});

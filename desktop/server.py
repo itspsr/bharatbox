@@ -271,6 +271,8 @@ def wizard():
             policy=ttk.Combobox(panel,state='readonly',values=['Skip','Keep both','Overwrite'])
             policy.pack()
             policy.current(0)
+            resume=tk.BooleanVar(value=False)
+            ttk.Checkbutton(panel,text='Resume exports in this private folder. Partial files are readable.',variable=resume).pack()
             def preview():
                 snapshot=records[dates.current()][1]
                 term=query.get()
@@ -292,7 +294,8 @@ def wizard():
                         if not dest or not messagebox.askyesno('Restore',f'{len(keys)} files · {policy.get()} · {dest}?'):
                             return
                         health.set('Files check aur restore ho rahi hain…')
-                        worker(lambda:family.selection(*config,snapshot,term,dest,mode,keys),health.set)
+                        retry=resume.get()
+                        worker(lambda:family.selection(*config,snapshot,term,dest,mode,keys,retry),health.set)
                     save.config(command=export,state='normal')
                 worker(lambda:family.selection(*config,snapshot,term),loaded)
             ttk.Button(panel,text='Preview aur verify',command=preview).pack()

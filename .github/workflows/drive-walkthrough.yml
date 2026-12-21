@@ -1,0 +1,23 @@
+name: Desktop recovery walkthrough
+on:
+  push:
+    branches: [upgrade/v3.0]
+    paths: ['tests/desktop_walkthrough.py','.github/workflows/drive-walkthrough.yml','desktop/family.py','desktop/server.py']
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-tk restic xvfb xauth ffmpeg
+          xvfb-run -a -s '-screen 0 1450x1040x24 -nolisten tcp' /usr/bin/python3 tests/desktop_walkthrough.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recovery-walkthrough
+          path: ${{ runner.temp }}/walkthrough/*.mp4
+          if-no-files-found: error
+          retention-days: 3

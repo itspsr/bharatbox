@@ -186,3 +186,19 @@ class BackupApi {
     await _send('POST', '$path/complete');
   }
 }
+
+String batteryTip(String brand) {
+  switch (brand.toLowerCase().trim()) {
+    case 'samsung':
+      return 'Check Battery and Background usage limits. Look for BharatBox in sleeping apps.';
+    case 'redmi':
+    case 'poco':
+    case 'xiaomi':
+      return 'If available, check Background autostart and Battery saver for BharatBox.';
+    case 'oppo':
+    case 'realme':
+      return 'If available, check Auto launch and Allow background activity for BharatBox.';
+    default:
+      return 'Open App info and check whether Android restricts background battery use.';
+  }
+}

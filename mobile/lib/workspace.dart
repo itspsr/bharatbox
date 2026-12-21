@@ -130,12 +130,15 @@ class _WorkspaceState extends State<Workspace> {
 
   Future<void> backups() async {
     final status=await BackupApi.folderChannel.invokeMethod<String>('status');
+    final brand=await BackupApi.folderChannel.invokeMethod<String>('manufacturer');
     if (!mounted || widget.locked()) return;
     final choice=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Media backup'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         Text(status??'Off'),
-        const Text('One local folder at a time. A new selection replaces the old job. Auto backup ke liye charging aur unmetered Wi-Fi chahiye. Media goes to Drive, even while locked. The active session is encrypted on this phone until stopped, expired or signed out.'),
+        const Text('One local folder at a time. A new selection replaces the old job. Automatic backup needs charging and unmetered Wi-Fi. Media goes to Drive, even while locked. The active session is encrypted on this phone until stopped, expired or signed out.'),
+        ListTile(title:const Text('Backup delayed? Open app settings'),subtitle:Text(batteryTip(brand??'')),
+          onTap:()=>Navigator.pop(ctx,'settings')),
         ListTile(title:const Text('Automatic folder backup'),subtitle:const Text('Camera or WhatsApp Images / Video. Direct files only, including existing media.'),
           onTap:()=>Navigator.pop(ctx,'watch')),
         ListTile(title:const Text('Import Google Takeout'),subtitle:const Text('Choose an extracted Google Photos folder. Includes subfolders. Skips JSON and album metadata.'),
@@ -146,6 +149,11 @@ class _WorkspaceState extends State<Workspace> {
         TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Close')),
       ]));
     if (!mounted || choice==null || widget.locked()) return;
+    if (choice=='settings') {
+      final opened=await BackupApi.folderChannel.invokeMethod<bool>('appSettings');
+      if (opened!=true && mounted) setState(()=>message='Open Settings, Apps, BharatBox.');
+      return;
+    }
     if (choice=='stop') {
       await BackupApi.folderChannel.invokeMethod<void>('stop');
       message='Backup stopped';

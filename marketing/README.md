@@ -27,11 +27,11 @@ Pair a first contributor with one reviewer. Agree on a sample input and a passin
 | 49–56 | Show the separate full workspace Vault | Locker ke liye full server aur recovery key chahiye. |
 | 56–60 | Demo URL | Demo try karo aur setup time batao. |
 
-**X** — 15 GB full? Try a home photo inbox on your own laptop. Scan, send a sample, check the original. ₹0/month software, your hardware. Help test BharatBox → https://itspsr.github.io/bharatbox/
+**X** — 15 GB full? Try a home photo inbox on your own laptop. Scan, send a sample, check the original. ₹0/month software, your hardware. Help test BharatBox → <https://itspsr.github.io/bharatbox/>
 
 **Instagram** — Shaadi ke photos, apna laptop. Swipe from a 10-minute QR to a verified backup. Trusted Wi-Fi only. Which step needs a Hindi walkthrough? #SelfHosted #FOSSIndia
 
-**LinkedIn** — We’re building a photo workspace for households with spare hardware. Our first metric is time to a verified restore. Campus labs and refurbishers can help test old laptops with synthetic files. Join https://github.com/itspsr/bharatbox/issues/28
+**LinkedIn** — We’re building a photo workspace for households with spare hardware. Our first metric is time to a verified restore. Campus labs and refurbishers can help test old laptops with synthetic files. Join <https://github.com/itspsr/bharatbox/issues/28>
 
 **YouTube** — 0:00 problem, 0:30 editions, 1:15 install and verify checksum, 2:30 QR transfer, 3:40 duplicate check, 4:30 private remote setup, 6:00 restore test, 7:30 limits and bug report.
 

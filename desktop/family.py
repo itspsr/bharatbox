@@ -89,7 +89,7 @@ def snapshots(source, drive, expected):
     return sorted([(r['time'],r['id']) for r in records],reverse=True)
 
 
-def selection(source,drive,expected,snapshot,query,folder=None,policy='skip',chosen=None):
+def selection(source,drive,expected,snapshot,query,folder=None,policy='skip',chosen=None,resume=False):
     """Preview or export from an isolated verified restore. Never modify the live database."""
     from scripts.mirror import restore
     import tempfile,sqlite3,os,shutil
@@ -129,12 +129,67 @@ def selection(source,drive,expected,snapshot,query,folder=None,policy='skip',cho
                     target=dest/(target.stem+'-'+key[:12]+target.suffix)
                     if target.exists() or target.is_symlink():
                         continue
-            with tempfile.TemporaryDirectory(dir=dest) as work:
-                pending=Path(work)/'copy'
-                shutil.copyfile(stage/key,pending)
-                if policy=='overwrite':
-                    os.replace(pending,target)
-                else:
-                    os.link(pending,target)
+            if resume:
+                restore_file(stage/key,target,key,size,policy=='overwrite')
+            else:
+                with tempfile.TemporaryDirectory(dir=dest) as work:
+                    pending=Path(work)/'copy'
+                    shutil.copyfile(stage/key,pending)
+                    if policy=='overwrite':
+                        os.replace(pending,target)
+                    else:
+                        os.link(pending,target)
             count+=1
-        return f'{count} files wapas aa gayi'
+        return f'{count} files restored · SHA-256 matched' if resume else f'{count} files restored'
+
+
+def restore_file(source,target,digest,size,overwrite=False,*,on_chunk=None):
+    """Use the verified source as the manifest and trust no partial bytes."""
+    import hashlib,os,stat
+    if not re.fullmatch('[0-9a-f]{64}',digest):
+        raise ValueError('Invalid recovery entry')
+    part=target.with_name('.bb-recovery-'+digest+'.part')
+    flags=os.O_RDWR|getattr(os,'O_BINARY',0)|getattr(os,'O_NOFOLLOW',0)
+    try:
+        fd=os.open(part,flags|os.O_CREAT|os.O_EXCL,0o600)
+    except FileExistsError:
+        meta=part.lstat()
+        if not stat.S_ISREG(meta.st_mode) or meta.st_nlink!=1 or getattr(meta,'st_file_attributes',0)&0x400:
+            raise ValueError('Choose a private folder without links')
+        fd=os.open(part,flags)
+    block=1024*1024
+    with os.fdopen(fd,'r+b',buffering=0) as out,source.open('rb') as original:
+        if os.name=='nt':
+            import msvcrt
+            msvcrt.locking(fd,msvcrt.LK_NBLCK,1)
+        else:
+            import fcntl
+            fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        meta=os.fstat(fd)
+        if meta.st_nlink!=1 or not os.path.samestat(meta,part.lstat()) or meta.st_size>size:
+            raise ValueError('Recovery file changed')
+        offset=0
+        while True:
+            data=original.read(block)
+            if not data:break
+            prior=out.read(len(data))
+            if prior!=data:
+                if prior and prior!=data[:len(prior)]:
+                    raise ValueError('Partial copy damaged. Choose a new recovery folder.')
+                if out.write(data[len(prior):])!=len(data)-len(prior):
+                    raise OSError('Short write')
+                os.fsync(fd)
+                if on_chunk:on_chunk(offset+len(prior),len(data)-len(prior))
+            offset+=len(data)
+        out.seek(0)
+        if offset!=size or hashlib.file_digest(out,'sha256').hexdigest()!=digest:
+            raise ValueError('Checksum failed. Original unchanged.')
+    if not os.path.samestat(meta,part.lstat()) or part.lstat().st_nlink!=1:
+        raise ValueError('Recovery file changed')
+    if overwrite:
+        os.replace(part,target)
+    elif os.name=='nt':
+        os.rename(part,target)
+    else:
+        os.link(part,target)
+        part.unlink()

@@ -8,6 +8,13 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  test('battery help selects the device family and has a fallback', () {
+    expect(batteryTip(' Samsung '),contains('sleeping apps'));
+    expect(batteryTip('XIAOMI'),contains('autostart'));
+    expect(batteryTip('oppo'),contains('Auto launch'));
+    expect(batteryTip('other'),contains('App info'));
+  });
+
   test('requires a TLS origin without user info or paths', () {
     for (final url in ['http://box.test', 'https://me@box.test', 'https://box.test/api', 'https://box.test?redirect=x']) {
       expect(() => serverUri(url), throwsFormatException);

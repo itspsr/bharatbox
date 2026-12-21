@@ -1,0 +1,62 @@
+{
+  "candidate": "v3.0.0-rc1",
+  "automated": {
+    "ci": true,
+    "dependencies": false,
+    "accountParity": false,
+    "migration": true,
+    "vault4GiB200MiB": false,
+    "lighthouse": true,
+    "artifactChecksums": false,
+    "hygiene": true,
+    "assetLicenses": true,
+    "languages": false
+  },
+  "human": {
+    "tenFamilyRecoveries": false,
+    "thirtyOvernightBackups": false,
+    "windows": false,
+    "macOS": false,
+    "linux": false,
+    "android": false,
+    "iOS": false,
+    "pi": false,
+    "pendrive": false,
+    "externalHDD": false,
+    "hotspot": false,
+    "androidDistribution": false,
+    "macOSDistribution": false,
+    "testFlight": false,
+    "languageReview": false,
+    "noUnexplainedDataLoss": false,
+    "localDocumentReview": false,
+    "notificationDelivery": false
+  },
+  "evidence": {
+    "revision": "6840b857b22dd3a6c159ccf34f095d9e1153c249",
+    "runs": {
+      "ci": [
+        50784464341,
+        50784464350
+      ],
+      "dependencies": [],
+      "accountParity": [],
+      "migration": [
+        50784464243
+      ],
+      "vault4GiB200MiB": [],
+      "lighthouse": [
+        50784464349
+      ],
+      "artifactChecksums": [],
+      "hygiene": [
+        50784464349,
+        50784464275
+      ],
+      "assetLicenses": [
+        50784464349
+      ],
+      "languages": []
+    }
+  }
+}

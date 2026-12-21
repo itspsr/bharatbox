@@ -1,0 +1,35 @@
+name: Historical volume migration
+on: pull_request
+permissions:
+  contents: read
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  VAPID_SUBJECT: mailto:qa@example.test
+jobs:
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['2.0', '2.1', '2.2', '2.3']
+    env:
+      HISTORICAL_VERSION: ${{ matrix.version }}
+      COMPOSE_PROJECT_NAME: previous
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python -m unittest scripts.test_migrate_volumes
+      - name: Start the original release on disposable volumes
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/previous" "v$HISTORICAL_VERSION.0"
+          cd "$RUNNER_TEMP/previous"
+          docker compose up --build --wait
+          curl --retry 30 --retry-all-errors --retry-delay 1 -fsS http://localhost:8080/api/health
+      - name: Enrol, upload, upgrade, repeat and check original bytes after login
+        run: node --test tests/restore.mjs

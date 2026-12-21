@@ -75,6 +75,18 @@ For recovery, select a different location with enough free space. The wizard res
 
 For selected files, choose **Date aur files chuno**, select a snapshot, filter by name, then choose **Preview aur verify**. Select one or more files. Choose Skip to leave conflicts alone, Keep both to add a second copy, or Overwrite to replace the matching file. Export into a separate folder. Allow space for a full temporary restore on the computer. Network drives and disks without hard links may require a local destination.
 
+## Retrying a full restore in the 3.0 preview
+
+On Linux or macOS, the experimental full restore command accepts `--resume`. Choose this option only on a private computer with enough free space for the entire snapshot. It keeps readable partial files in a hidden folder next to the destination. To retry, reconnect the original drive and repeat the command with the same destination, snapshot and option. A different snapshot is rejected.
+
+The recovery folder is removed after a successful restore. If you abandon recovery, stop the process and remove only the matching partial folder after confirming its location. The desktop selection wizard still needs a full temporary copy and starts again after interruption.
+
+### Retrying a selected export in the preview
+
+Choose the original snapshot, preview your selection, then enable **Resume exports in this private folder** before saving. If interrupted, repeat the same selection and destination. The app checks the snapshot again and compares the partial copy with the original before writing more bytes. It verifies each exported file before replacing an existing copy. A damaged partial copy requires a fresh destination.
+
+This option can leave readable partial files in the chosen folder. Use a private folder with enough space. The initial encrypted-drive restore still needs a temporary copy of the snapshot.
+
 ## Practice recovering one photo
 
 Use a disposable Portable library and a separate test drive prepared as described above. Keep your real library disconnected. This exercise tests selected-file export.

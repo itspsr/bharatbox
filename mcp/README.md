@@ -10,7 +10,7 @@ Start the [full server](https://itspsr.github.io/bharatbox/server.html) and crea
 npm --prefix mcp run setup
 ```
 
-This installs locked dependencies and signs in to http://localhost:8080. For a remote server append `-- https://cloud.example.org` using your own trusted HTTPS origin, without an API path. Enter email, password and optional TOTP in the terminal, never in chat. Login saves the origin and a **full account session** in `~/.bharatbox/mcp.json` (0600 on POSIX). Protect this file and keep it out of workspaces, backups shared with others and version control. On Windows restrict its ACL to your account. Set BHARATBOX_SESSION_FILE to a new absolute private file path to override the location.
+This installs locked dependencies and signs in to <http://localhost:8080>. For a remote server append `-- https://cloud.example.org` using your own trusted HTTPS origin, without an API path. Enter email, password and optional TOTP in the terminal, never in chat. Login saves the origin and a **full account session** in `~/.bharatbox/mcp.json` (0600 on POSIX). Protect this file and keep it out of workspaces, backups shared with others and version control. On Windows restrict its ACL to your account. Set BHARATBOX_SESSION_FILE to a new absolute private file path to override the location.
 
 Add this entry to your client's MCP configuration, replacing the path with the absolute path of your clone. Use forward slashes on Windows.
 

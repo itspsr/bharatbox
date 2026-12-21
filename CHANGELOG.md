@@ -1,4 +1,8 @@
-# BharatBox 3.0 development preview
+# v3.0.0-beta.1 · Development Preview
+
+[Preview scope and known limitations](marketing/BETA.md). New install, USB and remote access guides are available in English, Hindi and Hinglish. Portable starts manually on a USB drive.
+
+## BharatBox 3.0 development preview
 
 Portable metadata upgrades now save a database copy first. Android folder backups use timed batches. The new homepages offer English, Hindi and Hinglish. Keep a separate backup while testing.
 
