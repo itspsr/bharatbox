@@ -6,7 +6,7 @@ from xml.etree import ElementTree as ET
 import re
 root = Path(__file__).resolve().parents[1]
 docs = root / 'docs'
-base = 'https://itspsr.github.io/bharatbox/'
+base = 'https://bharatbox.cloud/'
 
 def pages():
     for f in sorted(docs.rglob('*.html')):
