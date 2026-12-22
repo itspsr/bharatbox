@@ -11,7 +11,7 @@
 
 Back up family photos and files to a spare laptop and hard drive over home Wi-Fi. BharatBox is open source and has no monthly software fee.
 
-**[Try the photo demo](https://itspsr.github.io/bharatbox/try.html)** · **[Download](#downloads)** · [Setup](#five-minute-setup)
+**[Try the photo demo](https://bharatbox.cloud/try.html)** · **[Download](#downloads)** · [Setup](#five-minute-setup)
 
 [English](README.md) · [हिन्दी](README.hi.md) · [Hinglish](README.hinglish.md)
 
@@ -32,17 +32,17 @@ Back up family photos and files to a spare laptop and hard drive over home Wi-Fi
 
 On your computer, select **Show QR**. Scan the code with BharatBox on your phone. Share the invitation only with the intended sender.
 
-**Looking for 50 beta testers.** Can you mark a photo as a favourite and find it again? [Try the two-minute demo](https://itspsr.github.io/bharatbox/try.html) with sample photos, then [tell me where you got stuck](https://github.com/itspsr/bharatbox/issues/115). No signup to try it. GitHub login required to comment.
+**Looking for 50 beta testers.** Can you mark a photo as a favourite and find it again? [Try the two-minute demo](https://bharatbox.cloud/try.html) with sample photos, then [tell me where you got stuck](https://github.com/itspsr/bharatbox/issues/115). No signup to try it. GitHub login required to comment.
 
 ## Project overview
 
-[Website](https://itspsr.github.io/bharatbox/) · [Download](https://github.com/itspsr/bharatbox/releases/tag/v3.0.0-beta.1) · [Docs](docs/INSTALL.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+[Website](https://bharatbox.cloud/) · [Download](https://github.com/itspsr/bharatbox/releases/tag/v3.0.0-beta.1) · [Docs](docs/INSTALL.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
 **Platforms and hosting**
 
-[![Beta platforms](https://img.shields.io/badge/Beta-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-08634B)](https://itspsr.github.io/bharatbox/download.html)  
+[![Beta platforms](https://img.shields.io/badge/Beta-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-08634B)](https://bharatbox.cloud/download.html)  
 [![Self-hosted](https://img.shields.io/badge/Self--Hosted-Yes-08634B)](docs/INSTALL.md) [![Open source AGPL-3.0](https://img.shields.io/badge/Open%20Source-AGPL--3.0-08634B)](LICENSE) [![Your hardware](https://img.shields.io/badge/Storage-Your%20Hardware-08634B)](docs/PENDRIVE.md)  
-[![No subscription required](https://img.shields.io/badge/Subscription-Not%20Required-08634B)](#faq) [![Made in India](https://img.shields.io/badge/Made%20in-India-FF9933)](https://itspsr.github.io/bharatbox/)
+[![No subscription required](https://img.shields.io/badge/Subscription-Not%20Required-08634B)](#faq) [![Made in India](https://img.shields.io/badge/Made%20in-India-FF9933)](https://bharatbox.cloud/)
 
 **Repository activity**
 
@@ -147,7 +147,7 @@ Try one sample photo first. Use a separate backup and keep your original files.
 
 [Remote access](docs/REMOTE_ACCESS.md) · [Backup & restore](docs/BACKUP.md) · [Pendrive](docs/PENDRIVE.md) · [Hotspot](docs/HOTSPOT_MODE.md) · [Family accounts](docs/FAMILY.md)
 
-[Compare cloud alternatives](https://itspsr.github.io/bharatbox/alternatives/) · [Home server guides](https://itspsr.github.io/bharatbox/guides/) · [Family and study use cases](https://itspsr.github.io/bharatbox/use-cases/) · [Google Photos migration](https://itspsr.github.io/bharatbox/guides/google-photos-to-self-hosted-migration.html) · [हिन्दी](https://itspsr.github.io/bharatbox/guides/old-laptop-ko-cloud-banaye.html)
+[Compare cloud alternatives](https://bharatbox.cloud/alternatives/) · [Home server guides](https://bharatbox.cloud/guides/) · [Family and study use cases](https://bharatbox.cloud/use-cases/) · [Google Photos migration](https://bharatbox.cloud/guides/google-photos-to-self-hosted-migration.html) · [हिन्दी](https://bharatbox.cloud/guides/old-laptop-ko-cloud-banaye.html)
 
 ## Comparison
 
@@ -181,7 +181,7 @@ You provide storage, electricity and a backup drive. The software has no subscri
 
 [Contribute](CONTRIBUTING.md) · [Good first issues](https://github.com/itspsr/bharatbox/labels/good%20first%20issue) · [Support](https://github.com/itspsr/bharatbox/issues) · [Family trials](marketing/FAMILIES.md) · [FOSS United](https://fossunited.org/)
 
-[Try the demo](https://itspsr.github.io/bharatbox/try.html) · [Indie Hackers](https://www.indiehackers.com/product/bharatbox)
+[Try the demo](https://bharatbox.cloud/try.html) · [Indie Hackers](https://www.indiehackers.com/product/bharatbox)
 
 ## Contributors
 
@@ -211,7 +211,7 @@ All features are free. To support development, tap the button or scan the QR cod
 
 </details>
 
-[Bitcoin](https://itspsr.github.io/bharatbox/#support)
+[Bitcoin](https://bharatbox.cloud/#support)
 
 ## Security
 
