@@ -10,6 +10,7 @@ class Assets(unittest.TestCase):
         recordings='connect locker collaborate'.split()
         social=['social-'+s for s in ('en','hi','hinglish','night')]
         expected={name+'.webp' for name in renders+recordings}|{name+'.jpg' for name in social}|{n+ext for n in ('sheets','drive-setup','select-restore') for ext in ('.gif','.mp4')}
+        expected |= {'show-qr.gif', 'bharatbox-docker.gif'}
         self.assertEqual(expected,{p.name for p in folder.iterdir()})
         license=Path('ASSETS_LICENSES.md').read_text()
         self.assertIn('AGPL',license)

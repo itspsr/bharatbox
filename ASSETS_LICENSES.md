@@ -8,6 +8,8 @@ New materials in docs/site/assets are original BharatBox project work distribute
 | social-en, social-hi, social-hinglish, social-night JPEG | Original typeset compositions using the home render, 1200 × 630. |
 | connect, locker and collaborate WebP | Actual desktop captures of the development build with sample inputs. |
 | sheets.mp4 and sheets.gif | Same two local browser sessions editing a synthetic sheet. Chromium screencast, encoded as 30 fps MP4 and 10 fps GIF. |
+| show-qr.gif | BharatBox README pairing illustration, adapted from the project pairing screen; animated to highlight Show QR (ee0a7ab). |
+| bharatbox-docker.gif | BharatBox-branded animated Docker startup illustration, reworked from a maintainer-supplied reference with the project icon (c87f80a). Illustrative, not a recording of a verified installation. |
 | docs/icon.svg | Existing BharatBox project icon. |
 
 No identity documents, family photos, credentials, generated product interfaces or testimonials were used for these captures. The renders depict hardware concepts and do not certify compatibility. Font software is not redistributed with these images.
