@@ -176,6 +176,12 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
         </li>)}</ol>
       </section>
       {account.is_admin && <QuotaSettings />}
+      <footer className="mt-6 border-t pt-4 text-sm">
+        <h3 className="font-semibold">About BharatBox</h3>
+        <a className="inline-block py-2 underline underline-offset-4" href="https://github.com/itspsr/bharatbox" target="_blank" rel="noopener noreferrer">
+          Enjoying BharatBox? Star it on GitHub
+        </a>
+      </footer>
     </section>
   );
 }
