@@ -28,7 +28,7 @@ def landing(page,base,width):
         expect(page.locator('#language')).to_have_value(lang)
         expect(page.locator('h1')).to_have_count(1)
         expect(page.locator('[hreflang]')).to_have_count(4)
-        expect(page.locator('link[rel=canonical]')).to_have_attribute('href','https://itspsr.github.io/bharatbox/'+path)
+        expect(page.locator('link[rel=canonical]')).to_have_attribute('href','https://bharatbox.cloud/'+path)
         assert page.evaluate("document.querySelector('.packet').getAnimations().length===0")
         assert page.evaluate('[...document.querySelectorAll("a[href^=\'#\']")].every(a=>document.getElementById(a.hash.slice(1)))')
         menu=page.locator(".navtoggle")
