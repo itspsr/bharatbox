@@ -11,7 +11,7 @@ if sys.argv[1:]:
     urls = sys.argv[1:]
 if urlopen(location,timeout=20).read().decode().strip() != key:
     sys.exit('Wait for the public key file to deploy.')
-data = dict(host='itspsr.github.io',key=key,keyLocation=location,urlList=urls)
+data = dict(host='bharatbox.cloud',key=key,keyLocation=location,urlList=urls)
 request = Request('https://api.indexnow.org/indexnow', data=json.dumps(data).encode(),
                   headers={'Content-Type':'application/json; charset=utf-8'})
 with urlopen(request,timeout=30) as response:

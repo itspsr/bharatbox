@@ -5,7 +5,7 @@ from urllib.parse import urlsplit,unquote
 from bs4 import BeautifulSoup
 
 root=Path('docs').resolve()
-base='https://itspsr.github.io/bharatbox/'
+base='https://bharatbox.cloud/'
 pages={p:BeautifulSoup(p.read_text(),'html.parser') for p in root.rglob('*.html') if not re.fullmatch('google[0-9a-f]+[.]html', p.name)}
 languages={'':'en','hi/':'hi','hinglish/':'hi-Latn'}
 count=0
@@ -16,7 +16,7 @@ for page,soup in pages.items():
     for el in soup.select('[href],[src],video[poster]'):
         link=urlsplit(el.get('href') or el.get('src') or el.get('poster') or '')
         if link.scheme or link.netloc:continue
-        p=(root / unquote(link.path.removeprefix("/bharatbox/"))).resolve() if link.path.startswith("/bharatbox/") else (page.parent/unquote(link.path)).resolve() if link.path else page
+        p=(root / unquote(link.path.lstrip("/").removeprefix("bharatbox/"))).resolve() if link.path.startswith("/") else (page.parent/unquote(link.path)).resolve() if link.path else page
         if p.is_dir():p=p/'index.html'
         assert p.is_relative_to(root) and p.is_file(),(page,p)
         if link.fragment and p in pages:assert pages[p].find(id=link.fragment),(p,link.fragment)
@@ -79,7 +79,7 @@ for url,file in inventory.items():
         if not dest.startswith(base):
             continue
         link = urlsplit(dest)
-        path = (root / unquote(link.path.removeprefix('/bharatbox/'))).resolve()
+        path = (root / unquote(link.path.lstrip('/').removeprefix('bharatbox/'))).resolve()
         if path.is_dir():path /= 'index.html'
         assert path.is_relative_to(root) and path.is_file(), (url,dest)
         if link.fragment and path in pages:
