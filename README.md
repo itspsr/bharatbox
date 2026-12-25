@@ -189,6 +189,7 @@ You provide storage, electricity and a backup drive. The software has no subscri
 - [@Divyanshgupta2580](https://github.com/Divyanshgupta2580) added a [desktop restore regression test](https://github.com/itspsr/bharatbox/pull/87) that checks files stay inside the selected folder.
 - [@suirindo](https://github.com/suirindo) proposed a [Sheets CSV regression test](https://github.com/itspsr/bharatbox/pull/22) that checks whether Hindi text and quoted fields survive export and reimport.
 - [@rishav-raj-genx](https://github.com/rishav-raj-genx) documented [Android setup options](https://github.com/itspsr/bharatbox/pull/21), comparing the on-device demo with a personal server.
+- [@Lz020316](https://github.com/Lz020316) (Brian Lee) beta-tested the photo demo on macOS and suggested clearer empty-Favourites hint wording in [Discussion #122](https://github.com/itspsr/bharatbox/discussions/122).
 
 [See all contributors](https://github.com/itspsr/bharatbox/graphs/contributors)
 
