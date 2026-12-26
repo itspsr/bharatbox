@@ -169,6 +169,23 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  media:
+    restart: unless-stopped
+    build:
+      context: .
+      target: app
+    entrypoint: ["bharatbox-api"]
+    command: [node, dist/media-worker.js]
+    environment:
+      S3_ENDPOINT: http://storage:9000
+      S3_PATH_STYLE: "true"
+      AWS_ACCESS_KEY_ID: bharatbox
+    volumes:
+      - db-credentials:/run/bharatbox/db:ro
+      - storage-credentials:/run/bharatbox/storage:ro
+    depends_on:
+      api:
+        condition: service_healthy
   web:
     restart: "${BHARATBOX_RESTART:-no}"
     build:

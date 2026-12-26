@@ -10,6 +10,7 @@ import { db, account } from './request-auth';
 import { digest, token } from './security';
 import { requiredId, liveItem } from './drive';
 import { readObject } from './storage';
+import { backfillMedia, mediaStatus } from './media-jobs';
 
 const visibleFiles = `WITH RECURSIVE visible AS (
   SELECT id, kind, name, object_key, bytes FROM drive_items
@@ -49,7 +50,19 @@ async function photo(owner: string, id: string) {
   return { image, data, meta, key: item.object_key };
 }
 
-async function thumbnail(owner: string, id: string) {
+async function thumbnail(owner: string, id: string, size?:string) {
+  // Keep legacy JPEG endpoint unchanged; modern gallery explicitly requests WebP.
+  if(size==='320'||size==='960'){
+    const item=await liveItem(db,owner,requiredId(id));
+    if(!item?.object_key)unavailable();
+    const column=size==='320'?'small':'large';
+    const cached=await db.query<{data:Buffer}>(`SELECT ${column} AS data FROM photo_derivatives WHERE owner_id=$1 AND object_key=$2`,[owner,item.object_key]);
+    const data=cached.rows[0]?.data;
+    if(data)return new StreamableFile(data,{type:'image/webp',length:data.length});
+    const {image}=await photo(owner,id);
+    const webp=await image.rotate().resize(Number(size),Number(size),{fit:'inside',withoutEnlargement:true}).webp({quality:74}).toBuffer();
+    return new StreamableFile(webp,{type:'image/webp',length:webp.length});
+  }
   const { image } = await photo(owner, id);
   const jpeg = await image.rotate().resize(960, 960, { fit: 'inside', withoutEnlargement: true }).jpeg({quality: 82}).toBuffer()
     .catch(() => { throw new UnsupportedMediaTypeException('Cannot render image'); });
@@ -116,9 +129,19 @@ export class PhotosController {
     return { indexed: true };
   }
 
+  @Get('photos/jobs')
+  async jobs(@Req() req:Request){return mediaStatus(db,(await account(req)).id);}
+  @Post('photos/jobs/backfill')
+  async backfill(@Req() req:Request){return backfillMedia(db,(await account(req)).id);}
+  @Put('photos/jobs/pause')
+  @HttpCode(204)
+  async pause(@Req() req:Request,@Body() body:{paused?:boolean}){
+    if(typeof body?.paused!=='boolean')throw new BadRequestException('Choose pause or resume.');
+    await db.query('INSERT INTO media_preferences(owner_id,backfill_paused) VALUES($1,$2) ON CONFLICT(owner_id) DO UPDATE SET backfill_paused=EXCLUDED.backfill_paused',[(await account(req)).id,body.paused]);
+  }
   @Get('photos/:id/image')
-  async image(@Req() req: Request, @Param('id') id: string) {
-    return thumbnail((await account(req)).id, id);
+  async image(@Req() req: Request, @Param('id') id: string,@Query('size') size?:string) {
+    return thumbnail((await account(req)).id, id,size);
   }
 
   @Get('albums')

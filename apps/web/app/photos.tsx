@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Readers, Incoming, readPeople } from './photo-tools';
 import { Thumbnail } from './file-preview';
 import { ShareDialog } from './share-dialog';
@@ -27,6 +27,9 @@ const collections = [
 export function Photos() {
   const [{ photos, albums }, setLibrary] = useState<{ photos: Photo[]; albums: Album[] }>({ photos: [], albums: [] });
   const [busy, setBusy] = useState(true);
+  const [jobs,setJobs]=useState<{counts:Record<string,number>;paused:boolean}>();
+  const loadJobs=useCallback(()=>request<{counts:Record<string,number>;paused:boolean}>('photos/jobs').then(setJobs).catch(()=>{}),[]);
+  useEffect(()=>{void loadJobs();const timer=setInterval(()=>void loadJobs(),5000);return ()=>clearInterval(timer);},[loadJobs]);
   const [message, setMessage] = useState('');
   const [filter, setFilter] = useState('');
   const [name, setName] = useState('');
@@ -122,7 +125,7 @@ export function Photos() {
         const list=photos.filter(p=>includes(p,key));
         const cover=list.find(p=>p.media==='photo');
         return <button key={key} disabled={busy} onClick={()=>choose(key)}>
-          {cover && <Thumbnail src={'/api/photos/'+cover.id+'/image'}/>}
+          {cover && <Thumbnail src={'/api/photos/'+cover.id+'/image?size=320'}/>}
           <span aria-hidden="true">{icon}</span><b>{label}</b><small>{list.length}</small>
         </button>;
       })}</div>
@@ -197,6 +200,11 @@ export function Photos() {
       {link && <input aria-label="Album share link" readOnly value={credit ? link.replace('/album#', '/album?credit=1#') : link} onFocus={e => e.currentTarget.select()} />}
     </fieldset>}
     {status}
+    {jobs&&<details className="panel rounded-xl p-3"><summary>Photo processing · {jobs.counts.ready??0} ready</summary>
+      <p>{jobs.counts.queued??0} queued · {jobs.counts.running??0} processing · {jobs.counts.failed??0} failed</p>
+      <button onClick={()=>void request<{queued:number}>('photos/jobs/backfill','POST').then(r=>{setMessage(r.queued+' older photos queued');void loadJobs()}).catch(()=>setMessage('Could not queue older photos.'))}>Process older photos (up to 100)</button>
+      <button onClick={()=>void request('photos/jobs/pause','PUT',{paused:!jobs.paused}).then(loadJobs).catch(()=>setMessage('Could not change processing preference.'))}>{jobs.paused?'Resume older photos':'Pause older photos'}</button>
+    </details>}
     {busy&&!photos.length&&!message&&<Skeleton label="Loading photos"/>}
     {!busy && filter!=="collections" && !visible.length && <p>No items in this collection.</p>}
     {!pictures.length && !busy && <p>Upload JPEG, PNG, GIF or WebP files in Drive. Previews support up to 32 MiB and 50 megapixels.</p>}
@@ -214,7 +222,7 @@ export function Photos() {
         }
       }}>
         {list.map(p=>p.media==="video" ? <button key={p.id} className="bb-asset" onClick={()=>setMovie(p)}><strong>▶ Play video</strong><span>{p.name}</span></button> : p.media!=="photo" ? <a key={p.id} className="bb-asset" download href={"/api/drive/files/"+p.id}><strong>▤ Document</strong><span>{p.name}</span><small>Download ↓</small></a> : <button key={p.id} aria-label={p.name} title={p.name} onClick={()=>{setSelected(p.id);setZoom(false);}}>
-          <Thumbnail src={'/api/photos/'+p.id+'/image'}/>
+          <Thumbnail src={'/api/photos/'+p.id+'/image?size=320'}/>
           {p.labels.includes("favourites") && <span className="bb-heart">♥</span>}
           {p.digest && Number(counts.get(p.digest))>1 && <small>{counts.get(p.digest)} copies</small>}
         </button>)}
