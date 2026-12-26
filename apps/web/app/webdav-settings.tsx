@@ -18,7 +18,7 @@ export function WebdavSettings(){
   <form onSubmit={e=>{e.preventDefault();void action(async()=>{const key=await request<Credential&{appPassword:string}>('auth/webdav','POST',{label});setValue(key.appPassword);setLabel('');await load();});}}>
    <label>Device label<input value={label} onChange={e=>setLabel(e.target.value)} required maxLength={80}/></label><button className="primary" disabled={busy}>Create app password</button>
   </form>
-  {value&&<div><p>Save this app password now. It is shown only once and expires after 90 days.</p><input aria-label="App password" readOnly type="password" value={value} onFocus={e=>e.currentTarget.select()}/><button onClick={()=>void navigator.clipboard.writeText(value).catch(()=>setError('Select and copy the password manually.'))}>Copy</button><button onClick={()=>setValue('')}>Done</button></div>}
+  {value&&<div><p>Save this app password now. It is shown only once and expires after 90 days.</p><input aria-label="App password" readOnly type="password" value={value} onFocus={e=>e.currentTarget.select()}/><button onClick={()=>{if(!navigator.clipboard){setError('Select and copy the password manually.');return;}void navigator.clipboard.writeText(value).catch(()=>setError('Select and copy the password manually.'));}}>Copy</button><button onClick={()=>setValue('')}>Done</button></div>}
   <ul>{keys?.map(key=><li key={key.id}>{key.label} · expires {new Date(key.expiresAt).toLocaleDateString()} <button disabled={busy} onClick={()=>void action(async()=>{await request('auth/webdav/'+key.id,'DELETE');await load();})}>Revoke</button></li>)}</ul>
  </details>;
 }

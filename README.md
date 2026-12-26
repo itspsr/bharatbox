@@ -20,6 +20,21 @@ Back up family photos and files to a spare laptop and hard drive over home Wi-Fi
 
 [![Release](https://img.shields.io/github/v/release/itspsr/bharatbox?include_prereleases)](https://github.com/itspsr/bharatbox/releases) [![CI](https://img.shields.io/github/actions/workflow/status/itspsr/bharatbox/ci.yml)](https://github.com/itspsr/bharatbox/actions) [![License](https://img.shields.io/github/license/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/blob/main/LICENSE)
 
+## Recommended setup — polish source candidate
+
+Use an SSD for the operating system/database, a larger HDD for file storage, Tailscale for private family access and an independent Restic backup with a restore drill. The existing published download remains the development preview; the 3.1 source candidate is not a published release.
+
+| Setup | Status | Guide |
+| --- | --- | --- |
+| Linux/macOS guided Compose installer | Beta | [Install](docs/INSTALL.md) |
+| Windows PowerShell local setup | Beta / Untested on Windows | [Install](docs/INSTALL.md) |
+| PWA install, command palette and background photo derivatives | Beta | [PWA](docs/PWA_INSTALL.md) |
+| Dedicated mobile WebDAV upload | Beta / phone apps Untested | [Mobile sync](docs/MOBILE_SYNC.md) |
+| HTTPS and private access | Real server Untested | [HTTPS](docs/HTTPS.md), [Tailscale](docs/TAILSCALE.md) |
+| Independent backup and safe updates | Beta / real server Untested | [Storage](docs/STORAGE_LAYOUT.md), [Backup](docs/BACKUP_RESTIC.md), [Updates](docs/SAFE_UPDATES.md) |
+
+Report security issues privately by email or via the repository's private vulnerability reporting.
+
 ## Run the full workspace
 
 [Clone BharatBox and install Docker Compose](docs/INSTALL.md#full-workspace), then start the workspace and check the local server.

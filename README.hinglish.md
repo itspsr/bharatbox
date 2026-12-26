@@ -28,6 +28,17 @@ Purane laptop aur hard drive ko ghar ka photo cloud aur family locker banayein. 
 
 <div id="why"></div>
 
+## Recommended setup — polish source Beta
+
+SSD par OS/database, HDD par files, family ke liye private Tailscale access aur ek separate Restic backup rakho. Published download abhi purana development preview hai; 3.1 source candidate nayi public release nahi hai.
+
+| Feature | Status | Guide |
+| --- | --- | --- |
+| Installer aur browser app | Beta | [Install](docs/INSTALL.md), [PWA](docs/PWA_INSTALL.md) |
+| Phone auto-upload | Beta; real phone Untested | [Mobile sync](docs/MOBILE_SYNC.md) |
+| HTTPS aur private access | Server Untested | [HTTPS](docs/HTTPS.md), [Tailscale](docs/TAILSCALE.md) |
+| Backup aur safe update | Real drive Untested | [Backup](docs/BACKUP_RESTIC.md), [Updates](docs/SAFE_UPDATES.md) |
+
 ## BharatBox kyun?
 
 - Files kahan rakhni hain, aap chunein.

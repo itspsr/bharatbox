@@ -1,7 +1,9 @@
-# Community review needed
+# Native language review needed
+The new command palette and loading/error copy in `apps/web/app/polish-copy.ts` shares the same keys in English, Hindi and Hinglish.
 
-Review all seven columns of portable/locale.json. The new history, checkpoint and restoreSheet labels are machine translated. The matrix covers selected portable controls only.
+- palette, search, help
+- upload, folder, note, sheet, settings
+- theme, language, empty, failed
+- loading, close, folderFail, retry, workspaceError
 
-## 3.0 preview
-
-Review the full Hindi and Hinglish homepages, their README translations, language controls and Portable action labels. Check the words for locker, recovery and storage in context. Native review is pending for all Indian languages. The action dictionary covers only part of the application.
+Please check tone, readability, screen-reader pronunciation and terminology on a phone and desktop. Automated key parity is not a substitute for native review. Existing screens and new admin/PWA/WebDAV copy still require broader translation coverage.
