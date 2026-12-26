@@ -8,6 +8,8 @@ import * as storage from './storage';
 import type { Pool, PoolClient } from 'pg';
 import * as auth from './auth';
 import * as admin from './admin';
+import {deviceLabel,healthReport} from './health-report';
+import {createDavCredential,davCredentials,webdav,webdavRateLimit} from './webdav';
 import * as drive from './drive';
 import { parentId, requiredId } from './drive';
 import { account, cookie, cookieOptions, db, publicOrigin, sessionToken } from './request-auth';
@@ -43,9 +45,9 @@ function credentials(body: Record<string, unknown> | undefined) {
   return { email, password };
 }
 
-async function createSession(database: Pool | PoolClient, id: string) {
+async function createSession(database: Pool | PoolClient, id: string, agent?:string) {
   const value = token();
-  await database.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)', [digest(value), id, new Date(Date.now() + 7 * day)]);
+  await database.query('INSERT INTO sessions (token_hash,user_id,expires_at,device_label,last_seen_at) VALUES ($1,$2,$3,$4,now())', [digest(value), id, new Date(Date.now() + 7 * day),deviceLabel(agent)]);
   return value;
 }
 
@@ -85,11 +87,11 @@ class BharatBoxController {
 
   @Post('auth/signup')
   @ApiBody({ schema: credentialsSchema })
-  async signup(@Body() body: Record<string, unknown>, @Res({ passthrough: true }) res: Response) {
+  async signup(@Req() req:Request,@Body() body: Record<string, unknown>, @Res({ passthrough: true }) res: Response) {
     const { email, password } = credentials(body);
     const result = await db.query('INSERT INTO users (email, password_hash, quota_bytes) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id', [email, await hashPassword(password), admin.signupQuota(process.env.DEFAULT_QUOTA_GIB)]);
     if (!result.rowCount) throw new ConflictException('Account already exists');
-    writeSessionCookie(res, await createSession(db, result.rows[0].id));
+    writeSessionCookie(res, await createSession(db, result.rows[0].id,req.get('User-Agent')));
     return { email };
   }
 
@@ -108,7 +110,7 @@ class BharatBoxController {
   @ApiBody({ schema: { ...credentialsSchema, properties: { ...credentialsSchema.properties, code: codeField } } })
   @ApiResponse({ status: 401, description: 'Invalid credentials or verification code. A missing factor returns SECOND_FACTOR_REQUIRED.' })
   @HttpCode(200)
-  async login(@Body() body: Record<string, unknown>, @Res({ passthrough: true }) res: Response) {
+  async login(@Req() req:Request,@Body() body: Record<string, unknown>, @Res({ passthrough: true }) res: Response) {
     const { email, password } = credentials(body);
     enforceAccountLoginLimit(email);
     const result = await db.query('SELECT id, password_hash FROM users WHERE email = $1', [email]);
@@ -121,7 +123,7 @@ class BharatBoxController {
       if (upgradedHash) {
         await tx.query('UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash = $3', [upgradedHash, user.id, user.password_hash]);
       }
-      return createSession(tx, user.id);
+      return createSession(tx, user.id,req.get('User-Agent'));
     });
     writeSessionCookie(res, value);
     return { email };
@@ -168,11 +170,18 @@ class BharatBoxController {
   async sessions(@Req() req: Request) {
     const { id } = await account(req);
     const result = await db.query(
-      `SELECT id, created_at AS "createdAt", expires_at AS "expiresAt", token_hash = $2 AS current
+      `SELECT id, created_at AS "createdAt", expires_at AS "expiresAt", device_label AS device, last_seen_at AS "lastSeenAt", token_hash = $2 AS current
        FROM sessions WHERE user_id = $1 AND expires_at > now() ORDER BY created_at DESC, id`,
       [id, sessionToken(req)],
     );
     return result.rows;
+  }
+
+  @Delete('auth/sessions')
+  @HttpCode(204)
+  async revokeOthers(@Req() req:Request){
+    const {id}=await account(req);
+    await db.query('DELETE FROM sessions WHERE user_id=$1 AND token_hash<>$2',[id,sessionToken(req)]);
   }
 
   @Delete('auth/sessions/:sessionId')
@@ -192,6 +201,28 @@ class BharatBoxController {
   @Get('account')
   async me(@Req() req: Request) {
     return account(req);
+  }
+
+  @Get('auth/webdav')
+  async webdavKeys(@Req() req:Request){return davCredentials((await account(req)).id);}
+  @Post('auth/webdav')
+  async webdavCreate(@Req() req:Request,@Body() body:{label?:string}){return createDavCredential((await account(req)).id,body?.label);}
+  @Delete('auth/webdav/:id')
+  @HttpCode(204)
+  async webdavRevoke(@Req() req:Request,@Param('id') id:string){
+    await db.query('DELETE FROM webdav_credentials WHERE owner_id=$1 AND id=$2',[(await account(req)).id,requiredId(id)]);
+  }
+
+  @Get('admin/health')
+  async adminHealth(@Req() req:Request){
+    if(!(await account(req)).is_admin)throw new ForbiddenException();
+    return healthReport(db);
+  }
+
+  @Get('admin/activity')
+  async adminActivity(@Req() req:Request){
+    if(!(await account(req)).is_admin)throw new ForbiddenException();
+    return (await db.query('SELECT category,operation,recorded_at AS "recordedAt" FROM account_activity ORDER BY sequence DESC LIMIT 1000')).rows;
   }
 
   @Get('admin/users')
@@ -381,13 +412,17 @@ async function bootstrap() {
   await storage.prepareStorage();
   const app = await NestFactory.create(BharatBoxModule);
   app.setGlobalPrefix('api');
+  app.use('/api/webdav',webdavRateLimit,(req:Request,res:Response)=>void webdav(req,res));
   app.use('/api/auth/login', loginRateLimit);
   app.use('/api/auth/signup', signupRateLimit);
   app.use('/api/auth/totp', mfaRateLimit);
   app.use((req: Request, res: Response, next: (error?: unknown) => void) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin !== publicOrigin) {
+    const shareOrigin=process.env.PUBLIC_SHARE_ORIGIN;
+    const publicSharePath=/^\/api\/public\/(?:shares|albums)(?:\/|$)/.test(req.path);
+    const approvedShare=!!shareOrigin&&shareOrigin.startsWith('https://')&&req.headers.origin===shareOrigin&&publicSharePath;
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin !== publicOrigin && !approvedShare) {
       res.status(403).json({ message: 'Invalid request origin' });
       return;
     }

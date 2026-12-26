@@ -11,6 +11,8 @@ CREATE OR REPLACE FUNCTION record_activity() RETURNS trigger LANGUAGE plpgsql AS
 DECLARE
   subject uuid;
 BEGIN
+  -- Session heartbeat updates are not new login or revocation events.
+  IF TG_TABLE_NAME='sessions' AND TG_OP='UPDATE' THEN RETURN NULL; END IF;
   IF TG_TABLE_NAME IN ('sessions','account_totp') THEN
     subject := CASE WHEN TG_OP='DELETE' THEN OLD.user_id ELSE NEW.user_id END;
   ELSE

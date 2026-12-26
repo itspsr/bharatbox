@@ -56,6 +56,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
   return (
     <DriveDialog title={'Share ' + item.name} onClose={onClose} busy={busy}>
       {error && <p role="alert" className="mb-3">{error}</p>}
+      <p className="mb-3">Anyone with an unprotected share link may open it if the server is reachable. Prefer a password and expiry for public links.</p>
       <form className="mb-4 grid gap-3" onSubmit={create}>
         <label className="grid gap-1">Optional share password
           <input type="password" name="password" minLength={12} maxLength={128} autoComplete="new-password" />

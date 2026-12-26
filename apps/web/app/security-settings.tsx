@@ -3,10 +3,12 @@
 import { ConnectPhone } from './connect-phone';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { request, type Account } from './api';
+import { WebdavSettings } from './webdav-settings';
+import { AdminHealth } from './admin-health';
 import { QuotaSettings } from './quota-settings';
 
 type Enrollment = { secret: string; uri: string };
-type Session = { id: string; createdAt: string; expiresAt: string; current: boolean };
+type Session = { id: string; createdAt: string; expiresAt: string; current: boolean; device?:string|null; lastSeenAt?:string|null };
 
 type Props = {
   account: Account;
@@ -135,7 +137,9 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
         <p>3 · Naye address se sign in karke neeche ka QR scan karo. Phone par backup folder chuno.</p>
       </details>
       <ConnectPhone />
-      <details className="my-4"><summary>BharatBox 2.1.0 · Updates</summary>
+      <WebdavSettings/>
+      {account.is_admin&&<AdminHealth/>}
+      <details className="my-4"><summary>BharatBox · Updates</summary>
         <p>Check karne par browser GitHub se release list maangega. Update se pehle backup lo.</p>
         <button onClick={checkVersion}>Check GitHub releases</button> <span role="status">{version}</span>
         <a className="underline" href="https://github.com/itspsr/bharatbox/releases" rel="noreferrer" target="_blank">Release notes</a>
@@ -147,12 +151,14 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
       </section>
       <section aria-labelledby="sessions-heading">
         <h3 id="sessions-heading" className="mb-3 text-lg font-semibold">Active sessions</h3>
+        {sessions?.some(session=>!session.current)&&<button disabled={busy} onClick={()=>void action(async()=>{if(!window.confirm('Sign out all other devices?'))return;await request('auth/sessions','DELETE');setSessions(await loadSessions());})}>Revoke all other sessions</button>}
         {sessions ? (
           <ul className="grid gap-3">
             {sessions.map(session => (
               <li className="panel flex flex-wrap items-center justify-between gap-3 rounded-lg p-3" key={session.id}>
                 <div>
                   <p className="font-medium">{session.current ? 'Current session' : 'Signed-in session'}</p>
+                  <p className="text-sm">{session.device??'Older session'}{session.lastSeenAt?' · Last seen '+dateLabel(session.lastSeenAt):''}</p>
                   <p className="text-sm">Started {dateLabel(session.createdAt)} · Expires {dateLabel(session.expiresAt)}</p>
                 </div>
                 {!session.current && <button className="underline" disabled={busy} onClick={() => void action(async () => {

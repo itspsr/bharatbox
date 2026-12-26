@@ -100,6 +100,7 @@ services:
     command: [node, dist/server.js]
     environment:
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+      PUBLIC_SHARE_ORIGIN: ${PUBLIC_SHARE_ORIGIN:-}
       DEFAULT_QUOTA_GIB: "${DEFAULT_QUOTA_GIB:-1}"
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       VAPID_KEYS_FILE: /run/bharatbox/push/keys.json

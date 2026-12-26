@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS upload_parts (
 
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS id uuid NOT NULL DEFAULT gen_random_uuid();
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS device_label text;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS last_seen_at timestamptz;
 CREATE UNIQUE INDEX IF NOT EXISTS sessions_public_id ON sessions(id);
 CREATE INDEX IF NOT EXISTS sessions_by_user ON sessions(user_id);
 
@@ -112,3 +114,14 @@ ON drive_items FOR EACH ROW EXECUTE FUNCTION bb_touch_item();
 
 ALTER TABLE drive_file_versions ADD COLUMN IF NOT EXISTS part_fingerprint text;
 CREATE INDEX IF NOT EXISTS backup_fingerprint ON drive_file_versions(owner_id,part_fingerprint) WHERE part_fingerprint IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS webdav_credentials (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  token_hash text UNIQUE NOT NULL,
+  owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  folder_id uuid NOT NULL,
+  label text NOT NULL,
+  expires_at timestamptz NOT NULL,
+  FOREIGN KEY(owner_id,folder_id) REFERENCES drive_items(owner_id,id)
+);
+CREATE INDEX IF NOT EXISTS webdav_owner ON webdav_credentials(owner_id);
