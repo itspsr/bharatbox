@@ -2,7 +2,7 @@
 
 A recommended home setup is a small SSD for the operating system and database, plus a larger HDD/SSD for file data, and an independent backup drive.
 
-For a new, empty Compose project only, create accessible directories on the intended mounted drives. Set the two directory paths shown in `deploy/compose.storage.yaml` in your private local configuration, then start with:
+For a new, empty Compose project only, create empty, accessible subdirectories on the intended mounted drives. The Linux/macOS installer prompts for both paths, or accepts `--db-path SSD_DIRECTORY --data-path HDD_DIRECTORY`. It refuses existing data and requires the same paths on subsequent runs. Alternatively, set the two directory paths shown in `deploy/compose.storage.yaml` in your private local configuration, then start with:
 
 ```sh
 docker compose -f compose.yaml -f deploy/compose.storage.yaml config -q

@@ -30,3 +30,27 @@ class Configure(unittest.TestCase):
             with self.assertRaises(ValueError): configure(path,'http://localhost:8080','local','',False)
             self.assertEqual(other.read_text(),'original')
             with self.assertRaises(ValueError): configure(Path(root)/'new','https://box.example\nX=1','caddy','box.example',False)
+
+
+    def test_storage_layout_is_fresh_only_and_immutable(self):
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/'.env'
+            db=Path(root)/'db'; data=Path(root)/'files'
+            db.mkdir();data.mkdir()
+            with self.assertRaises(ValueError):
+                configure(path,'http://localhost:8080','local','',True,str(db),str(data))
+            self.assertFalse(path.exists())
+            with self.assertRaises(ValueError):
+                configure(path,'http://localhost:8080','local','',False,str(db),str(db))
+            (db/'existing').write_text('preserve')
+            with self.assertRaises(ValueError):
+                configure(path,'http://localhost:8080','local','',False,str(db),str(data))
+            (db/'existing').unlink()
+            self.assertTrue(configure(path,'http://localhost:8080','local','',False,str(db),str(data)))
+            (db/'existing').write_text('preserve')
+            first=path.read_bytes()
+            self.assertFalse(configure(path,'http://localhost:8080','local','',True,str(db),str(data)))
+            with self.assertRaises(ValueError):
+                configure(path,'http://localhost:8080','local','',True)
+            self.assertEqual(path.read_bytes(),first)
+            self.assertEqual((db/'existing').read_text(),'preserve')
