@@ -45,11 +45,11 @@ export default function Home() {
   const [palette,setPalette]=useState<'search'|'help'>();
   const [noteCommand,setNoteCommand]=useState<{id:string;serial:number}>();
   const [sheetCommand,setSheetCommand]=useState<{id:string;serial:number}>();
-  function changeLanguage(){
-    const next=languages[(languages.indexOf(lang)+1)%languages.length];
+  function chooseLanguage(next:Language){
     try{localStorage.setItem('bharatbox-language',next);}catch{/* session-only preference */}
-    document.documentElement.lang=next==='hinglish'?'hi-Latn':next;setLang(next);
+    setLang(next);
   }
+  function changeLanguage(){chooseLanguage(languages[(languages.indexOf(lang)+1)%languages.length]);}
   function translate(english: string, translation: string) {
     return hindi ? translation : english;
   }
@@ -57,13 +57,13 @@ export default function Home() {
     const apply = () => {
       let value:Language='en';
       try{value=language(localStorage.getItem('bharatbox-language'));}catch{/* storage unavailable */}
-      document.documentElement.lang=value==='hinglish'?'hi-Latn':value;
       setLang(value);
     };
     apply();
     window.addEventListener('storage', apply);
     return () => window.removeEventListener('storage', apply);
   }, []);
+  useEffect(()=>{document.documentElement.lang=lang==='hinglish'?'hi-Latn':lang;},[lang]);
   const [account, setAccount] = useState<Account>();
   const [path, setPath] = useState<Folder[]>([]);
   const [compact, setCompact] = useState(false);
@@ -325,13 +325,13 @@ export default function Home() {
     if(id==='theme')document.querySelector<HTMLButtonElement>('button[aria-label="Dark mode"]')?.click();
     if(id==='language')changeLanguage();
     if(id==='folder'){activateView('drive');navigate([]);requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('input[name=name]')?.focus());}
-    if(id==='note'){activateView('notes');setNoteCommand({id:'new',serial:Date.now()});}
-    if(id==='sheet' && (view!=='sheets'||security||window.confirm('Open a new workbook? Save any unsaved workbook first.'))){activateView('sheets');setSheetCommand({id:'',serial:Date.now()});}
+    if(id==='note'){activateView('notes');setNoteCommand(previous=>({id:'new',serial:(previous?.serial??0)+1}));}
+    if(id==='sheet' && (view!=='sheets'||security||window.confirm('Open a new workbook? Save any unsaved workbook first.'))){activateView('sheets');setSheetCommand(previous=>({id:'',serial:(previous?.serial??0)+1}));}
   }
   function openCommand(match:Parameters<React.ComponentProps<typeof CommandPalette>['open']>[0]){
     if(match.kind==='file'){activateView('drive');navigate(match.item.kind==='folder'?[match.item]:[]);if(match.item.kind==='file')setSelection({item:match.item,operation:'preview'});}
-    if(match.kind==='note'){activateView('notes');setNoteCommand({id:match.id,serial:Date.now()});}
-    if(match.kind==='sheet'&&(view!=='sheets'||security||window.confirm('Open another workbook? Save your changes first.'))){activateView('sheets');setSheetCommand({id:match.id,serial:Date.now()});}
+    if(match.kind==='note'){activateView('notes');setNoteCommand(previous=>({id:match.id,serial:(previous?.serial??0)+1}));}
+    if(match.kind==='sheet'&&(view!=='sheets'||security||window.confirm('Open another workbook? Save your changes first.'))){activateView('sheets');setSheetCommand(previous=>({id:match.id,serial:(previous?.serial??0)+1}));}
   }
 
   function perform(item:Item,key:string){
@@ -386,7 +386,9 @@ export default function Home() {
         </>}
         {account&&<button aria-label={copy[lang].palette} onClick={()=>setPalette('search')}>⌘ K</button>}
         <Mode/>
-        <button className="underline" aria-label={copy[lang].language} onClick={changeLanguage}>{lang==='en'?'हिन्दी':lang==='hi'?'Hinglish':'English'}</button>
+        <div className="flex flex-wrap gap-1" role="group" aria-label={copy[lang].language}>
+          {languages.filter(value=>value!==lang).map(value=><button key={value} className="underline" onClick={()=>chooseLanguage(value)}>{value==='hi'?'हिन्दी':value==='hinglish'?'Hinglish':'English'}</button>)}
+        </div>
         {account && <div className="account-bar">
           <details className="avatar"><summary aria-label="Profile">{account.email[0].toUpperCase()}</summary>
           <div className="panel"><strong>{account.email}</strong><p>{account.is_admin?'Administrator':'Personal account'}</p>
