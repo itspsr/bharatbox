@@ -20,6 +20,8 @@ Back up family photos and files to a spare laptop and hard drive over home Wi-Fi
 
 [![Release](https://img.shields.io/github/v/release/itspsr/bharatbox?include_prereleases)](https://github.com/itspsr/bharatbox/releases) [![CI](https://img.shields.io/github/actions/workflow/status/itspsr/bharatbox/ci.yml)](https://github.com/itspsr/bharatbox/actions) [![License](https://img.shields.io/github/license/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/blob/main/LICENSE)
 
+**3.1 Smart Family Cloud Beta — source candidate.** See the [implementation and test tracker](docs/V3_1_BETA_STATUS.md), [Smart Photos and local AI](ai/README.md), and [Takeout staging guide](docs/TAKEOUT.md). Current binary downloads remain on the published 3.0 beta until the new release is verified.
+
 ## Run the full workspace
 
 [Clone BharatBox and install Docker Compose](docs/INSTALL.md#full-workspace), then start the workspace and check the local server.

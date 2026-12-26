@@ -82,6 +82,9 @@ class MainActivity : FlutterFragmentActivity() {
 """)
 
 shutil.copyfile(root / "FolderWorker.kt", activity.with_name("FolderWorker.kt"))
+java_source = root / "android/app/src/main/java/com/itspsr/bharatbox"
+java_source.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(root / "BackupPolicy.java", java_source / "BackupPolicy.java")
 app_build = root / "android/app/build.gradle.kts"
 if "work-runtime-ktx" not in app_build.read_text():
     with app_build.open("a") as f:

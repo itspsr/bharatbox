@@ -51,7 +51,7 @@ class Agent:
             return 'Server band hua · drive check karo'
         if not self.child and not self.paused:
             self.child=subprocess.Popen([self.exe],stdin=subprocess.PIPE,
-                env=dict(os.environ,BB_AGENT='1',BB_DATA=str(self.drive/'bharatbox_data')))
+                env=dict(os.environ,BB_AGENT='1',BB_DATA=str(self.drive/'bharatbox_data'),BB_VOLUME_MARKER=self.expected))
         return 'Server chalu hai' if self.child else 'Server band hai'
 
     def stop(self):
@@ -60,9 +60,13 @@ class Agent:
             if self.child.poll() is None:
                 self.child.stdin.write(b'stop\n')
                 self.child.stdin.flush()
-            if self.child.wait(timeout=45)!=0:
-                raise RuntimeError('Server shutdown failed')
+            code=self.child.wait(timeout=45)
+            # A detached drive may force the server to stop without a successful
+            # checkpoint. Never eject after this, but clear the dead child so
+            # reinsertion is detected and the next startup can check integrity.
             self.child=None
+            if code!=0:
+                raise RuntimeError('Server shutdown failed')
 
 def event_command(platform):
     if platform.startswith('linux'):

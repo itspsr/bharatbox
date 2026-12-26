@@ -12,6 +12,7 @@ void main() {
     expect(batteryTip(' Samsung '),contains('sleeping apps'));
     expect(batteryTip('XIAOMI'),contains('autostart'));
     expect(batteryTip('oppo'),contains('Auto launch'));
+    expect(batteryTip('vivo'),contains('Autostart'));
     expect(batteryTip('other'),contains('App info'));
   });
 

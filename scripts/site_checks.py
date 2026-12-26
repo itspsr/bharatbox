@@ -42,8 +42,13 @@ assert {node.text for node in ET.parse(root / "sitemap.xml").findall(".//{*}loc"
 # Test the static links as well as the API-powered download cards.
 config=json.loads((root/'site/release-config.json').read_text())
 if config['channel']=='beta':
-    from beta_packages import TAG,NAMES
-    assert config['tag']==TAG
+    from beta_packages import TAG as candidate, package_names
+    # Public download links must remain on the actual published beta until
+    # the next candidate is released. Validate all links against that inventory.
+    TAG = config['tag']
+    assert re.fullmatch(r"v\d+\.\d+\.\d+-beta\.\d+", TAG)
+    assert tuple(map(int,re.findall(r"\d+",TAG))) <= tuple(map(int,re.findall(r"\d+",candidate)))
+    NAMES = package_names(TAG)
     prefix=f'https://github.com/itspsr/bharatbox/releases/download/{TAG}/'
     for page in [root/'download.html',*Path('.').glob('README*.md')]:
         files=set(re.findall(re.escape(prefix)+r'([\w.-]+)',page.read_text()))

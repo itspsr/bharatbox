@@ -6,21 +6,23 @@ import { createHash } from 'node:crypto';
 import type { Request } from 'express';
 import sharp from 'sharp';
 import { photoTags } from './photo-tags';
+import { classifyCollection } from './photo-collections';
 import { db, account } from './request-auth';
 import { digest, token } from './security';
 import { requiredId, liveItem } from './drive';
 import { readObject } from './storage';
 
 const visibleFiles = `WITH RECURSIVE visible AS (
-  SELECT id, kind, name, object_key, bytes FROM drive_items
+  SELECT id, kind, name, object_key, bytes, ARRAY[]::text[] AS folders FROM drive_items
   WHERE owner_id = $1 AND parent_id IS NULL AND trashed_at IS NULL
   UNION ALL
-  SELECT c.id, c.kind, c.name, c.object_key, c.bytes FROM drive_items c
+  SELECT c.id, c.kind, c.name, c.object_key, c.bytes, p.folders || p.name FROM drive_items c
     JOIN visible p ON c.parent_id = p.id
     WHERE c.owner_id = $1 AND c.trashed_at IS NULL
 )
-SELECT v.id, v.name, v.bytes, m.captured_at AS "capturedAt", m.camera, m.latitude, m.longitude,
+SELECT v.id, v.name, v.bytes, v.folders, m.captured_at AS "capturedAt", m.camera, m.latitude, m.longitude,
        m.width, m.height, m.digest, f.created_at AS "uploadedAt",
+       EXISTS(SELECT 1 FROM photo_archive WHERE owner_id=$1 AND item_id=v.id) AS archived,
        ARRAY(SELECT tag FROM photo_labels WHERE owner_id=$1 AND item_id=v.id ORDER BY tag) AS labels,
        ARRAY(SELECT album_id FROM album_photos WHERE owner_id=$1 AND item_id=v.id) AS albums
 FROM visible v
@@ -49,9 +51,9 @@ async function photo(owner: string, id: string) {
   return { image, data, meta, key: item.object_key };
 }
 
-async function thumbnail(owner: string, id: string) {
+async function thumbnail(owner: string, id: string, size = 960) {
   const { image } = await photo(owner, id);
-  const jpeg = await image.rotate().resize(960, 960, { fit: 'inside', withoutEnlargement: true }).jpeg({quality: 82}).toBuffer()
+  const jpeg = await image.rotate().resize(size, size, { fit: 'inside', withoutEnlargement: true }).jpeg({quality: size <= 320 ? 75 : 82, progressive: true}).toBuffer()
     .catch(() => { throw new UnsupportedMediaTypeException('Cannot render image'); });
   return new StreamableFile(jpeg, { type: 'image/jpeg', length: jpeg.length });
 }
@@ -72,28 +74,22 @@ export class PhotosController {
       (lower(v.name) ~ '[.](jpg|jpeg|png|webp|gif)$' AND v.bytes BETWEEN 1 AND 33554432)
       OR lower(v.name) ~ '[.](mp4|m4v|webm|mov|avi|mkv|3gp|pdf|docx?|xlsx?|pptx?|txt|csv|odt|rtf)$')
       ORDER BY f.created_at DESC,v.id`,[id]);
-    return result.rows.map(row=>{
-      const labels:string[]=row.labels;
-      const media=/\.(mp4|m4v|webm|mov|avi|mkv|3gp)$/i.test(row.name) ? 'video'
-        : /\.(jpg|jpeg|png|webp|gif)$/i.test(row.name) ? 'photo' : 'document';
-      const manual=[...labels];
-      if(media==='photo'){
-        if(/selfie|front[_ -]?cam/i.test(row.name)) labels.push('selfies');
-        if(row.height>row.width || /portrait/i.test(row.name)) labels.push('portraits');
-        if(/^(scan|receipt|document|invoice)/i.test(row.name)) labels.push('documents');
-      }
-      return {...row,media,manual,labels:[...new Set(labels)]};
-    });
+    return result.rows.map(classifyCollection);
   }
 
   @Put('collections/:id/:tag')
   @HttpCode(204)
   async label(@Req() req:Request,@Param('id') id:string,@Param('tag') tag:string,@Body() body:{enabled?:boolean}){
     const owner=(await account(req)).id;
-    if(!['favourites','selfies','portraits','documents'].includes(tag)||typeof body?.enabled!=='boolean')
+    if(!['favourites','selfies','portraits','documents','archived'].includes(tag)||typeof body?.enabled!=='boolean')
       throw new BadRequestException('Invalid collection');
     const file=await liveItem(db,owner,requiredId(id));
     if(file?.kind!=='file') unavailable();
+    if(tag==='archived'){
+      if(body.enabled) await db.query('INSERT INTO photo_archive(owner_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[owner,id]);
+      else await db.query('DELETE FROM photo_archive WHERE owner_id=$1 AND item_id=$2',[owner,id]);
+      return;
+    }
     if(body.enabled) await db.query('INSERT INTO photo_labels(owner_id,item_id,tag) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[owner,id,tag]);
     else await db.query('DELETE FROM photo_labels WHERE owner_id=$1 AND item_id=$2 AND tag=$3',[owner,id,tag]);
   }
@@ -117,8 +113,9 @@ export class PhotosController {
   }
 
   @Get('photos/:id/image')
-  async image(@Req() req: Request, @Param('id') id: string) {
-    return thumbnail((await account(req)).id, id);
+  async image(@Req() req: Request, @Param('id') id: string, @Query('size') size?: string) {
+    if (size !== undefined && size !== '320' && size !== '960') throw new BadRequestException('Unsupported preview size');
+    return thumbnail((await account(req)).id, id, size === '320' ? 320 : 960);
   }
 
   @Get('albums')

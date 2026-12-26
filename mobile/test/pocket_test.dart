@@ -39,6 +39,48 @@ void main(){
     }
   },timeout:const Timeout(Duration(minutes:3)));
 
+  test('QR retry reuses a verified copy after restart, refuses corruption',() async {
+    final root=await Directory.systemTemp.createTemp('retry');
+    final dest=Directory('${root.path}/inbox');
+    final mirror=await Directory('${root.path}/mirror').create();
+    final source=await File('${root.path}/source').writeAsBytes([1,2,3,4]);
+    var box=PocketInbox(dest,(_){});
+    try{
+      var pair=await box.start(InternetAddress.loopbackIPv4,second:mirror);
+      await sendPocketFile(pair,'same.jpg',source);
+      await box.stop();
+      // Reconstruct the receiver, as if its process restarted after the ACK was lost.
+      box=PocketInbox(dest,(_){});
+      pair=await box.start(InternetAddress.loopbackIPv4,second:mirror);
+      int? firstOffset;
+      await sendPocketFile(pair,'same.jpg',source,progress:(offset,size){firstOffset??=offset;});
+      await box.stop();
+      expect(firstOffset,4);
+      final saved=dest.listSync().single as File;
+      expect(pocketName(saved),'same.jpg');
+      expect(saved.readAsBytesSync(),[1,2,3,4]);
+      expect(mirror.listSync().length,1);
+      // Same expected destination but wrong bytes: the retry must not overwrite or ACK it.
+      await saved.writeAsBytes([4,3,2,1]);
+      pair=await box.start(InternetAddress.loopbackIPv4);
+      await expectLater(sendPocketFile(pair,'same.jpg',source),throwsA(anything));
+      expect(saved.readAsBytesSync(),[4,3,2,1]);
+      expect(dest.listSync().length,1);
+    }finally{await box.stop();await root.delete(recursive:true);}
+  });
+
+  test('Receiver refuses writes when selected drive space is insufficient',() async {
+    final root=await Directory.systemTemp.createTemp('full-drive');
+    final dest=Directory('${root.path}/inbox');
+    final source=await File('${root.path}/source').writeAsBytes([1,2,3,4]);
+    final box=PocketInbox(dest,(_){},space:()async=>100);
+    try{
+      final pair=await box.start(InternetAddress.loopbackIPv4);
+      await expectLater(sendPocketFile(pair,'sample.jpg',source),throwsA(anything));
+      expect(dest.listSync().whereType<File>().where((file)=>!file.uri.pathSegments.last.startsWith('.')),isEmpty);
+    }finally{await box.stop();await root.delete(recursive:true);}
+  });
+
   test('Clean up only stale interrupted transfers',() async {
     final dir=await Directory.systemTemp.createTemp('pocket-clean');
     try{

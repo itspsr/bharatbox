@@ -66,7 +66,7 @@ document.querySelector('dialog').onclose=()=>el('media').replaceChildren();
 refresh();
 </script></html>''';
 
-String pocketName(File file)=>file.path.contains('/pocket/Shared/')?file.uri.pathSegments.last:file.uri.pathSegments.last.replaceFirst(RegExp(r'^[a-zA-Z0-9_-]{12}_'),'');
+String pocketName(File file)=>file.path.contains('/pocket/Shared/')?file.uri.pathSegments.last:file.uri.pathSegments.last.replaceFirst(RegExp(r'^(?:[a-f0-9]{64}|[a-zA-Z0-9_-]{12})_'),'');
 String _mime(String name)=>const {
   'jpg':'image/jpeg','jpeg':'image/jpeg','png':'image/png','webp':'image/webp',
   'mp4':'video/mp4','webm':'video/webm'
@@ -76,17 +76,34 @@ Future<void> _mirror(File file,Directory? second,bool Function() active) async {
   if(second==null)return;
   if(!await second.exists())throw StateError('Missing second drive');
   final tag=base64Url.encode(_bytes(9));
+  final baseName=file.uri.pathSegments.last;
+  final mirrorName=RegExp(r'^[a-f0-9]{64}_').hasMatch(baseName)?baseName:'${tag}_${pocketName(file)}';
+  final target=File('${second.path}/$mirrorName');
+  final type=await FileSystemEntity.type(target.path,followLinks:false);
+  if(type!=FileSystemEntityType.notFound){
+    if(type==FileSystemEntityType.file&&await target.length()==await file.length()){
+      final original=await hashes.sha256.bind(file.openRead()).single;
+      final existing=await hashes.sha256.bind(target.openRead()).single;
+      if(original==existing)return;
+    }
+    throw StateError('Second drive already has a different copy');
+  }
   final tmp=File('${second.path}/.$tag.part');
   await tmp.create(exclusive:true);
   try{
-    await file.openRead().map((chunk){
-      if(!active())throw StateError('Stopped');
-      return chunk;
-    }).pipe(tmp.openWrite());
+    final out=await tmp.open(mode:FileMode.write);
+    try{
+      await for(final chunk in file.openRead()){
+        if(!active())throw StateError('Stopped');
+        await out.writeFrom(chunk);
+      }
+      await out.flush();
+    }finally{await out.close();}
     final a=await hashes.sha256.bind(file.openRead()).single;
     final b=await hashes.sha256.bind(tmp.openRead()).single;
     if(a!=b||!active())throw StateError('Copy incomplete');
-    await tmp.rename('${second.path}/${tag}_${pocketName(file)}');
+    if(await FileSystemEntity.type(target.path,followLinks:false)!=FileSystemEntityType.notFound)throw StateError('Second drive destination changed');
+    await tmp.rename(target.path);
   }finally{if(await tmp.exists())await tmp.delete();}
 }
 

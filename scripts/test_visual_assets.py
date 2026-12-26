@@ -23,3 +23,19 @@ class Assets(unittest.TestCase):
                     if path.stem in social:
                         self.assertEqual(image.size,(1200,630))
                     image.verify()
+
+    def test_directory_badges(self):
+        folder=Path('docs/site/badges')
+        self.assertEqual({p.name for p in folder.iterdir()}, {'semilaunch.png','huzzler.png','launchigniter.svg'})
+        for filename in ('semilaunch.png','huzzler.png'):
+            path=folder/filename
+            with Image.open(path) as image:
+                self.assertEqual(image.format,'PNG')
+                image.verify()
+            self.assertLess(path.stat().st_size,100000)
+        from xml.etree import ElementTree as ET
+        svg=ET.parse(folder/'launchigniter.svg').getroot()
+        self.assertEqual(svg.tag,'{http://www.w3.org/2000/svg}svg')
+        for node in svg.iter():
+            self.assertTrue(node.tag.rsplit('}',1)[-1] in {'svg','path','g','defs','clipPath','rect','circle','linearGradient','stop','mask'})
+            self.assertFalse(any(k.lower().startswith('on') or k.endswith('href') for k in node.attrib))

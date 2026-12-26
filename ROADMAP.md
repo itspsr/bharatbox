@@ -1,4 +1,10 @@
-# BharatBox 3.0 · Development preview
+# BharatBox 3.1 · Smart Family Cloud Beta
+
+The [3.1 candidate verification tracker](docs/V3_1_BETA_STATUS.md) records what changed, tested and remains blocked. The current public downloads are v3.0.0-beta.1.
+
+Next: validate full server and Portable account parity, run real Android overnight and Pocket external storage tests, complete the persistent local photo index and direct Google Takeout migration, and verify all beta platform packages before publishing. All existing Stable approval gates remain unchanged.
+
+## BharatBox 3.0 · Historical development preview
 
 The current downloads are v2.3 beta. The preview adds Portable database snapshots, timed Android batches and three homepage languages. See [release gates](docs/RELEASE_GATES.md) and [open work](https://github.com/itspsr/bharatbox/issues).
 

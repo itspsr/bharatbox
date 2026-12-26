@@ -22,6 +22,7 @@ import javax.net.ssl.HttpsURLConnection
 import org.json.JSONObject
 
 private const val job = "bharatboxFolder"
+private val folderLock = Any()
 private fun Context.prefs() = getSharedPreferences(job, Context.MODE_PRIVATE)
 private fun key(): SecretKey {
     val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -42,13 +43,17 @@ private fun open(value: String): JSONObject {
     cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, data, 0, 12))
     return JSONObject(String(cipher.doFinal(data, 12, data.size - 12), Charsets.UTF_8))
 }
-private fun Context.stopFolder() {
-    val old = prefs().getString("folder", null)
-    prefs().edit().clear().commit()
+/** Prevent a cancelled worker from writing old-account progress back into a new job. */
+private fun Context.stopFolder(expected: String? = null, status: String = "Off") = synchronized(folderLock) {
+    val state = prefs()
+    if (expected != null && expected != state.getString("id", null)) return@synchronized
+    val old = state.getString("folder", null)
+    check(state.edit().clear().putString("status", status).commit())
     WorkManager.getInstance(this).cancelUniqueWork(job)
     if (old != null) runCatching {
         contentResolver.releasePersistableUriPermission(Uri.parse(old), Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
+    Unit
 }
 
 class FolderPicker(private val activity: MainActivity) {
@@ -153,7 +158,12 @@ class FolderPicker(private val activity: MainActivity) {
                         val prefs=activity.prefs()
                         val last=prefs.getLong("lastSuccess",0L)
                         val date=if(last>0) java.text.DateFormat.getDateTimeInstance().format(java.util.Date(last)) else "No files saved yet"
-                        reply.success(prefs.getString("status","Off")+"\nLast file saved: "+date)
+                        val generation = prefs.getString("id", null)
+                        val pending = if (generation == null) 0 else prefs.all.keys.count {
+                            it.startsWith(BackupPolicy.pendingPrefix(generation))
+                        }
+                        reply.success(prefs.getString("status","Off")+"\nLast file saved: "+date+
+                            "\nOpen resumable uploads: "+pending)
                     }
                     "stop" -> {
                         config = null
@@ -191,18 +201,31 @@ class FolderPicker(private val activity: MainActivity) {
         if (uri == null || encrypted == null) { result.success(null); return }
         try {
             require(uri.authority == "com.android.externalstorage.documents")
-            val mode = open(encrypted).getString("mode")
-            activity.stopFolder()
-            activity.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val settings = open(encrypted)
+            val mode = settings.getString("mode")
+            require(mode == "watch" || mode == "import")
+            val policy = BackupPolicy(settings.optBoolean("wifiOnly", true),
+                settings.optBoolean("chargingOnly", mode != "import"),
+                settings.optInt("bandwidthMiB", 4))
             val id = UUID.randomUUID().toString()
-            activity.prefs().edit().putString("folder", uri.toString()).putString("config", encrypted)
-                .putString("id",id).putString("status","Queued · waiting for Wi-Fi and charging").commit()
-            val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED)
-                .setRequiresCharging(mode != "import").setRequiresBatteryNotLow(true).build()
+            val constraints = Constraints.Builder().setRequiredNetworkType(
+                if (policy.wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
+                .setRequiresCharging(policy.chargingOnly).setRequiresBatteryNotLow(true).build()
             val request = PeriodicWorkRequestBuilder<FolderWorker>(30,TimeUnit.MINUTES)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 60, TimeUnit.SECONDS)
                 .setConstraints(constraints).setInputData(workDataOf("id" to id)).build()
-            WorkManager.getInstance(activity).enqueueUniquePeriodicWork(job,ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,request)
+            synchronized(folderLock) {
+                val state = activity.prefs()
+                val old = state.getString("folder", null)
+                // Do not clear the old job until the new grant has actually succeeded.
+                activity.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                check(state.edit().clear().putString("folder", uri.toString()).putString("config", encrypted)
+                    .putString("id",id).putString("status","Queued · "+policy.description()).commit())
+                WorkManager.getInstance(activity).enqueueUniquePeriodicWork(job,ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,request)
+                if (old != null && old != uri.toString()) runCatching {
+                    activity.contentResolver.releasePersistableUriPermission(Uri.parse(old), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+            }
             result.success(mode)
         } catch (_: Exception) { result.error("folder","Select a local storage folder",null) }
     }
@@ -213,16 +236,35 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
     private val id = inputData.getString("id")
     private fun active() = !isStopped && id != null && id == prefs.getString("id",null)
     private lateinit var config: JSONObject
+    private lateinit var policy: BackupPolicy
+    private fun editActive(change: (android.content.SharedPreferences.Editor) -> Unit): Boolean = synchronized(folderLock) {
+        if (!active()) return@synchronized false
+        val editor = prefs.edit()
+        change(editor)
+        check(editor.commit())
+        true
+    }
     private class BatchPaused : Exception()
     private var deadline=Long.MAX_VALUE
     private class Expired : Exception()
     private class PinChanged : Exception()
+    private class RequestFailed(val code: Int) : Exception()
     private fun digest(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private fun request(method: String, path: String, data: ByteArray? = null, binary: Boolean = false): JSONObject {
         check(active())
         val origin = config.getString("origin")
-        val connection = URL(origin + "/api/" + path).openConnection() as HttpsURLConnection
+        val url = URL(origin + "/api/" + path)
+        val connection = if (policy.wifiOnly) {
+            val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            val network = cm.activeNetwork ?: throw BatchPaused()
+            val caps = cm.getNetworkCapabilities(network) ?: throw BatchPaused()
+            // Bind the socket to the checked network so a cellular handoff cannot
+            // silently send a Wi-Fi-only backup over mobile data.
+            if (!caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
+                !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) throw BatchPaused()
+            network.openConnection(url) as HttpsURLConnection
+        } else url.openConnection() as HttpsURLConnection
         try {
             val pinned = config.optString("pin")
             if (pinned.isNotBlank()) {
@@ -246,26 +288,26 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
             }
             if (connection.responseCode == 401) throw Expired()
             if (connection.responseCode == 404 && path.startsWith("drive/uploads?id=")) return JSONObject()
-            check(connection.responseCode in 200..299)
+            if (connection.responseCode !in 200..299) throw RequestFailed(connection.responseCode)
             val body = connection.inputStream.bufferedReader().use { it.readText() }
             if (path.startsWith("drive/uploads?id=")) return org.json.JSONArray(body).optJSONObject(0) ?: JSONObject()
             return if (path == "drive/uploads") JSONObject(body) else JSONObject()
-        } catch (_: javax.net.ssl.SSLPeerUnverifiedException) {
+        } catch (_: javax.net.ssl.SSLException) {
             throw PinChanged()
         } finally { connection.disconnect() }
     }
-    private fun send(uri: Uri, name: String, size: Long, stamp: String) {
+    private fun send(uri: Uri, name: String, size: Long, modified: Long, stamp: String, progress: (Long) -> Unit) {
         ctx.contentResolver.openInputStream(uri)!!.use { input ->
-            val key = "pending:"+id+":"+stamp
+            val key = BackupPolicy.pendingPrefix(id!!) + stamp
             val saved = prefs.getString(key,null)
             var start = if (saved != null) request("GET","drive/uploads?id="+UUID.fromString(saved)) else JSONObject()
             if (start.has("id") && !start.isNull("completed_item")) {
-                prefs.edit().remove(key).apply()
+                // Preserve the ID until the completed stamp and counter commit together.
                 return
             }
             if (!start.has("id") || java.text.SimpleDateFormat("yyyy-MM-dd\u0027T\u0027HH:mm:ss.SSSX",java.util.Locale.US).parse(start.getString("expires_at"))!!.time <= System.currentTimeMillis()) {
                 start = request("POST","drive/uploads", JSONObject().put("name",name).put("bytes",size).toString().toByteArray())
-                check(prefs.edit().putString(key,start.getString("id")).commit())
+                check(editActive { it.putString(key,start.getString("id")) })
             }
             val known = mutableMapOf<Int,String>()
             start.optJSONArray("parts")?.let { rows ->
@@ -288,22 +330,29 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                     if (android.os.SystemClock.elapsedRealtime() >= deadline) throw BatchPaused()
                     val started = android.os.SystemClock.elapsedRealtime()
                     request("PUT",path+"/parts/"+number,bytes,true)
-                    // Cap each scheduled transfer at 4 MiB/s.
-                    if (config.getString("mode") != "import") {
-                        val delay = bytes.size * 1000L / 4194304 - (android.os.SystemClock.elapsedRealtime() - started)
-                        if (delay > 0) Thread.sleep(delay)
-                    }
+                    val delay = policy.throttleDelay(bytes.size, android.os.SystemClock.elapsedRealtime() - started)
+                    if (delay > 0) Thread.sleep(delay)
                 }
                 else if (prior!=digest(bytes)) {
-                    prefs.edit().remove(key).apply()
+                    editActive { it.remove(key) }
                     throw java.io.IOException("Source changed")
                 }
                 number++
                 left -= bytes.size
+                if (number % 8 == 0 || left == 0L) progress(size-left)
             }
             check(input.read() == -1)
+            // Verify the provider metadata again before publishing the bytes.
+            val columns = arrayOf(Docs.Document.COLUMN_SIZE, Docs.Document.COLUMN_LAST_MODIFIED)
+            val unchanged = ctx.contentResolver.query(uri, columns, null, null, null)?.use {
+                it.moveToFirst() && it.getLong(0) == size && it.getLong(1) == modified
+            } ?: false
+            if (!unchanged) {
+                editActive { it.remove(key) }
+                throw java.io.IOException("Source changed")
+            }
             request("POST",path+"/complete")
-            prefs.edit().remove(key).apply()
+            // The caller removes the pending ID atomically with the success marker.
         }
     }
     override fun doWork(): Result {
@@ -312,8 +361,7 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
         deadline=startedAt+480000L
         var failed = 0
         fun status(text: String) {
-            if (!active()) return
-            prefs.edit().putString("status",text).apply()
+            if (!editActive { it.putString("status",text) }) return
             if (android.os.Build.VERSION.SDK_INT >= 26) runCatching {
                 val manager = ctx.getSystemService(android.app.NotificationManager::class.java)
                 manager.createNotificationChannel(android.app.NotificationChannel("backup","Phone Backup",android.app.NotificationManager.IMPORTANCE_LOW))
@@ -327,9 +375,15 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
             }
         }
         try {
-            config = open(prefs.getString("config",null)!!)
+            config = synchronized(folderLock) {
+                check(active())
+                open(prefs.getString("config",null)!!)
+            }
             val once = config.getString("mode") == "import"
-            if (!once) {
+            // Older jobs without policy fields retain their original constraints.
+            policy = BackupPolicy(config.optBoolean("wifiOnly", true),
+                config.optBoolean("chargingOnly", !once), config.optInt("bandwidthMiB", if (once) 0 else 4))
+            if (policy.wifiOnly) {
                 val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
                 if (cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) != true) {
                     status("Waiting for Wi-Fi")
@@ -348,16 +402,19 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                 val children = Docs.buildChildDocumentsUriUsingTree(root,dir)
                 ctx.contentResolver.query(children,cols,null,null,null)!!.use { cursor ->
                     while (cursor.moveToNext() && active()) {
-                        val doc = cursor.getString(0)
+                        val doc = cursor.getString(0) ?: continue
                         val name = cursor.getString(1) ?: continue
                         if (cursor.getString(4) == Docs.Document.MIME_TYPE_DIR) {
-                            if (once && !name.startsWith(".")) dirs.add(doc)
+                            if (!name.startsWith(".")) dirs.add(doc)
                             continue
                         }
                         val size = cursor.getLong(2)
-                        if (size <= 0 || name.startsWith(".") || name.substringAfterLast('.',"").lowercase() !in
-                            setOf("jpg","jpeg","png","webp","gif","heic","heif","mp4","webm","mov","m4v","3gp")) continue
-                        val stamp = doc+"|"+size+"|"+cursor.getLong(3)
+                        val modified = cursor.getLong(3)
+                        // Imported media can be newly extracted. Watch mode waits until
+                        // camera/recording writes have settled before opening the source.
+                        if (!BackupPolicy.eligible(name, size, modified,
+                                if (once) Long.MAX_VALUE else System.currentTimeMillis())) continue
+                        val stamp = BackupPolicy.stamp(doc, size, modified)
                         val hash = Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(stamp.toByteArray()),Base64.NO_WRAP)
                         if (prefs.contains(hash)) continue
                         if (android.os.SystemClock.elapsedRealtime()-startedAt >= 480000L) {
@@ -367,17 +424,27 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                         try {
                             val suffix = hash.take(12).replace('/','_').replace('+','-')
                             val target = name.substringBeforeLast('.').take(120)+"-"+suffix+"."+name.substringAfterLast('.')
-                            send(Docs.buildDocumentUriUsingTree(root,doc),target,size,hash)
-                            if (active()) {
+                            send(Docs.buildDocumentUriUsingTree(root,doc),target,size,modified,hash) { bytes ->
+                                status("$total saved · current file "+(bytes*100/size)+"%")
+                            }
+                            if (editActive {
+                                it.putBoolean(hash,true).putInt("count",total+1)
+                                    .putLong("lastSuccess",System.currentTimeMillis())
+                                    .remove(BackupPolicy.pendingPrefix(id!!)+hash)
+                            }) {
                                 total++
-                                check(prefs.edit().putBoolean(hash,true).putInt("count",total).putLong("lastSuccess",System.currentTimeMillis()).commit())
                                 status("$total saved")
                             }
                         } catch (_: BatchPaused) {
-                            status("$total saved · large file paused, retry scheduled")
+                            status("$total saved · transfer paused, retry scheduled")
                             return Result.retry()
                         } catch (e: Expired) { throw e }
                         catch (e: PinChanged) { throw e }
+                        catch (e: RequestFailed) {
+                            failed++
+                            status("Backup paused · server returned HTTP "+e.code)
+                            return Result.retry()
+                        }
                         catch (_: Exception) { failed++ }
                     }
                 }
@@ -387,16 +454,14 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                 return Result.retry()
             }
             if (once && failed == 0 && active()) {
-                ctx.stopFolder()
-                prefs.edit().putString("status","Import complete · "+total+" saved").apply()
+                ctx.stopFolder(id,"Import complete · "+total+" saved")
             } else status("$total saved · $failed failed")
         } catch (_: PinChanged) {
-            status("Server changed · select the folder again")
+            ctx.stopFolder(id,"TLS verification failed · verify the server and select the folder again")
             return Result.failure()
         } catch (_: Expired) {
             if (active()) {
-                ctx.stopFolder()
-                prefs.edit().putString("status","Session expired · sign in and select again").apply()
+                ctx.stopFolder(id,"Session expired · sign in and select again")
             }
         } catch (_: Exception) {
             status("Backup paused · check your folder and Wi-Fi")

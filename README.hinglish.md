@@ -19,6 +19,8 @@ Purane laptop aur hard drive ko ghar ka photo cloud aur family locker banayein. 
 
 ![Sheets · do browsers mein saath editing](docs/site/assets/sheets.gif)
 
+**3.1 Smart Family Cloud Beta — source candidate.** [Implementation aur tests ka status](docs/V3_1_BETA_STATUS.md), [Local AI guide](ai/README.md) aur [Takeout staging guide](docs/TAKEOUT.md) dekhein. Naya release verify hone tak downloads published 3.0 beta ke hain.
+
 <details>
 <summary>Is page par</summary>
 

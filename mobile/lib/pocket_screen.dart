@@ -24,8 +24,10 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
   List<File> files=[];
   bool copyFailed=false;
   String message='';
-  bool busy=false,background=false,web=false;
+  bool busy=false,background=false,web=false,stopping=false;
   double? fraction;
+  Map<String,dynamic>? health;
+  DateTime? receiverStarted;
   Future<void> endService() async {
     try{await device.invokeMethod<bool>('background',false);}catch(_){}
   }
@@ -48,9 +50,35 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     return current.firstWhere((v)=>v['path']==primary)['free'] as int;
   }
   Future<void> detect() async {
-    if(!mounted||checking||busy||pair!=null||WidgetsBinding.instance.lifecycleState!=AppLifecycleState.resumed)return;
+    if(!mounted||checking||stopping)return;
     checking=true;
     try{
+      final nextHealth=await device.invokeMapMethod<String,dynamic>('health');
+      if(!mounted)return;
+      setState(()=>health=nextHealth);
+      final activePair=pair;
+      if(activePair!=null){
+        if(nextHealth?['ready']!=true){
+          await stop('Receiver stopped safely: low battery or high temperature. Check this phone.');
+          return;
+        }
+        if(background && nextHealth?['serviceRunning']!=true &&
+            receiverStarted!=null&&DateTime.now().difference(receiverStarted!).inSeconds>=5){
+          await stop('Background service stopped. Reopen the receiver to continue.');
+          return;
+        }
+        if(await device.invokeMethod<String>('wifi')!=activePair.host){
+          await stop('Wi-Fi address changed. Reconnect and scan a new QR to resume.');
+          return;
+        }
+        try{
+          if(await free()<16777216)throw StateError('Storage low');
+        }catch(_){
+          if(pair==activePair)await stop('Storage disconnected or low. Reconnect the selected drive to resume.');
+        }
+        return;
+      }
+      if(busy||WidgetsBinding.instance.lifecycleState!=AppLifecycleState.resumed)return;
       final next=await scan();
       if(mounted&&!busy&&pair==null&&next.skip(1).map((v)=>v['path']).join('|')!=signature){
         await run(()=>refresh());
@@ -127,11 +155,16 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     }
   }
 
-  void stop(){
+  Future<void> stop([String reason='Receiver stopped']) async {
+    if(stopping)return;
     generation++;
-    inbox?.stop();
-    endService();
-    setState((){pair=null;fraction=null;message='Receiver stopped';});
+    if(mounted)setState(()=>stopping=true);
+    try{
+      await inbox?.stop();
+      await endService();
+    }finally{
+      if(mounted)setState((){pair=null;fraction=null;message=reason;stopping=false;});
+    }
   }
 
   @override
@@ -157,6 +190,15 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
   Future<void> receive() async {
     copyFailed=false;
     final ticket=++generation;
+    if(primary==(await getApplicationDocumentsDirectory()).path&&!manual){
+      if(!mounted||ticket!=generation)return;
+      final approved=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+        title:const Text('Use phone storage?'),
+        content:const Text('No removable drive is selected. New files will be saved to this app on the phone and erased if you uninstall it.'),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Use phone storage'))]));
+      if(approved!=true||!mounted||ticket!=generation)return;
+    }
     final ip=await device.invokeMethod<String>('wifi');
     if(ip==null || !localAddress(ip)){
       message='Connect to a private Wi-Fi network first.';
@@ -188,6 +230,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     if(!mounted || ticket!=generation){await inbox!.stop();await endService();return;}
     fraction=null;
     pair=newPair;
+    receiverStarted=DateTime.now();
   }
 
   String display(File f)=>pocketName(f);
@@ -209,7 +252,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     if(!mounted)return;
     final approved=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Start automatic backup?'),
-      content:Text('Send photos and videos from $path and subfolders to ${target.host} on this Wi-Fi. Keep both phones open. Up to 30 minutes, 512 MiB per file. A new session can create duplicates.'),
+      content:Text('Send photos and videos from $path and subfolders to ${target.host} on this Wi-Fi. Keep both phones open. Up to 30 minutes, 512 MiB per file. Identical new Pocket copies with the same name are verified and reused. Earlier library files may still create duplicates.'),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
         FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Start backup'))]));
     if(!mounted||approved!=true)return;
@@ -317,7 +360,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
         if(drives.length==1)const Text('Phone storage selected. For USB, connect a powered drive and wait for its name before starting.'),
         if(drives.length>1)storage(true),
         const Text('App folders are erased on uninstall. Stop transfers and eject USB in Android settings.'),
-        FilledButton.icon(onPressed:busy||inbox==null?null:()=>run(receive),icon:const Icon(Icons.wifi),label:const Text('Create Personal Cloud')),
+        FilledButton.icon(onPressed:busy||stopping||inbox==null?null:()=>run(receive),icon:const Icon(Icons.wifi),label:const Text('Create Personal Cloud')),
         ExpansionTile(title:const Text('Optional browser and background access'),children:[
         SwitchListTile(value:manage,onChanged:busy?null:(v)=>setState((){manage=v;if(v)web=false;}),title:const Text('Browser file access'),subtitle:const Text('Anyone with the link can read the entire selected Pocket inbox and upload. Unencrypted HTTP · trusted Wi-Fi only.')),
         SwitchListTile(value:background,onChanged:busy?null:(v)=>setState(()=>background=v),title:const Text('Background receiver'),subtitle:const Text('Experimental · up to 30 minutes with Android foreground service')),
@@ -343,9 +386,14 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
           const SizedBox(height:10),
           const Text('Private QR · multiple files · 30 minutes\nOn the other phone choose Scan QR for automatic backup or Send files. Keep this code private.',textAlign:TextAlign.center,style:TextStyle(color:Colors.white)),
           if(inbox?.dashboard!=null)SelectableText(inbox!.dashboard!,style:const TextStyle(color:Colors.white)),
-          FilledButton(onPressed:stop,child:const Text('Stop receiver')),
+          FilledButton(onPressed:stopping?null:()=>stop(),child:const Text('Stop receiver')),
         ],
       ]))),
+      if(health!=null)Text('Battery: '+(health!['percent']==null?'Unknown':"${health!['percent']}%")+' · '+
+        (health!['charging']==true?'Charging':'Not charging')+' · '+
+        (health!['temperature']==null?'Temperature unavailable':"${health!['temperature']}°C"),
+        style:Theme.of(context).textTheme.bodySmall),
+      if(health?['overheating']==true)const Text('Phone temperature is high. Allow it to cool before starting the receiver.'),
       if(busy || fraction!=null)LinearProgressIndicator(value:fraction),
       if(fraction!=null)Text('${(fraction!*100).floor()}% transferred'),
       if(copyFailed)const Text('A second copy failed. Check the primary and second drive before deleting any originals.'),

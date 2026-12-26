@@ -86,6 +86,7 @@ INSERT INTO drive_file_versions (owner_id, item_id, object_key, bytes)
   ON CONFLICT (object_key) DO NOTHING;
 
 ALTER TABLE upload_sessions ADD COLUMN IF NOT EXISTS target_item_id uuid;
+ALTER TABLE upload_sessions ADD COLUMN IF NOT EXISTS backup_duplicate boolean NOT NULL DEFAULT false;
 ALTER TABLE upload_sessions ADD COLUMN IF NOT EXISTS expires_at timestamptz NOT NULL DEFAULT (now() + interval '24 hours');
 CREATE INDEX IF NOT EXISTS incomplete_upload_expiry ON upload_sessions(expires_at) WHERE completed_item IS NULL;
 DO $$

@@ -16,7 +16,7 @@ class Beta(unittest.TestCase):
     def test_version(self):
         for where in ("package.json", "portable/package.json", "package-lock.json", "portable/package-lock.json"):
             self.assertEqual("v" + json.loads(Path(where).read_text())["version"], TAG)
-        self.assertIn("version: " + TAG[1:] + "+21", Path("mobile/pubspec.yaml").read_text())
+        self.assertIn("version: " + TAG[1:] + "+22", Path("mobile/pubspec.yaml").read_text())
 
     def test_roundtrip_and_damage(self):
         inventory(self.root, True)

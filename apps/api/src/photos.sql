@@ -41,3 +41,11 @@ CREATE TABLE IF NOT EXISTS photo_labels (
   PRIMARY KEY(owner_id,item_id,tag),
   FOREIGN KEY(owner_id,item_id) REFERENCES drive_items(owner_id,id) ON DELETE CASCADE
 );
+
+-- Additive migration: archived items remain in Drive and explicitly shared albums.
+CREATE TABLE IF NOT EXISTS photo_archive (
+  owner_id uuid NOT NULL,
+  item_id uuid NOT NULL,
+  PRIMARY KEY(owner_id,item_id),
+  FOREIGN KEY(owner_id,item_id) REFERENCES drive_items(owner_id,id) ON DELETE CASCADE
+);

@@ -22,6 +22,11 @@ jobs:
         with:
           flutter-version: '3.50.3'
           channel: stable
+      - name: Exercise backup scheduling and incremental scan policy
+        run: |
+          mkdir -p "$RUNNER_TEMP/backup-policy"
+          javac -d "$RUNNER_TEMP/backup-policy" BackupPolicy.java test/BackupPolicyTest.java
+          java -cp "$RUNNER_TEMP/backup-policy" com.itspsr.bharatbox.BackupPolicyTest
       - run: python3 -m unittest test_sign
       - run: python3 prepare.py
       - run: flutter pub get
@@ -68,14 +73,14 @@ jobs:
           fi
       - name: Verify Android test package
         run: |
-          cp build/app/outputs/flutter-apk/app-debug.apk BharatBox-v3.0.0-beta.1-debug.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk BharatBox-v3.1.0-beta.1-debug.apk
           verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$verifier" verify --verbose BharatBox-v3.0.0-beta.1-debug.apk
-          sha256sum BharatBox-v3.0.0-beta.1-debug.apk | tee SHA256SUMS
+          "$verifier" verify --verbose BharatBox-v3.1.0-beta.1-debug.apk
+          sha256sum BharatBox-v3.1.0-beta.1-debug.apk | tee SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: android-test
           path: |
-            mobile/BharatBox-v3.0.0-beta.1-debug.apk
+            mobile/BharatBox-v3.1.0-beta.1-debug.apk
             mobile/SHA256SUMS
           if-no-files-found: error

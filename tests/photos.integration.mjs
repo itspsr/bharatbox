@@ -65,6 +65,31 @@ test('Private indexing, duplicate detection, scoped album previews and revocatio
   const collections=await (await request('collections',{cookie})).json();
   assert.deepEqual(collections.find(row=>row.id===file.id).labels,['favourites','portraits']);
   assert.deepEqual(await (await request('collections',{cookie:other})).json(),[]);
+  const archive='collections/'+file.id+'/archived';
+  await request(archive,{cookie:other,method:'PUT',body:{enabled:true},status:404});
+  await request(archive,{cookie,method:'PUT',body:{enabled:true},status:204});
+  let archived=(await (await request('collections',{cookie})).json()).find(row=>row.id===file.id);
+  assert.equal(archived.archived,true);
+  assert.deepEqual(archived.folders,['Photos']);
+  assert.ok(archived.labels.includes('archived'));
+  assert.equal((await (await request('photos',{cookie})).json()).find(row=>row.id===file.id).archived,true);
+  // Archive is discovery-only, not a permission change or deletion.
+  await request('photos/'+file.id+'/image',{cookie});
+  await request(archive,{cookie,method:'PUT',body:{enabled:false},status:204});
+  archived=(await (await request('collections',{cookie})).json()).find(row=>row.id===file.id);
+  assert.equal(archived.archived,false);
+  assert.ok(!archived.labels.includes('archived'));
+  await request('photos/'+file.id+'/image?size=1024',{cookie,status:400});
+  const screenshot=(await folder(cookie,'Screenshots')).id;
+  const wide=await sharp({create:{width:900,height:500,channels:3,background:'#2255ff'}}).jpeg().toBuffer();
+  const screenshotFile=await upload(cookie,{name:'sample.jpg',content:wide,parent:screenshot});
+  const smallImage=await request('photos/'+screenshotFile.id+'/image?size=320',{cookie});
+  const smallMeta=await sharp(Buffer.from(await smallImage.arrayBuffer())).metadata();
+  assert.equal(smallMeta.width,320);
+  assert.equal(smallMeta.isProgressive,true);
+  assert.equal(smallMeta.exif,undefined);
+  assert.ok((await (await request('collections',{cookie})).json()).find(row=>row.id===screenshotFile.id).labels.includes('screenshots'));
+
   await request(favourite,{cookie,method:'PUT',body:{enabled:false},status:204});
   const album = await (await request('albums', { cookie, method:'POST', body:{name:'Trip'}, status:201 })).json();
   const path = 'albums/' + album.id;

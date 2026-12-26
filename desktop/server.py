@@ -278,7 +278,7 @@ def wizard():
                 term=query.get()
                 choices.delete(0,'end')
                 save.config(state='disabled')
-                health.set('Copy check ho rahi hai…')
+                health.set('Backup file list check ho rahi hai…')
                 def loaded(rows):
                     for _,name,size in rows:
                         choices.insert('end',f'{name} · {size:,} bytes')
@@ -298,7 +298,7 @@ def wizard():
                         worker(lambda:family.selection(*config,snapshot,term,dest,mode,keys,retry),health.set)
                     save.config(command=export,state='normal')
                 worker(lambda:family.selection(*config,snapshot,term),loaded)
-            ttk.Button(panel,text='Preview aur verify',command=preview).pack()
+            ttk.Button(panel,text='Preview files',command=preview).pack()
             save=ttk.Button(panel,text='Chuni hui files restore karo',state='disabled')
             save.pack()
         worker(lambda:family.snapshots(*config),show)
