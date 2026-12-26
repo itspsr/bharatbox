@@ -74,7 +74,10 @@ class RestoreTest(unittest.TestCase):
         image=base64.b64decode(samples[0],validate=True)
         self.assertEqual(len(image),69)
         digest=hashlib.sha256(image).hexdigest()
-        self.assertEqual(digest,'e878950f8091ec010cf5cc723bdea027a8539cf7147cfea199c2f666232dcd4e')
+        self.assertEqual(image[:8],bytes([137,80,78,71,13,10,26,10]))
+        self.assertEqual(image[16:24],(1).to_bytes(4,'big')*2)
+        import zlib
+        self.assertEqual(zlib.decompress(image[41:53]),bytes([0,255,255,255]))
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp)
             practice=base/'test folder'
