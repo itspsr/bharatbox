@@ -75,10 +75,10 @@ header .navtoggle[aria-expanded=true]+.navlinks{display:grid;gap:2px}
 #bbfoot strong{font-size:21px;color:#aef0c8;font-variant-numeric:tabular-nums}
 #bbfoot .bbdiscover,#bbfoot .bbgrid,#bbfoot .bbbase{border-top:1px solid var(--rule);padding:28px 0}
 #bbfoot h2,#bbfoot b{color:white;font:650 16px/1.4 system-ui;letter-spacing:0;margin:0 0 6px}
-#bbfoot .bbbadges{grid-template-columns:repeat(6,minmax(0,1fr))}
-#bbfoot .bbbadges a{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:1px solid var(--rule);background:#ffffff08;min-height:58px;font-weight:650;color:white}
+#bbfoot .bbbadges{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+#bbfoot .bbbadges a{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:1px solid var(--rule);background:#ffffff08;min-height:58px;padding:6px 10px;box-sizing:border-box;font-weight:650;color:white}
 #bbfoot .bbbadges a:hover{background:#154239;text-decoration:none}
-#bbfoot .bbbadges img{max-width:94%;max-height:48px;object-fit:contain}
+#bbfoot .bbbadges img{display:block;width:auto;height:40px;max-width:100%;object-fit:contain;border-radius:6px;background:#fff}
 #bbfoot .bbbadges span{display:grid;place-items:center;border-radius:8px;width:29px;height:29px;color:#102721;font:bold 12px system-ui}
 #bbfoot .bbbadges i{font-style:normal;color:#97b4aa}
 #bbfoot .bbnotes a{font-size:13px}
@@ -94,7 +94,7 @@ header .navtoggle[aria-expanded=true]+.navlinks{display:grid;gap:2px}
 #bbfoot details img{display:block;width:175px;max-width:100%;height:auto;padding:10px;background:white;border:0}
 #bbfoot #btc{white-space:normal;overflow-wrap:anywhere;color:white;background:transparent;padding:0;margin:0}
 #bbfoot .bbbase{font-size:13px}
-@media(max-width:1100px){#bbfoot .bbbadges{grid-template-columns:repeat(3,1fr)}}
+
 @media(max-width:720px){#bbfoot .bbgrid,#bbfoot .bbbadges{grid-template-columns:repeat(2,minmax(0,1fr))}#bbfoot .bbstats{width:100%;gap:6px}#bbfoot .bbstats a{font-size:12px}#bbfoot .bbbadges a{font-size:13px;gap:5px}#bbfoot .bbbadges i{display:none}#bbfoot .bbbase span{order:3;width:100%}}
 @media(max-width:375px){#bbfoot .bbbadges span{display:none}#bbfoot .bbstats{display:grid;grid-template-columns:1fr 1fr}}
 
