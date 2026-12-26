@@ -58,7 +58,7 @@ def landing(page,base,width):
         errors.append(type(exc).__name__)
     def console(msg):
         if msg.type=='error':
-            errors.append('console error')
+            errors.append('console error: '+msg.text+' at '+msg.location.get('url',''))
     page.on('pageerror',error)
     page.on('console',console)
     page.set_viewport_size({'width':width,'height':850})

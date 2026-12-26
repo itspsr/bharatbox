@@ -26,7 +26,8 @@ class PocketDevice(private val ctx: Context, messenger: BinaryMessenger) {
                 when (call.method) {
                     "background" -> {
                         val intent = Intent(ctx, PocketService::class.java)
-                        if (call.arguments == true) {
+                        if (call.arguments == true || call.arguments == "extended") {
+                            intent.putExtra("extended", call.arguments == "extended")
                             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent)
                             else ctx.startService(intent)
                         } else ctx.stopService(intent)
@@ -44,18 +45,29 @@ class PocketDevice(private val ctx: Context, messenger: BinaryMessenger) {
                         })
                     }
                     "wifi" -> result.success(address())
-                    "ready" -> {
-                        val power = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
-                        val battery = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-                        val percent = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                        val hot = Build.VERSION.SDK_INT >= 29 &&
-                            power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE
-                        result.success(!hot && percent >= 15 && ctx.filesDir.usableSpace >= 64L*1024*1024)
-                    }
+                    "ready" -> result.success(health()["ready"])
+                    "health" -> result.success(health())
                     else -> result.notImplemented()
                 }
             } catch (_: Exception) { result.error("device","Device status unavailable",null) }
         }
+    }
+
+    private fun health(): Map<String, Any?> {
+        val power = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+        val battery = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+        val snapshot = ctx.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val percent = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 }
+        val raw = snapshot?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
+        val temperature = raw?.takeIf { it in -100..1000 }?.let { it / 10.0 }
+        val state = snapshot?.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN)
+        val charging = state == BatteryManager.BATTERY_STATUS_CHARGING || state == BatteryManager.BATTERY_STATUS_FULL
+        val hot = (Build.VERSION.SDK_INT >= 29 &&
+            power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE) ||
+            (temperature != null && temperature >= 45.0)
+        return mapOf("percent" to percent, "temperature" to temperature, "charging" to charging,
+            "overheating" to hot, "serviceRunning" to PocketService.running,
+            "ready" to (!hot && percent != null && percent >= 15))
     }
 
     private fun address(): String? {
@@ -70,6 +82,15 @@ class PocketDevice(private val ctx: Context, messenger: BinaryMessenger) {
 }
 
 class PocketService : Service() {
+    companion object {
+        @Volatile var running = false
+            private set
+    }
+    private var wake: PowerManager.WakeLock? = null
+    private fun releaseWake() {
+        wake?.let { if (it.isHeld) it.release() }
+        wake = null
+    }
     private val timer = Handler(Looper.getMainLooper())
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -82,16 +103,31 @@ class PocketService : Service() {
         val open = Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pending = PendingIntent.getActivity(this,714,open,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         startForeground(714,builder.setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Pocket Server 2.0")
+            .setContentTitle("BharatBox · Pocket Server")
             .setContentText("Receiving over Wi-Fi · Tap to return and stop")
             .setContentIntent(pending).setOngoing(true).build())
+        running = true
         timer.removeCallbacksAndMessages(null)
-        timer.postDelayed({ stopSelf(startId) }, 30L*60*1000)
+        val duration = (if (intent?.getBooleanExtra("extended", false) == true) 120L else 30L) * 60000L
+        releaseWake()
+        try {
+            val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+            wake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "BharatBox:Pocket").apply {
+                setReferenceCounted(false)
+                acquire(duration)
+            }
+        } catch (_: SecurityException) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        timer.postDelayed({ stopSelf(startId) }, duration)
         return START_NOT_STICKY
     }
     override fun onTimeout(startId: Int, fgsType: Int) { stopSelf(startId) }
     override fun onTaskRemoved(rootIntent: Intent?) { stopSelf() }
     override fun onDestroy() {
+        running = false
+        releaseWake()
         timer.removeCallbacksAndMessages(null)
         super.onDestroy()
     }

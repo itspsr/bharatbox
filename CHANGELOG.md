@@ -1,4 +1,17 @@
-# v3.0.0-beta.1 · Development Preview
+# v3.1.0-beta.1 · Smart Family Cloud (unreleased candidate)
+
+- Android: configurable WorkManager network, charging and speed policies; recursive scan and durable completion tracking. Pocket retry integrity and storage/power safeguards.
+- Full server: duplicate backup completion receipts and storage existence checks; additive photo archive and metadata collections.
+- Smart Photos: date/text search, memories, progressive thumbnails, batched gallery, archive/undo, duplicate review and optional local AI ranking import.
+- Portable: checked resumable uploads, verified deduplication, storage identity and recovery after interrupted writes.
+- Desktop: selected-file recovery validates partial and final bytes before publication.
+- Vault: consumed buffer release and bounded streaming; legacy envelope support retained.
+- Takeout: offline multi-ZIP staging helper with metadata manifest and duplicate prevention (not direct application import).
+- Updated compatible npm dependencies, localized candidate status pages and local directory badges.
+
+See the [candidate verification tracker](docs/V3_1_BETA_STATUS.md). This is not a published release.
+
+## v3.0.0-beta.1 · Development Preview
 
 [Preview scope and known limitations](marketing/BETA.md). New install, USB and remote access guides are available in English, Hindi and Hinglish. Portable starts manually on a USB drive.
 

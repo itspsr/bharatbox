@@ -40,7 +40,7 @@ export async function prepareStorage() {
 
 type Upload = {
   id: string; owner_id: string; parent_id: string | null; name: string; bytes: string;
-  multipart_id: string | null; completed_item: string | null; target_item_id: string | null; expires_at: Date;
+  multipart_id: string | null; completed_item: string | null; backup_duplicate: boolean; target_item_id: string | null; expires_at: Date;
 };
 
 async function transaction<T>(db: Pool, operation: (tx: PoolClient) => Promise<T>) {
@@ -192,7 +192,9 @@ export async function putPart(db: Pool, owner: string, id: string, part: number,
 export function finishUpload(db: Pool, owner: string, id: string, backup = false) {
   return accountTransaction(db, owner, async tx => {
     const upload = await lockedUpload(tx, owner, id);
-    if (upload.completed_item) return { id: upload.completed_item };
+    if (upload.completed_item) return upload.backup_duplicate
+      ? { id: upload.completed_item, duplicate: true }
+      : { id: upload.completed_item };
     ensureUploadActive(upload);
     const { rows } = await tx.query('SELECT number, etag, sha256 FROM upload_parts WHERE upload_id = $1 ORDER BY number', [id]);
     const bytes = Number(upload.bytes);
@@ -201,13 +203,24 @@ export function finishUpload(db: Pool, owner: string, id: string, backup = false
     const fingerprint = createHash('sha256').update(rows.map(p => p.sha256).join('')).digest('hex');
     if (backup && !upload.target_item_id && !upload.parent_id) {
       const match = await tx.query(
-        `SELECT d.id FROM drive_items d JOIN drive_file_versions v
+        `SELECT d.id, d.object_key FROM drive_items d JOIN drive_file_versions v
          ON v.owner_id=d.owner_id AND v.object_key=d.object_key AND v.item_id=d.id
          WHERE d.owner_id=$1 AND d.parent_id IS NULL AND d.trashed_at IS NULL
            AND d.bytes=$2 AND v.part_fingerprint=$3 LIMIT 1`, [owner, bytes, fingerprint]);
       if (match.rowCount) {
-        await discardUpload(tx, upload);
-        return { id: match.rows[0].id, duplicate: true };
+        // A database fingerprint alone is not proof that the stored object still exists.
+        const existing = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: match.rows[0].object_key }))
+          .catch(error => {
+            if (storageStatus(error) === 404) return null;
+            throw error;
+          });
+        if (existing?.ContentLength === bytes) {
+          await removeUploadData(upload);
+          // Retain a completion receipt so a lost response can be retried safely.
+          await tx.query('UPDATE upload_sessions SET completed_item = $2, backup_duplicate = true, multipart_id = NULL WHERE id = $1',
+            [id, match.rows[0].id]);
+          return { id: match.rows[0].id, duplicate: true };
+        }
       }
     }
     let itemId = upload.target_item_id;
@@ -252,7 +265,7 @@ export function finishUpload(db: Pool, owner: string, id: string, backup = false
   });
 }
 
-async function discardUpload(tx: PoolClient, upload: Upload) {
+async function removeUploadData(upload: Upload) {
   const key = { Bucket: bucket, Key: upload.id };
   const multipartIds = upload.multipart_id ? [upload.multipart_id] :
     Number(upload.bytes) > 0 ? await exactMultipartIds(upload.id) : [];
@@ -262,6 +275,10 @@ async function discardUpload(tx: PoolClient, upload: Upload) {
     });
   }
   await s3.send(new DeleteObjectCommand(key));
+}
+
+async function discardUpload(tx: PoolClient, upload: Upload) {
+  await removeUploadData(upload);
   await tx.query('DELETE FROM upload_sessions WHERE id = $1', [upload.id]);
 }
 

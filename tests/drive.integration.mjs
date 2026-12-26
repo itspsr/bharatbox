@@ -40,14 +40,21 @@ async function folder(cookie, name, parent) {
   return (await request('drive/folders', { method: 'POST', body: { name, parent }, cookie, status: 201 })).json();
 }
 
-async function upload(cookie, { name, content, parent, fileId, backup }) {
+async function upload(cookie, { name, content, parent, fileId, backup, retryComplete }) {
   const start = await request('drive/uploads', {
     method: 'POST', body: { name, bytes: content.length, parent, fileId }, cookie, status: 201,
   });
   const { id } = await start.json();
   await request(`drive/uploads/${id}/parts/1`, { method: 'PUT', body: content, cookie, status: 204 });
   const complete = await request(`drive/uploads/${id}/complete`, { method: 'POST', cookie, backup });
-  return complete.json();
+  const result = await complete.json();
+  if (retryComplete) {
+    const retry = await request(`drive/uploads/${id}/complete`, { method: 'POST', cookie, backup });
+    assert.deepEqual(await retry.json(), result, 'completion receipt should survive a lost response');
+    const receipt = await (await request(`drive/uploads?id=${id}`, { cookie })).json();
+    assert.equal(receipt[0].completed_item, result.id);
+  }
+  return result;
 }
 
 async function bytes(path, cookie) {
@@ -145,7 +152,7 @@ test('Drive version history keeps immutable bytes, charges retained versions, an
   {
     const content = Buffer.from('backup test');
     const first = await upload(owner, { name: 'first.jpg', content, backup: true });
-    const second = await upload(owner, { name: 'second.jpg', content, backup: true });
+    const second = await upload(owner, { name: 'second.jpg', content, backup: true, retryComplete: true });
     assert.equal(second.id, first.id);
     assert.equal(second.duplicate, true);
     assert.notEqual((await upload(owner, { name: 'manual.jpg', content })).id, first.id);
