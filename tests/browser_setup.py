@@ -58,7 +58,12 @@ def landing(page,base,width):
         errors.append(type(exc).__name__)
     def console(msg):
         if msg.type=='error':
-            errors.append('console error')
+            location=(msg.location or {}).get('url','')
+            # Third-party launch-badge images are outside our control; a badge
+            # host outage must not fail CI. Local resources still fail.
+            if any(host in location for host in ('semilaunch.com','huzzler.so','launchigniter.com','smollaunch.com','startupbase.io','nicklaunches.com')):
+                return
+            errors.append(f'console error: {msg.text} @ {location}')
     page.on('pageerror',error)
     page.on('console',console)
     page.set_viewport_size({'width':width,'height':850})
