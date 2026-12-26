@@ -5,21 +5,21 @@ The branch prepares a minor-version candidate, not a new published download. Kee
 | Item | Status | Evidence and remaining scope |
 | --- | --- | --- |
 | A1 PWA | Partial | Manifest, maskable icon, offline shell, install/update controls, authenticated bounded share target. Native Android share and iOS installation Untested. |
-| A2 Optimistic UI | Partial | Loading skeletons, error boundaries and optimistic folder creation with rollback; broader mutations need coverage. |
+| A2 Optimistic UI | Partial | Loading skeletons, error boundaries and optimistic folder creation, rename and move to Trash with rollback; other apps and bulk mutations need broader coverage. |
 | A3 Command palette | Partial | Real owner-scoped search, navigation, shortcut help and actions; full accessibility/device regression pending. |
 | A4 Localization | Partial | New palette/loading strings have EN/HI/Hinglish key parity; broader copy and native review pending. |
 | A5 Media queue | Partial | Persistent leased jobs, retries, backfill/pause and WebP processing; background video transcoding and real upload UI benchmark pending. |
-| A6 Progressive gallery | Partial | Two WebP sizes and color placeholders; full BlurHash and virtualization pending. |
+| A6 Progressive gallery | Partial | Two WebP sizes, real BlurHash placeholders and progressive 120-tile batches. Fully windowed virtualization remains pending. |
 | A7 Resumable upload | Partial | Existing chunk protocol and new durable completion receipts; synthetic 2 GiB simulation passed, real restart/network transfer pending. |
 | A8 WebDAV | Partial | Dedicated scoped upload folder, expiring app passwords, listing, PUT/GET/HEAD, single range, Trash. No MOVE/COPY/LOCK. Third-party apps Untested. |
-| A9 Installer | Partial | POSIX guided local/Caddy/Tailscale modes, dry run and safe stop; basic PowerShell setup. Actual Docker/Windows tests, storage prompts and QR pending. |
+| A9 Installer | Partial | POSIX guided local/Caddy/Tailscale modes, dry run and safe stop; basic PowerShell setup. Actual Docker/Windows tests, QR and Windows storage selection pending. |
 | A10 Health | Partial | Admin-only health summaries, optional drive and backup reports; no actual host SMART or alert delivery, full database integrity check pending. |
-| A11 Sessions | Partial | Coarse device label, last seen, revoke others and activity export. IP ranges, Vault events and retention pending. |
+| A11 Sessions | Partial | Coarse device label, last seen, revoke others and activity export. Authenticated Vault-envelope download requests logged without filenames or contents; local decryption cannot be observed. IP ranges and retention pending. |
 | A12 E2E | Partial | New integration/browser fixtures added to CI; full end-to-end migration and real Docker checks pending. |
 | B1 HTTPS | Untested | Caddy overlay and setup guide; certificate issuance needs a real domain. |
 | B2 Tailscale | Untested | Host-client workflow documented; account and network test required. |
 | B3 Tunnel | Untested | Share-only proxy and optional tunnel overlay; real account/domain/rate rules pending. |
-| B4 Storage | Untested | Opt-in fresh-project binding; real SSD/HDD validation pending. |
+| B4 Storage | Untested | Opt-in fresh-project binding and installer prompts; real SSD/HDD validation pending. |
 | B5 Power | Partial | Power recovery guidance, existing restart behavior; real UPS/power-cut test pending. |
 | B6 SMART | Partial | Mock smartctl parsing/threshold and sanitized report; real USB bridge and alert delivery pending. |
 | B7 Restic | Partial | Portable verified mirror wrapper and cold workspace snapshot; unattended retention, offsite and online workspace backup pending. |
@@ -28,8 +28,12 @@ The branch prepares a minor-version candidate, not a new published download. Kee
 | C2 README | Complete | Three READMEs and changelog updated; public downloads unchanged. |
 | C3 Website | Partial | Existing server, FAQ and localized guides updated; live deployment requires merge. |
 
-Local software evidence from the candidate: 32 unit tests, lint and production build passed. Installer/SMART Python fixtures: 4 passed. Synthetic 2 GiB logical input: 256 chunks, simulated drop after 230, retry transmitted 26 remaining chunks and verified each hash (7.13 seconds; peak RSS 251 MiB). In-process 500 synthetic image thumbnail benchmark: 20.21 seconds, 24.74 images/sec, 139 MiB peak RSS, event-loop p95 12.60 ms. These are not real network, physical-device, full-system or UI frame-rate measurements.
+Local software evidence from the candidate: 35 unit tests, lint and production build passed. Installer/SMART Python fixtures: 5 passed. Synthetic 2 GiB logical input: 256 chunks, simulated drop after 230, retry transmitted 26 remaining chunks and verified each hash (7.13 seconds; peak RSS 251 MiB). In-process 500 synthetic image thumbnail and BlurHash benchmark: 26.69 seconds, 18.73 images/sec, 134 MiB peak RSS, event-loop p95 12.89 ms. These are not real network, physical-device, full-system or UI frame-rate measurements.
 
 Review the PR checks before merging; never remove existing volumes to recover a failed deployment. No release tag or live deployment is part of this PR.
 
 Additional local checks: 4 MCP, 13 portable, 21 recovery/media/maintenance, 4 AI and 19 desktop tests passed; production dependency audits of all four npm projects reported zero vulnerabilities. ShellCheck and tracked-secret hygiene passed. A Chromium run against a mock API verified command palette, optimistic folder creation, three-language control, and WebDAV collection URL proxying (not real API E2E). Six local homepage Lighthouse reports: performance 99–100, accessibility/best practices/SEO 100, CLS 0. Site checks verified 1,579 local destinations and 67 canonical pages.
+
+Synthetic Chromium gallery benchmark (500 fixture photos, mock API): 120 initial tiles, 497.2 ms initial render, 414.7 ms median batch render, 16.7 ms median/18.8 ms p95 animation-frame interval during scripted scroll. This does not measure actual photo uploads or physical devices. The browser rollback test also passed. Build entry point disables Next.js telemetry.
+
+On an earlier PR revision, GitHub Actions completed Website checks, CodeQL, Flutter, repository hygiene, historical volume migration and isolated real Compose installer verification successfully. The integration run passed 16 of 17 tests: a short WebDAV upload exposed a final-part allocation bug. The splitter was corrected and two regression tests passed locally; the corrected end-to-end run must still finish before merge.
