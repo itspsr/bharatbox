@@ -23,7 +23,8 @@ import { ShareDialog } from './share-dialog';
 type WorkspaceView = 'drive' | 'notes' | 'reminders' | 'photos' | 'vault' | 'sheets' | 'study';
 
 function landingView(): WorkspaceView {
-  return new URLSearchParams(window.location.search).get('view') === 'reminders' ? 'reminders' : 'drive';
+  const view = new URLSearchParams(window.location.search).get('view');
+  return view === 'reminders' || view === 'photos' ? view : 'drive';
 }
 
 const itemActions: { id: Operation; label: string; filesOnly?: boolean }[] = [
