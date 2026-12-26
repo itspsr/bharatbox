@@ -32,6 +32,11 @@ test('share target, scoped WebDAV, queue completion and account isolation',async
   const listing=await dav('','PROPFIND',undefined,{Depth:'1'});
   assert.equal(listing.status,207);assert.doesNotMatch(await listing.text(),/Shared.txt/);
   assert.equal((await dav('Camera','MKCOL')).status,201);
+  assert.equal((await dav('audit.bbvault','PUT',Buffer.from('synthetic envelope fixture'),{'Content-Type':'application/octet-stream'})).status,201);
+  assert.equal((await dav('audit.bbvault','GET')).status,200);
+  const activity=await (await request('auth/activity')).json();
+  assert.ok(activity.some(row=>row.category==='vault_envelope'&&row.operation==='DOWNLOAD_REQUEST'));
+  assert.equal((await dav('audit.bbvault','DELETE')).status,204);
   const photo=await sharp({create:{width:64,height:64,channels:3,background:'#247c87'}}).png().toBuffer();
   assert.equal((await dav('Camera/frame.png','PUT',photo,{'Content-Type':'application/octet-stream'})).status,201);
   const result=await dav('Camera/frame.png','GET');
@@ -48,7 +53,9 @@ test('share target, scoped WebDAV, queue completion and account isolation',async
   }
   assert.ok(ready,'background photo derivative processing should complete');
   const photos=await (await request('photos')).json();
-  const thumbnail=await request('photos/'+photos.find(p=>p.name==='frame.png').id+'/image?size=320');
+  const indexed=photos.find(p=>p.name==='frame.png');
+  assert.equal(typeof indexed.blurhash,'string');
+  const thumbnail=await request('photos/'+indexed.id+'/image?size=320');
   assert.equal(thumbnail.headers.get('content-type'),'image/webp');
   assert.equal((await sharp(Buffer.from(await thumbnail.arrayBuffer())).metadata()).format,'webp');
   assert.equal((await dav('Camera/frame.png','DELETE')).status,204);

@@ -1,3 +1,4 @@
+import {recordVaultRequest} from './vault-audit';
 import 'reflect-metadata';
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, HttpException, Module, NotFoundException, Param, Patch, Post, Put, Query, StreamableFile, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -222,7 +223,7 @@ class BharatBoxController {
   @Get('admin/activity')
   async adminActivity(@Req() req:Request){
     if(!(await account(req)).is_admin)throw new ForbiddenException();
-    return (await db.query('SELECT category,operation,recorded_at AS "recordedAt" FROM account_activity ORDER BY sequence DESC LIMIT 1000')).rows;
+    return (await db.query('SELECT owner_id AS "accountId",category,operation,recorded_at AS "recordedAt" FROM account_activity ORDER BY sequence DESC LIMIT 1000')).rows;
   }
 
   @Get('admin/users')
@@ -377,6 +378,7 @@ class BharatBoxController {
   async downloadVersion(@Req() req: Request, @Param('fileId') fileId: string, @Param('versionId') versionId: string) {
     const { id } = await account(req);
     const { item, version } = await drive.findVersion(db, id, requiredId(fileId), requiredId(versionId));
+    await recordVaultRequest(db,id,item.name);
     const object = await storage.readObject(version.object_key);
     return attachment({ name: item.name, body: object.Body, length: object.ContentLength });
   }

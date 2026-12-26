@@ -1,3 +1,4 @@
+import {recordVaultRequest} from './vault-audit';
 import {
   AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateBucketCommand, CreateMultipartUploadCommand, HeadBucketCommand,
   DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListMultipartUploadsCommand, PutObjectCommand, S3Client,
@@ -315,6 +316,7 @@ export async function readObject(key: string, range?: string) {
 export async function download(db: Pool, owner: string, id: string) {
   const item = await liveItem(db, owner, id);
   if (item?.kind !== 'file' || !item.object_key) throw new NotFoundException('File unavailable');
+  await recordVaultRequest(db,owner,item.name);
   const result = await readObject(item.object_key);
   return { name: item.name, body: result.Body, length: result.ContentLength };
 }

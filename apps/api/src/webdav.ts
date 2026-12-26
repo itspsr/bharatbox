@@ -1,3 +1,5 @@
+import {recordVaultRequest} from './vault-audit';
+import {DavLengthError,streamDavParts} from './dav-parts';
 import {BadRequestException,ConflictException,HttpException} from '@nestjs/common';
 import type {Request,Response} from 'express';
 import type {QueryResult} from 'pg';
@@ -88,23 +90,9 @@ async function upload(req:Request,owner:string,parent:Item,name:string,item:Item
   if(req.get('If-Match')&&(!item||![etag(item),'*'].includes(req.get('If-Match')!)))throw new DavError(412);
   const session=await storage.startUpload(db,owner,parent.id,name,size,item?.id??null);
   try{
-    let part=1,offset=0,total=0,buffer=Buffer.allocUnsafe(Math.min(storage.partBytes,size));
-    for await(const data of req){
-      const chunk=Buffer.isBuffer(data)?data:Buffer.from(data);
-      total+=chunk.length;if(total>size)throw new DavError(400);
-      let index=0;
-      while(index<chunk.length){
-        const used=Math.min(chunk.length-index,buffer.length-offset);
-        chunk.copy(buffer,offset,index,index+used);offset+=used;index+=used;
-        if(offset===buffer.length){
-          await storage.putPart(db,owner,session.id,part++,buffer);
-          buffer=Buffer.allocUnsafe(Math.min(storage.partBytes,size-((part-1)*storage.partBytes)));offset=0;
-        }
-      }
-    }
-    if(total!==size||offset!==0)throw new DavError(400);
+    await streamDavParts(req,size,storage.partBytes,(part,buffer)=>storage.putPart(db,owner,session.id,part,buffer));
     await storage.finishUpload(db,owner,session.id);
-  }catch(error){await storage.cancelUpload(db,owner,session.id).catch(()=>{});throw error;}
+  }catch(error){await storage.cancelUpload(db,owner,session.id).catch(()=>{});throw error instanceof DavLengthError?new DavError(400):error;}
 }
 async function smallBody(req:Request){
   let read=0;for await(const chunk of req){read+=chunk.length;if(read>16384)throw new DavError(413);}
@@ -143,6 +131,7 @@ export async function webdav(req:Request,res:Response){
       if(range)res.status(206).set({'Content-Range':`bytes ${range.start}-${range.end}/${size}`,'Content-Length':String(range.end-range.start+1)});
       else res.set('Content-Length',String(size));
       if(req.method==='HEAD'){res.end();return;}
+      await recordVaultRequest(db,owner,item.name);
       const object=await storage.readObject(item.object_key,range?`bytes=${range.start}-${range.end}`:undefined);
       if(!object.Body)throw new DavError(404);
       await pipeline(object.Body as Readable,res);return;
