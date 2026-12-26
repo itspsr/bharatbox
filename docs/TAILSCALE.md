@@ -1,4 +1,5 @@
 # Private access for your family
+
 Tailscale is optional. Use it on the host and each approved family device. No public router port is required, including many JioFiber or Airtel CGNAT connections, where inbound port forwarding may not work.
 
 1. Install the official Tailscale client on your server and phone, and sign in to your tailnet.

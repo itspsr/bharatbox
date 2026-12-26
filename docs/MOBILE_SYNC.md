@@ -1,4 +1,5 @@
 # Mobile photo auto-upload (WebDAV Beta)
+
 The full workspace has a dedicated **Photos auto-upload** folder with a separate, revocable app password. The endpoint is not a general-purpose WebDAV filesystem. Use a trusted HTTPS URL on phones.
 
 1. In BharatBox open Settings and create a WebDAV app password. Save it privately; it is shown once and expires after 90 days.

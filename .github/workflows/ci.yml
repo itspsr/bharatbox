@@ -54,7 +54,10 @@ jobs:
       - name: Run Chromium end-to-end tests
         if: ${{ !cancelled() && steps.api.outcome == 'success' }}
         run: |
+          mkdir -p artifacts/polish-browser
           docker run --rm --init --ipc=host --network=host \
+            --env POLISH_ARTIFACT_DIR=/polish-artifacts \
+            --mount "type=bind,source=$PWD/artifacts/polish-browser,target=/polish-artifacts" \
             --env PLAYWRIGHT_VERSION \
             --mount "type=bind,source=$PWD/tests,target=/tests,readonly" \
             --mount "type=bind,source=$PWD/docs,target=/docs,readonly" \
@@ -65,5 +68,21 @@ jobs:
             python /tests/browser_polish.py
             exec python /tests/browser_setup.py'
       - run: node --test tests/restore.mjs
+      - name: Verify guarded installer on a disposable Compose project
+        run: |
+          docker compose stop
+          export COMPOSE_PROJECT_NAME=bharatbox-installer-ci
+          ./install.sh --dry-run
+          ./install.sh --yes
+          test "$(stat -c %a .env)" = 600
+          curl -fsS http://localhost:8080/api/health
+          ./install.sh --yes
+          ./install.sh --uninstall
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() && steps.api.outcome == 'success' }}
+        with:
+          name: polish-browser
+          path: artifacts/polish-browser/
+          if-no-files-found: warn
       - if: failure()
         run: docker compose logs

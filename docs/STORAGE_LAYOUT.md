@@ -1,4 +1,5 @@
 # Separate the app and data drives
+
 A recommended home setup is a small SSD for the operating system and database, plus a larger HDD/SSD for file data, and an independent backup drive.
 
 For a new, empty Compose project only, create accessible directories on the intended mounted drives. Set the two directory paths shown in `deploy/compose.storage.yaml` in your private local configuration, then start with:

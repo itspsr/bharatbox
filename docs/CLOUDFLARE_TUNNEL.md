@@ -1,4 +1,5 @@
 # Cloudflare Tunnel (public share links only)
+
 Prefer [private family access](TAILSCALE.md). Public sharing is optional, and must not expose your full workspace or admin area.
 
 1. Create a free or existing tunnel in your own Cloudflare account. Choose an exact supported cloudflared image version and keep the tunnel credential in a private local file outside this repository.

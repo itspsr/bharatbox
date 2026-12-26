@@ -2,7 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from scripts.beta_packages import inventory, NAMES, TAG
+from scripts.beta_packages import inventory, NAMES, TAG, PUBLISHED_TAG, names_for
 
 
 class Beta(unittest.TestCase):
@@ -16,7 +16,13 @@ class Beta(unittest.TestCase):
     def test_version(self):
         for where in ("package.json", "portable/package.json", "package-lock.json", "portable/package-lock.json"):
             self.assertEqual("v" + json.loads(Path(where).read_text())["version"], TAG)
-        self.assertIn("version: " + TAG[1:] + "+21", Path("mobile/pubspec.yaml").read_text())
+        self.assertIn("version: " + TAG[1:] + "+22", Path("mobile/pubspec.yaml").read_text())
+
+    def test_published_downloads_are_separate(self):
+        config = json.loads(Path("docs/site/release-config.json").read_text())
+        self.assertEqual(config["tag"], PUBLISHED_TAG)
+        self.assertNotEqual(TAG, PUBLISHED_TAG)
+        self.assertNotEqual(NAMES, names_for(PUBLISHED_TAG))
 
     def test_roundtrip_and_damage(self):
         inventory(self.root, True)

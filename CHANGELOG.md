@@ -7,7 +7,7 @@
 - Added guided local installation, HTTPS and private-access guides, optional share-only tunnel, drive reports and backup/update wrappers.
 - Added automated tests and synthetic benchmarks. Native OS integrations, live deployment, physical recovery and third-party phone apps remain Untested. See [polish status](docs/POLISH_RELEASE_STATUS.md).
 
-# v3.0.0-beta.1 · Development Preview
+## v3.0.0-beta.1 · Development Preview
 
 [Preview scope and known limitations](marketing/BETA.md). New install, USB and remote access guides are available in English, Hindi and Hinglish. Portable starts manually on a USB drive.
 

@@ -1,4 +1,5 @@
 # Drive health
+
 Install smartmontools using your host operating system's package manager. Some USB adapters do not expose drive health. An unavailable or unknown reading is not a healthy reading.
 
 On the host, choose the correct drive and a private report directory that already exists. Example with a placeholder device path:
