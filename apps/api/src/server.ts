@@ -214,6 +214,20 @@ class BharatBoxController {
     return admin.updateQuota(db, requiredId(id), body?.quotaBytes);
   }
 
+  @Get('workspace/search')
+  async workspaceSearch(@Req() req: Request, @Query('q') value?: string) {
+    const {id} = await account(req);
+    const term = typeof value === 'string' ? value.normalize('NFC').trim() : '';
+    if (!term || term.length > 200) throw new BadRequestException('Enter a search term up to 200 characters.');
+    const [files,notes,sheets] = await Promise.all([
+      drive.search(db,id,term,null),
+      db.query('SELECT id,title FROM notes WHERE owner_id=$1 AND deleted_at IS NULL AND strpos(lower(title),lower($2))>0 ORDER BY updated_at DESC LIMIT 10',[id,term]),
+      db.query('SELECT id,title FROM workbooks WHERE owner_id=$1 AND strpos(lower(title),lower($2))>0 ORDER BY updated_at DESC LIMIT 10',[id,term]),
+    ]);
+    return [...files.items.slice(0,10).map(item=>({kind:'file',item})),
+      ...notes.rows.map(row=>({kind:'note',...row})),...sheets.rows.map(row=>({kind:'sheet',...row}))];
+  }
+
   @Get('drive/items')
   async items(@Req() req: Request, @Query('parent') value?: string) {
     const { id } = await account(req);

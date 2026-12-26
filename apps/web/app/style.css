@@ -297,3 +297,12 @@ dialog:has(.info-drawer){inset:0 0 0 auto;margin:0;width:min(380px,96vw);height:
  @keyframes pulse{to{opacity:.55}}
  .transfers,.bb-context,.bb-toast{animation:workspace-in .2s ease-out}
 }
+
+.bb-command { position:fixed; inset:10vh 0 auto; margin:0 auto; width:min(92vw,38rem); max-height:80vh; overflow:auto; color:inherit; }
+.bb-command::backdrop { background:#071a14a0; }
+.bb-command-results { max-height:52vh; overflow:auto; }
+.bb-command-results button[aria-current="true"] { background:var(--wash); outline:2px solid var(--accent); outline-offset:-2px; }
+.bb-command-results span { overflow-wrap:anywhere; }
+.bb-skeleton { display:grid; gap:.7rem; padding:1rem 0; }
+.bb-skeleton-row { display:block; height:3.2rem; border-radius:.8rem; background:var(--wash); border:1px solid var(--line); }
+@media (prefers-reduced-motion:no-preference) { .bb-skeleton-row { animation:pulse 1.2s ease-in-out infinite alternate; } }

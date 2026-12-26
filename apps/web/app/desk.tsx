@@ -7,7 +7,8 @@ import {request} from './api';
 export function Mode(){
   const [dark,setDark]=useState(false);
   useEffect(()=>{
-    const value=localStorage.getItem('bb-theme') || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    let value=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+    try{value=localStorage.getItem('bb-theme')||value}catch{/* storage unavailable */}
     document.documentElement.dataset.mode=value;
     const id=requestAnimationFrame(()=>setDark(value==='dark'));
     return ()=>cancelAnimationFrame(id);
@@ -15,7 +16,7 @@ export function Mode(){
   return <button aria-label="Dark mode" aria-pressed={dark} onClick={()=>{
     const mode=dark?'light':'dark';
     document.documentElement.dataset.mode=mode;
-    localStorage.setItem('bb-theme',mode);setDark(!dark);
+    try{localStorage.setItem('bb-theme',mode)}catch{/* storage unavailable */}setDark(!dark);
   }}>{dark?'☀':'☾'}</button>;
 }
 

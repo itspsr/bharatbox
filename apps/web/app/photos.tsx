@@ -6,6 +6,7 @@ import { Readers, Incoming, readPeople } from './photo-tools';
 import { Thumbnail } from './file-preview';
 import { ShareDialog } from './share-dialog';
 import { request } from './api';
+import { Skeleton } from './workspace-loading';
 import { DriveDialog } from './drive-dialog';
 
 type Photo = {
@@ -196,6 +197,7 @@ export function Photos() {
       {link && <input aria-label="Album share link" readOnly value={credit ? link.replace('/album#', '/album?credit=1#') : link} onFocus={e => e.currentTarget.select()} />}
     </fieldset>}
     {status}
+    {busy&&!photos.length&&!message&&<Skeleton label="Loading photos"/>}
     {!busy && filter!=="collections" && !visible.length && <p>No items in this collection.</p>}
     {!pictures.length && !busy && <p>Upload JPEG, PNG, GIF or WebP files in Drive. Previews support up to 32 MiB and 50 megapixels.</p>}
     {Array.from(sections,([date,list])=><section key={date}>
@@ -249,6 +251,7 @@ export function Photos() {
         View on OpenStreetMap (shares coordinates)
       </a>}
       {status}
+    {busy&&!photos.length&&!message&&<Skeleton label="Loading photos"/>}
       <fieldset disabled={busy} className="mt-4 grid gap-2">
         <legend>Collections &amp; albums</legend>
         {collections.filter(([k])=>['selfies','portraits','documents'].includes(k)).map(([k,label])=>{

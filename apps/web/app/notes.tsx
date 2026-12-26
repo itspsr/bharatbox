@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { DriveDialog } from './drive-dialog';
 import { visibleNotes, type Note, type NoteBlock, type NoteInput, type PendingNote } from './notes-store';
+import { Skeleton } from './workspace-loading';
 import { useNotes } from './use-notes';
 
 const emptyBlock = (): NoteBlock => ({ type: 'paragraph', text: '' });
@@ -161,7 +162,7 @@ function NoteConflict({ item, choose }: { item: PendingNote; choose: (keepLocal:
   );
 }
 
-export function Notes({ accountId }: { accountId: string }) {
+export function Notes({ accountId,command }: { accountId: string; command?:{id:string;serial:number} }) {
   const { workspace, busy, online, error, sync, persist, resolve } = useNotes(accountId);
   const [query, setQuery] = useState('');
   const [editor, setEditor] = useState<EditorTarget>();
@@ -171,6 +172,18 @@ export function Notes({ accountId }: { accountId: string }) {
     return visibleNotes(workspace).filter(note => !needle || [note.title, ...note.tags, ...note.blocks.map(block => block.text)]
       .some(text => text.normalize('NFC').toLocaleLowerCase().includes(needle)));
   }, [workspace, query]);
+  const consumed=useRef(0);
+  useEffect(()=>{
+    if(!command||!workspace||consumed.current===command.serial)return;
+    const found=visibleNotes(workspace).find(note=>note.id===command.id);
+    if(command.id!=='new'&&!found)return;
+    const frame=requestAnimationFrame(()=>{
+      consumed.current=command.serial;
+      if(command.id==='new')setEditor({id:crypto.randomUUID(),revision:0});
+      else if(found)setEditor({id:found.id,revision:found.revision,note:found});
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[command,workspace]);
   const conflicts = workspace?.pending.filter(note => note.conflict !== undefined) ?? [];
   const queued = workspace?.pending.some(note => note.conflict === undefined);
 
@@ -190,7 +203,7 @@ export function Notes({ accountId }: { accountId: string }) {
       {conflicts.length > 0 && <ul aria-label="Note conflicts" className="mb-4 grid gap-2">
         {conflicts.map(item => <NoteConflict key={item.id} item={item} choose={keepLocal => void resolve(item, keepLocal)} />)}
       </ul>}
-      {!workspace ? (!error && <p role="status">Loading notes…</p>) : notes.length ? (
+      {!workspace ? (!error && <Skeleton label="Loading notes"/>) : notes.length ? (
         <ul className="grid gap-3 sm:grid-cols-2">{notes.map(note => <NoteCard key={note.id} note={note}
           open={() => setEditor({ id: note.id, revision: note.revision, note })} />)}</ul>
       ) : <p>{query.trim() ? 'No matching notes.' : 'No notes yet.'}</p>}

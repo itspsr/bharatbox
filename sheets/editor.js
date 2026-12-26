@@ -134,4 +134,14 @@ action('upload',async()=>{
  open({title:file.name,snapshot})
 },'onchange')
 open()
-list().catch(e=>message(e.message))
+const requested=new URLSearchParams(location.search).get('workbook')
+;(async()=>{
+ await list()
+ if(requested&&/^[a-f0-9-]{36}$/i.test(requested))open(await call('/'+requested))
+})().catch(e=>message(e.message))
+window.addEventListener('keydown',event=>{
+ if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'&&parent!==window){
+  event.preventDefault()
+  parent.postMessage({type:'bb-command-palette'},location.origin)
+ }
+})
