@@ -100,7 +100,7 @@ function Photos(){
   const r=row()
   add(r,'strong',filtered?'Favourites':'Travel album')
   add(r,'button',filtered?'All photos':'Favourites · '+favourites.size,()=>{filtered=!filtered;Photos()})
-  if(filtered&&!favourites.size)add(pane,'p','Open a photo to add it to favourites.')
+  if(filtered&&!favourites.size)add(pane,'p','No favourites yet. Choose All photos, open a photo, then select Add favourite.')
   const grid=add(pane,'div')
   grid.className='grid'
   for(let i=0;i<9;i++){
