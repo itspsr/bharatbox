@@ -19,6 +19,8 @@ Purane laptop aur hard drive ko ghar ka photo cloud aur family locker banayein. 
 
 ![Sheets · do browsers mein saath editing](docs/site/assets/sheets.gif)
 
+**3.1 Smart Family Cloud Beta — source candidate.** [Implementation aur tests ka status](docs/V3_1_BETA_STATUS.md), [Local AI guide](ai/README.md) aur [Takeout staging guide](docs/TAKEOUT.md) dekhein. Naya release verify hone tak downloads published 3.0 beta ke hain.
+
 <details>
 <summary>Is page par</summary>
 
@@ -27,6 +29,17 @@ Purane laptop aur hard drive ko ghar ka photo cloud aur family locker banayein. 
 </details>
 
 <div id="why"></div>
+
+## Recommended setup — polish source Beta
+
+SSD par OS/database, HDD par files, family ke liye private Tailscale access aur ek separate Restic backup rakho. Published download abhi purana development preview hai; 3.1 source candidate nayi public release nahi hai.
+
+| Feature | Status | Guide |
+| --- | --- | --- |
+| Installer aur browser app | Beta | [Install](docs/INSTALL.md), [PWA](docs/PWA_INSTALL.md) |
+| Phone auto-upload | Beta; real phone Untested | [Mobile sync](docs/MOBILE_SYNC.md) |
+| HTTPS aur private access | Server Untested | [HTTPS](docs/HTTPS.md), [Tailscale](docs/TAILSCALE.md) |
+| Backup aur safe update | Real drive Untested | [Backup](docs/BACKUP_RESTIC.md), [Updates](docs/SAFE_UPDATES.md) |
 
 ## BharatBox kyun?
 

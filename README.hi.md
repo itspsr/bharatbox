@@ -19,6 +19,8 @@
 
 ![Sheets · दो ब्राउज़र में एक साथ बदलाव](docs/site/assets/sheets.gif)
 
+**3.1 स्मार्ट फैमिली क्लाउड बीटा — सोर्स की जाँच जारी है।** [काम और परीक्षण की स्थिति](docs/V3_1_BETA_STATUS.md), [स्थानीय AI](ai/README.md) और [Takeout तैयार करने की गाइड](docs/TAKEOUT.md) देखें। नया रिलीज़ प्रकाशित होने तक डाउनलोड पिछले 3.0 बीटा के हैं।
+
 <details>
 <summary>विषय सूची</summary>
 
@@ -27,6 +29,17 @@
 </details>
 
 <div id="why"></div>
+
+## सुझाया गया सेटअप — पोलिश सोर्स बीटा
+
+SSD पर ऑपरेटिंग सिस्टम और डेटाबेस, HDD पर फ़ाइलें, परिवार की निजी पहुँच के लिए Tailscale और एक अलग Restic बैकअप रखें। प्रकाशित डाउनलोड अभी भी पुराना परीक्षण संस्करण है; 3.1 सोर्स अभी नई रिलीज़ नहीं है।
+
+| सुविधा | स्थिति | गाइड |
+| --- | --- | --- |
+| इंस्टॉलर और ब्राउज़र ऐप | Beta | [इंस्टॉल](docs/INSTALL.md), [PWA](docs/PWA_INSTALL.md) |
+| फ़ोन से ऑटो-अपलोड | Beta; फ़ोन Untested | [मोबाइल सिंक](docs/MOBILE_SYNC.md) |
+| HTTPS और निजी नेटवर्क | सर्वर Untested | [HTTPS](docs/HTTPS.md), [Tailscale](docs/TAILSCALE.md) |
+| अलग बैकअप और अपडेट | असली ड्राइव Untested | [बैकअप](docs/BACKUP_RESTIC.md), [अपडेट](docs/SAFE_UPDATES.md) |
 
 ## भारतबॉक्स क्यों?
 

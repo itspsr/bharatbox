@@ -1,7 +1,27 @@
-# Community review needed
+# Native language review needed
 
-Review all seven columns of portable/locale.json. The new history, checkpoint and restoreSheet labels are machine translated. The matrix covers selected portable controls only.
+The new command palette and loading/error copy in `apps/web/app/polish-copy.ts` shares the same keys in English, Hindi and Hinglish.
 
-## 3.0 preview
+- palette, search, help
+- upload, folder, note, sheet, settings
+- theme, language, empty, failed
+- loading, close, folderFail, retry, workspaceError
+
+Please check tone, readability, screen-reader pronunciation and terminology on a phone and desktop. Automated key parity is not a substitute for native review. Existing screens and new admin/PWA/WebDAV copy still require broader translation coverage.
 
 Review the full Hindi and Hinglish homepages, their README translations, language controls and Portable action labels. Check the words for locker, recovery and storage in context. Native review is pending for all Indian languages. The action dictionary covers only part of the application.
+
+## 3.1 Hinglish restore glossary
+
+Proposed wording for a consistent restore flow (native review pending):
+
+| Action | Preferred Hinglish | Example |
+| --- | --- | --- |
+| Resume restore | Restore jahan ruka tha, wahin se jaari rakhein | Continue a paused restore of Photo.jpg. |
+| Conflict | Same naam ki file pehle se maujood hai | Photo.jpg is already in the destination. |
+| Skip | Chhod dein (existing file rakhein) | Do not replace Photo.jpg. |
+| Keep both | Dono copies rakhein | Save another copy with a different name. |
+| Overwrite | Maujooda file badlein | Replace Photo.jpg only after confirmation. |
+
+Use these terms only where the underlying action has that behavior. In particular,
+do not promise a resumable restore on platforms where it restarts from the beginning.

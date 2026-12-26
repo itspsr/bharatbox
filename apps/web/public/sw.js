@@ -1,8 +1,12 @@
-const CACHE = 'bharatbox-offline-v1';
+const CACHE = 'bharatbox-offline-v2';
 const OFFLINE_PAGE = '/offline.html';
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.add(OFFLINE_PAGE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.add(OFFLINE_PAGE)));
+});
+
+self.addEventListener('message', event => {
+  if (event.data?.type === 'ACTIVATE_UPDATE') void self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
@@ -17,7 +21,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname !== '/' ||
+  if (url.origin !== self.location.origin || !(url.pathname === '/' || url.pathname === '/share-target/result') ||
       request.method !== 'GET' || request.mode !== 'navigate') return;
   event.respondWith(fetch(request).catch(async () => {
     return await caches.match(OFFLINE_PAGE, { cacheName: CACHE }) ?? Response.error();

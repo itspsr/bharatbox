@@ -19,11 +19,15 @@ import { ChangeItemDialog, VersionsDialog, type Operation } from './drive-item-a
 import { driveFilePath, loadItems, searchItems, type Folder, type Item } from './drive-model';
 import { PreviewDialog, Thumbnail, isPicture } from './file-preview';
 import { ShareDialog } from './share-dialog';
+import { CommandPalette, type Command } from './command-palette';
+import { copy, language, languages, type Language } from './polish-copy';
+import { Skeleton, WorkspaceBoundary } from './workspace-loading';
 
 type WorkspaceView = 'drive' | 'notes' | 'reminders' | 'photos' | 'vault' | 'sheets' | 'study';
 
 function landingView(): WorkspaceView {
-  return new URLSearchParams(window.location.search).get('view') === 'reminders' ? 'reminders' : 'drive';
+  const view = new URLSearchParams(window.location.search).get('view');
+  return view === 'reminders' || view === 'photos' ? view : 'drive';
 }
 
 const itemActions: { id: Operation; label: string; filesOnly?: boolean }[] = [
@@ -36,20 +40,30 @@ const itemActions: { id: Operation; label: string; filesOnly?: boolean }[] = [
 ];
 
 export default function Home() {
-  const [hindi, setHindi] = useState(false);
+  const [lang,setLang]=useState<Language>('en');
+  const hindi=lang==='hi';
+  const [palette,setPalette]=useState<'search'|'help'>();
+  const [noteCommand,setNoteCommand]=useState<{id:string;serial:number}>();
+  const [sheetCommand,setSheetCommand]=useState<{id:string;serial:number}>();
+  function chooseLanguage(next:Language){
+    try{localStorage.setItem('bharatbox-language',next);}catch{/* session-only preference */}
+    setLang(next);
+  }
+  function changeLanguage(){chooseLanguage(languages[(languages.indexOf(lang)+1)%languages.length]);}
   function translate(english: string, translation: string) {
     return hindi ? translation : english;
   }
   useEffect(() => {
     const apply = () => {
-      const lang = localStorage.getItem('bharatbox-language') === 'hi' ? 'hi' : 'en';
-      document.documentElement.lang = lang;
-      setHindi(lang === 'hi');
+      let value:Language='en';
+      try{value=language(localStorage.getItem('bharatbox-language'));}catch{/* storage unavailable */}
+      setLang(value);
     };
     apply();
     window.addEventListener('storage', apply);
     return () => window.removeEventListener('storage', apply);
   }, []);
+  useEffect(()=>{document.documentElement.lang=lang==='hinglish'?'hi-Latn':lang;},[lang]);
   const [account, setAccount] = useState<Account>();
   const [path, setPath] = useState<Folder[]>([]);
   const [compact, setCompact] = useState(false);
@@ -166,9 +180,17 @@ export default function Home() {
     const form = event.currentTarget;
     const name = new FormData(form).get('name');
     void action(async () => {
-      await request('drive/folders', 'POST', { name, parent });
-      form.reset();
-      refresh();
+      const temporary='pending-'+Date.now();
+      const optimistic:Item={id:temporary,name:String(name).trim(),kind:'folder',bytes:'0',parent_id:parent??null};
+      setItems(current=>[optimistic,...current]);
+      try {
+        const created=await request<Item>('drive/folders','POST',{name,parent});
+        setItems(current=>current.map(item=>item.id===temporary?created:item));
+        form.reset();refresh();
+      }catch(failure){
+        setItems(current=>current.filter(item=>item.id!==temporary));
+        throw failure;
+      }
     });
   }
 
@@ -227,6 +249,22 @@ export default function Home() {
     refresh();
   }
 
+  // Apply a display-only edit immediately; reconcile on success and restore the
+  // individual item on failure without discarding unrelated list updates.
+  function optimisticItem(item:Item,operation:'rename'|'trash',name?:string){
+    const position=items.findIndex(row=>row.id===item.id);
+    if(position<0)return ()=>{};
+    const original=items[position];
+    setItems(current=>operation==='trash'?current.filter(row=>row.id!==item.id):current.map(row=>row.id===item.id?{...row,name:name??row.name}:row));
+    return ()=>{
+      setItems(current=>{
+        if(operation==='rename')return current.map(row=>row.id===item.id&&row.name===name?{...row,name:original.name}:row);
+        if(current.some(row=>row.id===item.id))return current;
+        const next=[...current];next.splice(Math.min(position,next.length),0,original);return next;
+      });
+    };
+  }
+
   function finishItemChange() {
     setSelection(undefined);
     setError('');
@@ -243,6 +281,7 @@ export default function Home() {
 
   function returnToSignIn() {
     transfers.clear();setUploads([]);setMenu(undefined);setInfo(undefined);setConfirm(false);notify('');
+    setPalette(undefined);setNoteCommand(undefined);setSheetCommand(undefined);
     setAccount(undefined);
     setSecurity(false);
     setView('drive');
@@ -260,7 +299,10 @@ export default function Home() {
   },[notice]);
   useEffect(()=>{
     function shortcuts(event:KeyboardEvent){
-      if(!account||busy||document.querySelector('dialog[open]')||event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable=true]'))return;
+      if(!account||busy||document.querySelector('dialog[open]'))return;
+      if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();setPalette('search');return;}
+      if(event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable=true]'))return;
+      if(event.key==='?'){event.preventDefault();setPalette('help');return;}
       if(event.key==='Escape'){setDrawer(false);check([])}
       if(view!=='drive'||security)return;
       if(event.key==='/'){event.preventDefault();document.querySelector<HTMLInputElement>('.bb-search input')?.focus()}
@@ -270,9 +312,27 @@ export default function Home() {
       const item=items.find(i=>i.id===checked[0]);
       if(event.key==='F2'&&checked.length===1&&item)setSelection({item,operation:'rename'});
     }
-    window.addEventListener('keydown',shortcuts);
-    return ()=>window.removeEventListener('keydown',shortcuts);
+    const message=(event:MessageEvent)=>{
+      if(account&&!busy&&event.origin===location.origin&&event.data?.type==='bb-command-palette'&&event.source===document.querySelector<HTMLIFrameElement>('iframe[title="Sheets"]')?.contentWindow&&!document.querySelector('dialog[open]'))setPalette('search');
+    };
+    window.addEventListener('keydown',shortcuts);window.addEventListener('message',message);
+    return ()=>{window.removeEventListener('keydown',shortcuts);window.removeEventListener('message',message);};
   },[account,busy,security,view,trash,items,checked]);
+
+  function chooseCommand(id:Command['id']){
+    if(id==='upload')document.getElementById('quick-file')?.click();
+    if(id==='settings')setSecurity(true);
+    if(id==='theme')document.querySelector<HTMLButtonElement>('button[aria-label="Dark mode"]')?.click();
+    if(id==='language')changeLanguage();
+    if(id==='folder'){activateView('drive');navigate([]);requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('input[name=name]')?.focus());}
+    if(id==='note'){activateView('notes');setNoteCommand(previous=>({id:'new',serial:(previous?.serial??0)+1}));}
+    if(id==='sheet' && (view!=='sheets'||security||window.confirm('Open a new workbook? Save any unsaved workbook first.'))){activateView('sheets');setSheetCommand(previous=>({id:'',serial:(previous?.serial??0)+1}));}
+  }
+  function openCommand(match:Parameters<React.ComponentProps<typeof CommandPalette>['open']>[0]){
+    if(match.kind==='file'){activateView('drive');navigate(match.item.kind==='folder'?[match.item]:[]);if(match.item.kind==='file')setSelection({item:match.item,operation:'preview'});}
+    if(match.kind==='note'){activateView('notes');setNoteCommand(previous=>({id:match.id,serial:(previous?.serial??0)+1}));}
+    if(match.kind==='sheet'&&(view!=='sheets'||security||window.confirm('Open another workbook? Save your changes first.'))){activateView('sheets');setSheetCommand(previous=>({id:match.id,serial:(previous?.serial??0)+1}));}
+  }
 
   function perform(item:Item,key:string){
     setMenu(undefined);
@@ -324,13 +384,11 @@ export default function Home() {
             event.target.value='';
           }}/>
         </>}
+        {account&&<button aria-label={copy[lang].palette} onClick={()=>setPalette('search')}>⌘ K</button>}
         <Mode/>
-        <button className="underline" lang={hindi ? 'en' : 'hi'} onClick={() => {
-          const lang = hindi ? 'en' : 'hi';
-          localStorage.setItem('bharatbox-language', lang);
-          document.documentElement.lang = lang;
-          setHindi(!hindi);
-        }}>{hindi ? 'English' : 'हिन्दी'}</button>
+        <div className="flex flex-wrap gap-1" role="group" aria-label={copy[lang].language}>
+          {languages.filter(value=>value!==lang).map(value=><button key={value} className="underline" onClick={()=>chooseLanguage(value)}>{value==='hi'?'हिन्दी':value==='hinglish'?'Hinglish':'English'}</button>)}
+        </div>
         {account && <div className="account-bar">
           <details className="avatar"><summary aria-label="Profile">{account.email[0].toUpperCase()}</summary>
           <div className="panel"><strong>{account.email}</strong><p>{account.is_admin?'Administrator':'Personal account'}</p>
@@ -344,6 +402,7 @@ export default function Home() {
           })}>{translate('Sign out', 'साइन आउट')}</button>
         </div>}
       </header>
+      {account&&palette&&<CommandPalette key={palette} lang={lang} helpOnly={palette==='help'} close={()=>setPalette(undefined)} choose={chooseCommand} open={openCommand}/>}
       {account && <TransferPanel jobs={transfers.jobs} update={transfers.update}/>}
       {notice&&<div className="bb-toast" role="status">{notice}</div>}
       {drawer&&<button aria-label="Close sidebar" className="shade" onClick={()=>setDrawer(false)}/>}
@@ -364,12 +423,12 @@ export default function Home() {
         </div>
       </nav>}
       {error && <p role="alert" className="mb-4 font-medium">{error}</p>}
-      {account && !security && view === 'sheets' && <Sheets />}
+      {account && !security && view === 'sheets' && <WorkspaceBoundary key="sheets" lang={lang}><Sheets command={sheetCommand}/></WorkspaceBoundary>}
       {account && !security && view === 'vault' && <Vault key={account.id} onChange={refresh} />}
-      {account && !security && view === 'photos' && <Photos key={account.id} />}
+      {account && !security && view === 'photos' && <WorkspaceBoundary key="photos" lang={lang}><Photos key={account.id}/></WorkspaceBoundary>}
       {account && !security && view==='study' && <Study key={account.id}/>}
-      {account && notesOpened && <div hidden={security || (view !== 'notes' && view !== 'study')}><Notes key={account.id} accountId={account.id} /></div>}
-      {account && security ? <SecuritySettings account={account} onAccountChange={updated => setAccount(current => current?.email === updated.email ? updated : current)} onSignOut={returnToSignIn} /> : account && (view === 'reminders'||view==='study') ? <Reminders key={account.id} /> : account && view === 'drive' ? (
+      {account && notesOpened && <div hidden={security || (view !== 'notes' && view !== 'study')}><WorkspaceBoundary key="notes" lang={lang}><Notes key={account.id} accountId={account.id} command={noteCommand}/></WorkspaceBoundary></div>}
+      {account && security ? <SecuritySettings account={account} onAccountChange={updated => setAccount(current => current?.email === updated.email ? updated : current)} onSignOut={returnToSignIn} /> : account && (view === 'reminders'||view==='study') ? <WorkspaceBoundary key="reminders" lang={lang}><Reminders key={account.id}/></WorkspaceBoundary> : account && view === 'drive' ? (
         <section className="bb-drive panel rounded-2xl p-5 md:p-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="text-2xl font-semibold">{shared?translate('Shared files','साझा फ़ाइलें'):translate('My files', 'मेरी फ़ाइलें')}</h2><p className="break-all text-sm opacity-75">{account.email}</p></div>
@@ -414,7 +473,7 @@ export default function Home() {
             </div>
           ))}
           </>}
-          {loadedRevision !== revision ? <p role="status" className="skeleton">Loading items…</p> : items.length ? (
+          {loadedRevision !== revision && !items.length ? <Skeleton label={copy[lang].loading}/> : items.length ? (
             <>
             <div className="bb-tools">
               {!trash&&<input aria-label="Select all loaded items" type="checkbox" checked={checked.length===items.length} onChange={e=>check(e.target.checked?items.map(i=>i.id):[])}/>}
@@ -449,7 +508,7 @@ export default function Home() {
                   }}}
                   onPointerUp={()=>clearTimeout(hold.current)} onPointerCancel={()=>clearTimeout(hold.current)} onPointerMove={()=>clearTimeout(hold.current)}
                   aria-label={item.name} data-kind={item.kind} className="bb-item panel grid content-start gap-1 rounded-lg p-2" key={item.id}>
-                  {trash ? (
+                  {item.id.startsWith('pending-') ? <span aria-busy="true">{item.name} · {copy[lang].loading}</span> : trash ? (
                     <div className="flex flex-wrap items-center justify-between gap-2 p-1">
                       <span className="break-all">{item.name}</span>
                       <button disabled={busy} onClick={() => setSelection({ item, operation: 'restore' })}>Restore</button>
@@ -506,7 +565,7 @@ export default function Home() {
                 : selection.operation === 'versions'
                   ? <VersionsDialog item={selection.item} onClose={() => setSelection(undefined)} onChange={refresh}
                       onUpload={(file, item) => uploadFile(file, undefined, item)} uploading={busy} progress={progress} revision={revision} uploadError={error} />
-                  : <ChangeItemDialog item={selection.item} operation={selection.operation} onClose={() => setSelection(undefined)} onChange={finishItemChange} />
+                  : <ChangeItemDialog item={selection.item} operation={selection.operation} onClose={() => setSelection(undefined)} onChange={finishItemChange} onOptimistic={optimisticItem} />
           )}
         </section>
       ) : !account && (

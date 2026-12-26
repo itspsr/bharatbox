@@ -100,6 +100,7 @@ services:
     command: [node, dist/server.js]
     environment:
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+      PUBLIC_SHARE_ORIGIN: ${PUBLIC_SHARE_ORIGIN:-}
       DEFAULT_QUOTA_GIB: "${DEFAULT_QUOTA_GIB:-1}"
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       VAPID_KEYS_FILE: /run/bharatbox/push/keys.json
@@ -169,12 +170,31 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  media:
+    restart: unless-stopped
+    build:
+      context: .
+      target: app
+    entrypoint: ["bharatbox-api"]
+    command: [node, dist/media-worker.js]
+    environment:
+      S3_ENDPOINT: http://storage:9000
+      S3_PATH_STYLE: "true"
+      AWS_ACCESS_KEY_ID: bharatbox
+    volumes:
+      - db-credentials:/run/bharatbox/db:ro
+      - storage-credentials:/run/bharatbox/storage:ro
+    depends_on:
+      api:
+        condition: service_healthy
   web:
     restart: "${BHARATBOX_RESTART:-no}"
     build:
       context: .
       target: app
     command: npm run web -- --hostname 0.0.0.0 --port 8080
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

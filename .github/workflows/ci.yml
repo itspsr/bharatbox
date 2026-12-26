@@ -25,17 +25,29 @@ jobs:
       - run: npm --prefix mcp run lint && npm --prefix mcp test
       - run: npm run lint
       - run: npm run build
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: npm test
       - run: npm ci --prefix portable && node --test portable/test.mjs tests/portable-restart.mjs
-      - run: sudo apt-get update -qq && sudo apt-get install -y restic && python -m unittest scripts.test_media scripts.test_mirror
+      - run: sudo apt-get update -qq && sudo apt-get install -y restic shellcheck && python -m unittest scripts.test_media scripts.test_mirror scripts.test_backup_retention
+      - run: python -m unittest scripts.test_install_env scripts.test_smart_alert
+      - run: sh -n install.sh scripts/safe-update.sh scripts/smart-alert.sh scripts/backup/*.sh
+      - run: shellcheck install.sh scripts/safe-update.sh scripts/smart-alert.sh scripts/backup/*.sh
+      - run: node --import tsx scripts/polish-resume-bench.mjs && node --import tsx scripts/polish-thumbnail-bench.mjs
       - run: python -m unittest discover -s ai
       - run: python -m unittest discover -s desktop
-      - run: python -m unittest scripts.test_gates scripts.test_human_results scripts.test_migrate_volumes && python scripts/apply-human-results --check && python -m pip install Pillow && python -m unittest portable.test_orientation scripts.test_visual_assets
+      - run: python -m unittest scripts.test_gates scripts.test_human_results scripts.test_migrate_volumes scripts.test_takeout && python scripts/apply-human-results --check && python -m pip install Pillow && python -m unittest portable.test_orientation portable.test_ocr_fixtures scripts.test_visual_assets
       - run: docker compose up --build --wait
       - run: curl --retry 30 --retry-all-errors --retry-delay 1 -fsS http://localhost:8080/api/health
       - run: docker build -t bharatbox-mcp:ci mcp
       - id: api
         run: node --test tests/*.integration.mjs
+      # Independent CI suites create many disposable users within a minute.
+      # Start a fresh API process after the full rate-limited API suite without
+      # changing the production limit or clearing any data volumes.
+      - name: Isolate signup window for the persistence and browser suites
+        run: |
+          docker compose restart api
+          curl --retry 30 --retry-all-errors --retry-delay 1 -fsS http://localhost:8080/api/health
       - run: python desktop/compose_smoke.py
       - run: node --test tests/compose-persistence.mjs
       # Container recreation starts a fresh signup window after the API suite.
@@ -50,15 +62,43 @@ jobs:
       - name: Run Chromium end-to-end tests
         if: ${{ !cancelled() && steps.api.outcome == 'success' }}
         run: |
+          mkdir -p artifacts/polish-browser
           docker run --rm --init --ipc=host --network=host \
+            --env POLISH_ARTIFACT_DIR=/polish-artifacts \
+            --mount "type=bind,source=$PWD/artifacts/polish-browser,target=/polish-artifacts" \
             --env PLAYWRIGHT_VERSION \
             --mount "type=bind,source=$PWD/tests,target=/tests,readonly" \
             --mount "type=bind,source=$PWD/docs,target=/docs,readonly" \
             "mcr.microsoft.com/playwright/python:v${PLAYWRIGHT_VERSION}-noble" \
-            sh -ec 'python -m pip install --disable-pip-version-check "playwright==$PLAYWRIGHT_VERSION"
+            sh -ec 'python -m pip install --disable-pip-version-check "playwright==$PLAYWRIGHT_VERSION" Pillow
             python /tests/browser_pocket.py
             python /tests/browser.py
+            python /tests/browser_polish.py
+            python /tests/browser_gallery_benchmark.py
+
+            TEST_ORIGIN=http://localhost:8080 python /tests/browser_smart_photos.py
             exec python /tests/browser_setup.py'
       - run: node --test tests/restore.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() && steps.api.outcome == 'success' }}
+        with:
+          name: polish-browser
+          path: artifacts/polish-browser/
+          if-no-files-found: warn
       - if: failure()
         run: docker compose logs
+
+  installer-verification:
+    runs-on: ubuntu-24.04
+    env:
+      COMPOSE_PROJECT_NAME: bharatbox-installer-ci
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Verify guarded installer on an isolated Compose project
+        run: |
+          ./install.sh --dry-run
+          ./install.sh --yes
+          test "$(stat -c %a .env)" = 600
+          curl -fsS http://localhost:8080/api/health
+          ./install.sh --yes
+          ./install.sh --uninstall

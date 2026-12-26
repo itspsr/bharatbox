@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Skeleton } from './workspace-loading';
 import { ApiError, request } from './api';
 
 type Repeat = 'none' | 'daily' | 'weekly';
@@ -175,7 +176,7 @@ export function Reminders() {
     {loaded ? <ul className="grid gap-2">{items.map(item => <li aria-label={item.title} key={item.id} className="panel rounded-lg p-3">
       <strong>{item.title}</strong><p><time dateTime={item.dueAt}>{new Date(item.dueAt).toLocaleString()}</time> · {item.repeat === 'none' ? 'Once' : item.repeat}{item.completedAt ? ' · Completed' : ''}</p>
       <div className="flex flex-wrap"><button disabled={busy} onClick={() => setEdit(item)}>Edit</button><button disabled={busy} onClick={() => void mutate('reminders/' + item.id, 'PATCH', { completed: !item.completedAt })}>{item.completedAt ? 'Reopen' : 'Complete'}</button><button disabled={busy} onClick={() => { if (window.confirm('Delete this reminder?')) void mutate('reminders/' + item.id, 'DELETE'); }}>Delete</button></div>
-    </li>)}</ul> : <p role="status">Loading reminders…</p>}
+    </li>)}</ul> : <Skeleton label="Loading reminders"/>}
     {loaded && !items.length && <p>No reminders yet.</p>}
     <h3 className="mt-6 font-semibold">Inbox</h3>
     <PushSettings />

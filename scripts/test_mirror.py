@@ -24,13 +24,13 @@ class RestoreTest(unittest.TestCase):
             with patch('scripts.mirror.repository',return_value=['restic']),patch('scripts.mirror.subprocess.run',simulate):
                 payload=b'wrong'
                 with self.assertRaises(ValueError):
-                    restore(root,root/'disk',digest,target,digest)
+                    restore(root/'live',root/'disk',digest,target,digest)
                 self.assertFalse(target.exists())
                 payload=b'photo'
-                restore(root,root/'disk',digest,target,digest)
+                restore(root/'live',root/'disk',digest,target,digest)
                 self.assertEqual((target/digest).read_bytes(),payload)
                 with self.assertRaises(ValueError):
-                    restore(root,root/'disk',digest,target,digest)
+                    restore(root/'live',root/'disk',digest,target,digest)
 
     def test_resume_after_unplug(self):
         with tempfile.TemporaryDirectory() as root:
@@ -53,7 +53,7 @@ class RestoreTest(unittest.TestCase):
                 db.commit()
                 db.close()
             with patch('scripts.mirror.repository',return_value=['restic']),patch('scripts.mirror.subprocess.run',restic):
-                args=(base,base/'disk',digest,dest)
+                args=(base/'live',base/'disk',digest,dest)
                 with self.assertRaises(InterruptedError):
                     restore(*args,digest,resume=True)
                 self.assertFalse(dest.exists())
@@ -108,6 +108,94 @@ class RestoreTest(unittest.TestCase):
                     backup(*args,restore_to=practice)
                 dest=practice/'recovered'
                 dest.mkdir()
-                selection(*args,snapshot,name,folder=dest,chosen={digest})
+                # Selective restore reads only the catalogue and chosen object.
+                from contextlib import contextmanager
+                import io
+                @contextmanager
+                def index(*_):
+                    db=sqlite3.connect(':memory:')
+                    try:
+                        db.execute('CREATE TABLE photos(hash TEXT,name TEXT,size INTEGER)')
+                        db.execute('INSERT INTO photos VALUES(?,?,?)',(digest,name,len(image)))
+                        yield db,lambda _:io.BytesIO(image)
+                    finally:
+                        db.close()
+                with patch('scripts.mirror.snapshot_index',index):
+                    selection(*args,snapshot,name,folder=dest,chosen={digest})
                 self.assertEqual((dest/name).read_bytes(),image)
                 self.assertEqual(original.read_bytes(),image)
+
+    def test_selective_stream_reads_only_selected_file_and_resumes_after_dump_failure(self):
+        import json
+        import sys
+        from desktop.family import selection
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            out=root/'out'
+            out.mkdir()
+            fixture=root/'fixture'
+            fixture.mkdir()
+            data=b'a'*1048576+b'last'
+            digest=hashlib.sha256(data).hexdigest()
+            other=hashlib.sha256(b'not requested').hexdigest()
+            db=sqlite3.connect(fixture/'photos.sqlite')
+            db.execute('CREATE TABLE photos(hash TEXT,name TEXT,size INTEGER)')
+            db.executemany('INSERT INTO photos VALUES(?,?,?)',[(digest,'Photo.jpg',len(data)),(other,'Other.jpg',13)])
+            db.commit()
+            db.close()
+            (fixture/digest).write_bytes(data)
+            (fixture/other).write_bytes(b'not requested')
+            (fixture/'keys.json').write_text(json.dumps([digest,other]))
+            (fixture/'interrupt').touch()
+            # Subprocess fixture mimics restic's JSON node listing and binary
+            # dump. It records actual command calls and aborts the first dump
+            # after one full chunk, so no real backup drive is needed.
+            stub=root/'restic_stub.py'
+            stub.write_text('''import json,sys
+from pathlib import Path
+root=Path(sys.argv[1]); args=sys.argv[2:]
+with (root/'calls').open('a') as log: log.write(json.dumps(args)+'\\n')
+if args[0]=='ls':
+    print(json.dumps({'struct_type':'snapshot'}))
+    for name in ['photos.sqlite',*json.loads((root/'keys.json').read_text())]:
+        print(json.dumps({'struct_type':'node','type':'file','path':'/library/'+name,'name':name}))
+elif args[0]=='dump':
+    name=args[2].rsplit('/',1)[-1]
+    payload=(root/name).read_bytes()
+    if name!='photos.sqlite' and (root/'interrupt').exists():
+        sys.stdout.buffer.write(payload[:1048576]); sys.stdout.flush();sys.exit(1)
+    sys.stdout.buffer.write(payload)
+else:
+    sys.exit(2)
+''')
+            existing=out/'Photo.jpg'
+            existing.write_bytes(b'keep me')
+            args=(root/'live',root/'drive','a'*64,'b'*64,'')
+            with patch('scripts.mirror.repository',return_value=[sys.executable,str(stub),str(fixture)]):
+                self.assertEqual(len(selection(*args)),2)
+                calls=[json.loads(line) for line in (fixture/'calls').read_text().splitlines()]
+                self.assertEqual([c[0] for c in calls],['ls','dump'])
+                self.assertTrue(calls[1][-1].endswith('/photos.sqlite'))
+                with self.assertRaises(ValueError):
+                    selection(*args,folder=out,policy='overwrite',chosen={digest},resume=True)
+                self.assertEqual(existing.read_bytes(),b'keep me')
+                part=next(out.glob('*.part'))
+                self.assertEqual(part.read_bytes(),data[:1048576])
+                (fixture/'interrupt').unlink()
+                result=selection(*args,folder=out,policy='overwrite',chosen={digest},resume=True)
+                self.assertIn('SHA-256 matched',result)
+                self.assertEqual(existing.read_bytes(),data)
+                self.assertFalse(part.exists())
+                calls=[json.loads(line) for line in (fixture/'calls').read_text().splitlines()]
+                self.assertTrue(all(other not in call[-1] for call in calls))
+
+    def test_full_restore_rejects_destination_under_live_library(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            live=root/'live'
+            live.mkdir()
+            with patch('scripts.mirror.repository',return_value=['restic']),patch('scripts.mirror.subprocess.run') as run:
+                with self.assertRaisesRegex(ValueError,'live library'):
+                    restore(live,root/'drive','a'*64,live/'new','b'*64)
+                run.assert_not_called()
+                self.assertEqual(list(live.iterdir()),[])

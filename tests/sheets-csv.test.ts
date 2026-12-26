@@ -85,7 +85,7 @@ test('Sheets CSV preserves Hindi, quoted fields, line breaks and a final empty c
       createObjectURL(blob: Blob) { download = blob; return 'blob:fixture' },
       revokeObjectURL() {},
     },
-    Blob, crypto, Option: class {},
+    Blob, crypto, URLSearchParams, location: {search:"",origin:"https://fixture.example"}, window: {addEventListener() {}}, Option: class {},
     confirm: () => true,
     fetch: async (url: string, options: { method: string }) => {
       assert.equal(url, '/api/sheets')

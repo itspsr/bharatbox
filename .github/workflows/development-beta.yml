@@ -8,7 +8,7 @@ permissions:
   contents: read
 env:
   NEXT_TELEMETRY_DISABLED: '1'
-  TAG: v3.0.0-beta.1
+  TAG: v3.1.0-beta.1
 concurrency:
   group: beta-${{ github.ref }}
   cancel-in-progress: false
@@ -28,6 +28,7 @@ jobs:
           for project in . portable sheets mcp; do
             npm --prefix "$project" audit --omit=dev
           done
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: npm run lint && npm run build && npm test && node --test portable/test.mjs tests/portable-restart.mjs
       - uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
         with:

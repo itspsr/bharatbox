@@ -3,13 +3,18 @@ import hashlib
 from pathlib import Path
 import sys
 
-TAG = "v3.0.0-beta.1"
+TAG = "v3.1.0-beta.1"
+PUBLISHED_TAG = "v3.0.0-beta.1"
 SUFFIXES = [
     "-debug.apk", "-debug.aab", "-unsigned.xcarchive.zip",
     "-portable.exe", "-windows-portable.zip", "-universal-unnotarized.dmg",
     "-amd64.deb", "-linux-x64-portable.zip", "-x86_64.AppImage",
 ]
-NAMES = {"BharatBox-" + TAG + suffix for suffix in SUFFIXES} | {"sbom.json"}
+def names_for(tag):
+    return {"BharatBox-" + tag + suffix for suffix in SUFFIXES} | {"sbom.json"}
+
+
+NAMES = names_for(TAG)
 
 
 def inventory(folder, write=False):

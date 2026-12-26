@@ -1,0 +1,10 @@
+# Opt-in only when these host files/directories already exist. Read-only.
+services:
+  api:
+    environment:
+      BB_HEALTH_DATA_PATH: /health-data
+      BB_SMART_REPORT: /health/smart.json
+      BB_BACKUP_REPORT: /health/backup.json
+    volumes:
+      - ${BB_DATA_PATH:?Existing data directory}:/health-data:ro
+      - ${BB_HEALTH_REPORT_DIR:?Private summary directory}:/health:ro

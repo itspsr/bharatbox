@@ -16,7 +16,7 @@ jobs:
           python -m pip install beautifulsoup4 Pillow
           python scripts/site_checks.py
           python -m unittest scripts.test_visual_assets
-          npx --yes markdownlint-cli README*.md ASSETS_LICENSES.md CHANGELOG.md docs/FAMILY.md
+          npx --yes markdownlint-cli README*.md ASSETS_LICENSES.md CHANGELOG.md docs/FAMILY.md docs/HTTPS.md docs/TAILSCALE.md docs/CLOUDFLARE_TUNNEL.md docs/STORAGE_LAYOUT.md docs/POWER_RECOVERY.md docs/SMART_ALERTS.md docs/BACKUP_RESTIC.md docs/SAFE_UPDATES.md docs/MOBILE_SYNC.md docs/PWA_INSTALL.md docs/POLISH_RELEASE_STATUS.md translations/REVIEW_NEEDED.md
       - name: Test mobile and desktop on each homepage
         run: |
           npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/qa" lighthouse@13.9.1 @sparticuz/chromium@158.0.1

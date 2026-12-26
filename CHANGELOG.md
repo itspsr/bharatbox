@@ -1,4 +1,24 @@
-# v3.0.0-beta.1 · Development Preview
+# v3.1.0-beta.1 (unreleased polish candidate)
+
+- Added browser installation controls, bounded authenticated share-target handling, offline shell and update prompt.
+- Added command palette, owner-scoped search, loading states and rollback on failed folder creation.
+- Added durable upload completion receipts, persistent thumbnail jobs and progressive WebP previews.
+- Added scoped WebDAV app passwords, session/device controls and admin health summaries.
+- Added guided local installation, HTTPS and private-access guides, optional share-only tunnel, drive reports and backup/update wrappers.
+- Added automated tests and synthetic benchmarks. Native OS integrations, live deployment, physical recovery and third-party phone apps remain Untested. See [polish status](docs/POLISH_RELEASE_STATUS.md).
+
+- Android: configurable WorkManager network, charging and speed policies; recursive scan and durable completion tracking. Pocket retry integrity and storage/power safeguards.
+- Full server: duplicate backup completion receipts and storage existence checks; additive photo archive and metadata collections.
+- Smart Photos: date/text search, memories, progressive thumbnails, batched gallery, archive/undo, duplicate review and optional local AI ranking import.
+- Portable: checked resumable uploads, verified deduplication, storage identity and recovery after interrupted writes.
+- Desktop: selected-file recovery validates partial and final bytes before publication.
+- Vault: consumed buffer release and bounded streaming; legacy envelope support retained.
+- Takeout: staged photo import into private albums with retry support.
+- Updated compatible npm dependencies, localized candidate status pages and local directory badges.
+
+See the [candidate verification tracker](docs/V3_1_BETA_STATUS.md). This is not a published release.
+
+## v3.0.0-beta.1 · Development Preview
 
 [Preview scope and known limitations](marketing/BETA.md). New install, USB and remote access guides are available in English, Hindi and Hinglish. Portable starts manually on a USB drive.
 

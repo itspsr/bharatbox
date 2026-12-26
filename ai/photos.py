@@ -29,6 +29,23 @@ def export_people(path, groups):
         json.dump({'groups': [ids for ids in matches if len(ids) > 1]}, output)
 
 
+def export_search(path, query, results, limit=100):
+    """Export a private, bounded list of IDs in actual model rank order."""
+    if not isinstance(query, str) or not query.strip() or len(query.strip()) > 200:
+        raise ValueError("Search query must contain 1–200 characters")
+    ids = []
+    seen = set()
+    for _, (photo_id, _) in sorted((r for r in results if math.isfinite(r[0])), key=lambda r: (-r[0], r[1][0])):
+        if photo_id in seen:
+            continue
+        ids.append(str(UUID(photo_id)))
+        seen.add(photo_id)
+        if len(ids) >= limit:
+            break
+    with open(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'w') as output:
+        json.dump({'query': query.strip(), 'ids': ids}, output, ensure_ascii=False)
+
+
 def watch_batches(fetch, delay, sleep=time.sleep):
     previous = None
     while True:
@@ -44,7 +61,7 @@ def watch_batches(fetch, delay, sleep=time.sleep):
 
 def album_scope(entries, album):
     if album is None:
-        return entries
+        return [entry for entry in entries if not entry.get('archived')]
     return [entry for entry in entries if str(album) in (entry.get('albums') or [])]
 
 
@@ -54,6 +71,7 @@ def main():
     parser.add_argument('--email', required=True)
     parser.add_argument('--clip', help='Local CLIP model and processor directory')
     parser.add_argument('--query')
+    parser.add_argument('--results', help='Export up to 100 ranked photo IDs to a new private JSON file for the web app')
     parser.add_argument('--faces', nargs=2, metavar=('YUNET', 'SFACE'))
     parser.add_argument('--people', help='Create a private JSON file for the Photos > People view')
     parser.add_argument('--watch', type=int, default=0, metavar='SECONDS',
@@ -61,24 +79,47 @@ def main():
     parser.add_argument('--album', type=UUID, help='Process previews only for this owned album')
     parser.add_argument('--family-consent', action='store_true',
                         help='Confirm household consent for the selected album')
+    parser.add_argument('--index',help='Private directory for an opt-in local OCR or CLIP index')
+    parser.add_argument('--model-version',help='Unique version label for the local CLIP weights')
+    parser.add_argument('--ocr',choices=['eng','hin','eng+hin'])
+    parser.add_argument('--reindex',action='store_true')
+    parser.add_argument('--erase-index',action='store_true')
+    parser.add_argument('--low-power',action='store_true')
     opts = parser.parse_args()
+    if opts.index:
+        if not opts.family_consent or opts.faces or opts.people or opts.album:
+            parser.error('Indexing needs --family-consent on your own library without face processing')
+        if opts.erase_index:
+            if any((opts.clip,opts.ocr,opts.reindex,opts.query,opts.results,opts.watch)):
+                parser.error('Use --erase-index separately')
+        elif not (opts.clip or opts.ocr) or bool(opts.clip)!=bool(opts.model_version):
+            parser.error('Supply --ocr and/or both --clip and --model-version')
+        if bool(opts.query)!=bool(opts.results) or (opts.watch and (opts.watch<60 or opts.query)):
+            parser.error('Pair --query with --results. Use --watch separately with at least 60 seconds')
+    elif any((opts.ocr,opts.reindex,opts.erase_index,opts.low_power,opts.model_version)):
+        parser.error('Supply --index')
     if opts.album and not opts.family_consent:
         parser.error('Confirm consent with --family-consent before processing an album')
-    if opts.watch and (opts.watch < 60 or not opts.people or opts.query):
+    if not opts.index and opts.watch and (opts.watch < 60 or not opts.people or opts.query):
         parser.error('--watch requires --people, --faces, at least 60 seconds and no text query')
+    if opts.results and not opts.query:
+        parser.error('--results requires --query')
+    if opts.query and (not opts.query.strip() or len(opts.query.strip()) > 200):
+        parser.error('Query must contain 1–200 characters')
     if opts.people and not opts.faces:
         parser.error('--people requires --faces')
     url = urlsplit(opts.origin)
     if (not url.hostname or url.username or url.path or url.query or url.fragment or
             (url.scheme != 'https' and opts.origin != 'http://localhost:8080')):
         parser.error('Use an HTTPS origin without a trailing slash or the local default')
-    if bool(opts.query) != bool(opts.clip) or not (opts.query or opts.faces):
+    if not opts.index and (bool(opts.query) != bool(opts.clip) or not (opts.query or opts.faces)):
         parser.error('Supply both --query and --clip, or --faces with two local models')
     os.environ['HF_HUB_OFFLINE'] = '1'
     import requests
-    import numpy as np
-    import cv2
-    if opts.query:
+    if not opts.index:
+        import numpy as np
+        import cv2
+    if opts.query and not opts.index:
         import torch
         from transformers import CLIPModel, CLIPProcessor
         processor = CLIPProcessor.from_pretrained(opts.clip, local_files_only=True)
@@ -101,6 +142,9 @@ def main():
         del credentials
         results, groups = [], []
         try:
+            if opts.index:
+                from local_index import run
+                return run(opts,call)
             for batch in watch_batches(lambda: album_scope(call('GET', 'photos').json(), opts.album), opts.watch):
                 groups.clear()
                 for entry in batch:
@@ -131,6 +175,8 @@ def main():
             call('DELETE', 'auth/session')
     if opts.people:
         export_people(opts.people, groups)
+    if opts.results:
+        export_search(opts.results, opts.query, results)
     for score, label in sorted(results, reverse=True)[:20]:
         print(round(score, 2), label)
     for index, (_, members) in enumerate(groups, 1):
