@@ -10,23 +10,26 @@ export type Operation = 'rename' | 'move' | 'trash' | 'restore' | 'versions' | '
 type ChangeOperation = Exclude<Operation, 'versions' | 'share' | 'preview'>;
 const title = { rename: 'Rename', move: 'Move', trash: 'Move to trash', restore: 'Restore' };
 
-export function ChangeItemDialog({ item, operation, onClose, onChange }: {
+export function ChangeItemDialog({ item, operation, onClose, onChange, onOptimistic }: {
   item: Item;
   operation: ChangeOperation;
   onClose: () => void;
   onChange: () => void;
+  onOptimistic?: (item: Item, operation: 'rename'|'trash', name?:string) => () => void;
 }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [chooseDestination, setChooseDestination] = useState(false);
 
-  async function change(work: () => Promise<unknown>) {
+  async function change(work: () => Promise<unknown>, optimistic?: {operation:'rename'|'trash';name?:string}) {
     setError('');
     setBusy(true);
+    const rollback = optimistic ? onOptimistic?.(item,optimistic.operation,optimistic.name) : undefined;
     try {
       await work();
       onChange();
     } catch (failure) {
+      rollback?.();
       setError(failure instanceof Error ? failure.message : 'Request failed');
     } finally {
       setBusy(false);
@@ -36,7 +39,7 @@ export function ChangeItemDialog({ item, operation, onClose, onChange }: {
   function rename(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = new FormData(event.currentTarget).get('name');
-    void change(() => request(driveItemPath(item), 'PATCH', { name }));
+    void change(() => request(driveItemPath(item), 'PATCH', { name }),typeof name==='string'&&name.trim()?{operation:'rename',name:name.normalize('NFC').trim()}:undefined);
   }
 
   function place(parent?: string | null) {
@@ -59,7 +62,7 @@ export function ChangeItemDialog({ item, operation, onClose, onChange }: {
         {operation === 'trash' && (
           <div className="grid gap-3">
             <p>{item.kind === 'folder' ? 'This folder and its contents will move to Trash.' : 'This file will move to Trash.'}</p>
-            <button className="primary justify-self-start" onClick={() => void change(() => request(driveItemPath(item) + '/trash', 'POST'))}>Move to trash</button>
+            <button className="primary justify-self-start" onClick={() => void change(() => request(driveItemPath(item) + '/trash', 'POST'),{operation:'trash'})}>Move to trash</button>
           </div>
         )}
         {operation === 'restore' && !chooseDestination && (

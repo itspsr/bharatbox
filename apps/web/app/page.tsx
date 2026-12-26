@@ -249,6 +249,22 @@ export default function Home() {
     refresh();
   }
 
+  // Apply a display-only edit immediately; reconcile on success and restore the
+  // individual item on failure without discarding unrelated list updates.
+  function optimisticItem(item:Item,operation:'rename'|'trash',name?:string){
+    const position=items.findIndex(row=>row.id===item.id);
+    if(position<0)return ()=>{};
+    const original=items[position];
+    setItems(current=>operation==='trash'?current.filter(row=>row.id!==item.id):current.map(row=>row.id===item.id?{...row,name:name??row.name}:row));
+    return ()=>{
+      setItems(current=>{
+        if(operation==='rename')return current.map(row=>row.id===item.id&&row.name===name?{...row,name:original.name}:row);
+        if(current.some(row=>row.id===item.id))return current;
+        const next=[...current];next.splice(Math.min(position,next.length),0,original);return next;
+      });
+    };
+  }
+
   function finishItemChange() {
     setSelection(undefined);
     setError('');
@@ -547,7 +563,7 @@ export default function Home() {
                 : selection.operation === 'versions'
                   ? <VersionsDialog item={selection.item} onClose={() => setSelection(undefined)} onChange={refresh}
                       onUpload={(file, item) => uploadFile(file, undefined, item)} uploading={busy} progress={progress} revision={revision} uploadError={error} />
-                  : <ChangeItemDialog item={selection.item} operation={selection.operation} onClose={() => setSelection(undefined)} onChange={finishItemChange} />
+                  : <ChangeItemDialog item={selection.item} operation={selection.operation} onClose={() => setSelection(undefined)} onChange={finishItemChange} onOptimistic={optimisticItem} />
           )}
         </section>
       ) : !account && (

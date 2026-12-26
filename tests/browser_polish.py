@@ -24,6 +24,32 @@ with sync_playwright() as playwright:
     page.get_by_role('textbox',name='Folder name').fill('Polish fixture')
     page.get_by_role('button',name='Create folder').click()
     expect(page.get_by_role('button',name='Polish fixture',exact=True)).to_be_visible()
+    # Inject a conflict for a single mutation; rollback must preserve the real
+    # folder. No failing request reaches the live test database.
+    fail_pattern='**/api/drive/items/**'
+    def reject_mutation(route):
+        if route.request.method in ('PATCH','POST'):
+            route.fulfill(status=409,content_type='application/json',body='{"message":"Synthetic mutation conflict"}')
+        else:
+            route.continue_()
+    page.route(fail_pattern,reject_mutation)
+    page.get_by_label('Actions for Polish fixture').click()
+    page.get_by_role('button',name='Rename',exact=True).click()
+    change=page.get_by_role('dialog')
+    change.get_by_role('textbox',name='New name').fill('Should roll back')
+    change.get_by_role('button',name='Save name').click()
+    expect(change.get_by_role('alert')).to_have_text('Synthetic mutation conflict')
+    change.get_by_role('button',name='Close').click()
+    expect(page.get_by_role('button',name='Polish fixture',exact=True)).to_be_visible()
+    expect(page.get_by_role('button',name='Should roll back',exact=True)).to_have_count(0)
+    page.get_by_label('Actions for Polish fixture').click()
+    page.get_by_role('button',name='Move to trash',exact=True).click()
+    change=page.get_by_role('dialog')
+    change.get_by_role('button',name='Move to trash').click()
+    expect(change.get_by_role('alert')).to_have_text('Synthetic mutation conflict')
+    change.get_by_role('button',name='Close').click()
+    expect(page.get_by_role('button',name='Polish fixture',exact=True)).to_be_visible()
+    page.unroute(fail_pattern,reject_mutation)
     page.keyboard.press('Control+k')
     dialog.get_by_role('textbox').fill('Polish fixture')
     expect(dialog.get_by_role('button',name='Polish fixture Drive')).to_be_visible()
@@ -38,4 +64,4 @@ with sync_playwright() as playwright:
         Path(artifact).mkdir(parents=True,exist_ok=True)
         page.screenshot(path=str(Path(artifact)/'workspace-polish.png'))
     context.close();browser.close()
-print('PASS Chromium command palette, owner search, optimistic folder creation and 3-language controls')
+print('PASS Chromium command palette, owner search, optimistic folder creation/rollback and 3-language controls')
