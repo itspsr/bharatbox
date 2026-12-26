@@ -145,6 +145,34 @@ def landing(page,base,width):
     assert not errors,errors
     page.emulate_media(reduced_motion='no-preference')
 
+
+def check_language_without_storage(browser, base):
+    context = browser.new_context()
+
+    context.add_init_script("""
+        Object.defineProperty(window, 'localStorage', {
+            configurable: true,
+            get() {
+                throw new DOMException(
+                    'Storage is unavailable',
+                    'SecurityError'
+                );
+            }
+        });
+    """)
+
+    page = context.new_page()
+    page.goto(base + '/')
+
+    page.select_option('#language', value='hi')
+
+    page.wait_for_url(base + '/hi/')
+    expect(page.locator('html')).to_have_attribute('lang', 'hi')
+
+    context.close()
+    print("Language switching passed with unavailable localStorage")
+
+
 def check_pages(page, base, width):
     page.set_viewport_size({"width": width, "height": 850})
     for name in ["explore", "test", "phone", "try", "compare", "community", "hindi", "roadmap", "photos", "android", "server", "demo", "download", "pocket-demo", "bharatbox-vs-google-drive", "bharatbox-vs-immich", "bharatbox-vs-nextcloud"]:
@@ -315,6 +343,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(ProjectHandler, directory=str
             else:
                 route.fulfill(headers={"Access-Control-Allow-Origin":"*"},json={"stargazers_count":7 if viewport == 360 else 50})
         tab.route("https://api.github.com/**", github)
+        check_language_without_storage(
+            browser, f"http://127.0.0.1:{server.server_port}"
+        )
+
         for viewport in (360, 768, 1440):
             landing(tab, f"http://127.0.0.1:{server.server_port}", viewport)
             check_pages(tab, f"http://127.0.0.1:{server.server_port}", viewport)
