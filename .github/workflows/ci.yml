@@ -68,16 +68,6 @@ jobs:
             python /tests/browser_polish.py
             exec python /tests/browser_setup.py'
       - run: node --test tests/restore.mjs
-      - name: Verify guarded installer on a disposable Compose project
-        run: |
-          docker compose stop
-          export COMPOSE_PROJECT_NAME=bharatbox-installer-ci
-          ./install.sh --dry-run
-          ./install.sh --yes
-          test "$(stat -c %a .env)" = 600
-          curl -fsS http://localhost:8080/api/health
-          ./install.sh --yes
-          ./install.sh --uninstall
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() && steps.api.outcome == 'success' }}
         with:
@@ -86,3 +76,18 @@ jobs:
           if-no-files-found: warn
       - if: failure()
         run: docker compose logs
+
+  installer-verification:
+    runs-on: ubuntu-24.04
+    env:
+      COMPOSE_PROJECT_NAME: bharatbox-installer-ci
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Verify guarded installer on an isolated Compose project
+        run: |
+          ./install.sh --dry-run
+          ./install.sh --yes
+          test "$(stat -c %a .env)" = 600
+          curl -fsS http://localhost:8080/api/health
+          ./install.sh --yes
+          ./install.sh --uninstall
