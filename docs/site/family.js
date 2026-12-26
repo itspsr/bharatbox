@@ -86,12 +86,20 @@ releaseLinks().catch(()=>{})
  matchMedia('(max-width:1180px)').addEventListener('change',close)
  const reveal=()=>{
   const target=document.getElementById(location.hash.slice(1))
+  if(target?.id==='downloads'){
+   const heading=target.querySelector('h2')
+   if(heading){
+    heading.tabIndex=-1
+    heading.focus({preventScroll:true})
+   }
+  }
   if(target?.matches('details.device')){
    target.open=true
    target.scrollIntoView({block:'start'})
   }
  }
  window.addEventListener('hashchange',reveal)
+ window.addEventListener('pageshow',()=>{if(location.hash==='#downloads')requestAnimationFrame(reveal)})
  reveal()
  for(const device of document.querySelectorAll('.device')){
   device.addEventListener('toggle',()=>{
