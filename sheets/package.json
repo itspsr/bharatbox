@@ -13,10 +13,10 @@
     "@univerjs/presets": "1.6.3",
     "chart.js": "4.6.3",
     "exceljs": "4.4.0",
-    "papaparse": "5.7.1"
+    "papaparse": "5.7.2"
   },
   "devDependencies": {
-    "@types/papaparse": "^5.5.2"
+    "@types/papaparse": "^5.5.3"
   },
   "private": true,
   "overrides": {

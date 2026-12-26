@@ -1,11 +1,13 @@
+import { accountTransaction } from './auth';
 import {
-  BadRequestException, Body, Controller, Delete, Get, Header, HttpCode, NotFoundException,
+  BadRequestException, ConflictException, Body, Controller, Delete, Get, Header, HttpCode, NotFoundException,
   Param, Post, Put, Query, Req, StreamableFile, UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { Request } from 'express';
 import sharp from 'sharp';
 import { photoTags } from './photo-tags';
+import { classifyCollection } from './photo-collections';
 import { db, account } from './request-auth';
 import { digest, token } from './security';
 import { requiredId, liveItem } from './drive';
@@ -13,15 +15,16 @@ import { readObject } from './storage';
 import { backfillMedia, mediaStatus } from './media-jobs';
 
 const visibleFiles = `WITH RECURSIVE visible AS (
-  SELECT id, kind, name, object_key, bytes FROM drive_items
+  SELECT id, kind, name, object_key, bytes, ARRAY[]::text[] AS folders FROM drive_items
   WHERE owner_id = $1 AND parent_id IS NULL AND trashed_at IS NULL
   UNION ALL
-  SELECT c.id, c.kind, c.name, c.object_key, c.bytes FROM drive_items c
+  SELECT c.id, c.kind, c.name, c.object_key, c.bytes, p.folders || p.name FROM drive_items c
     JOIN visible p ON c.parent_id = p.id
     WHERE c.owner_id = $1 AND c.trashed_at IS NULL
 )
-SELECT v.id, v.name, v.bytes, m.captured_at AS "capturedAt", m.camera, m.latitude, m.longitude,
+SELECT v.id, v.name, v.bytes, v.folders, f.id AS version, extract(epoch from f.created_at)::text AS epoch, m.captured_at AS "capturedAt", m.camera, m.latitude, m.longitude,
        m.width, m.height, m.digest, d.color, d.blurhash, f.created_at AS "uploadedAt",
+       EXISTS(SELECT 1 FROM photo_archive WHERE owner_id=$1 AND item_id=v.id) AS archived,
        ARRAY(SELECT tag FROM photo_labels WHERE owner_id=$1 AND item_id=v.id ORDER BY tag) AS labels,
        ARRAY(SELECT album_id FROM album_photos WHERE owner_id=$1 AND item_id=v.id) AS albums
 FROM visible v
@@ -51,11 +54,12 @@ async function photo(owner: string, id: string) {
   return { image, data, meta, key: item.object_key };
 }
 
-async function thumbnail(owner: string, id: string, size?:string) {
+async function thumbnail(owner: string, id: string, size?:string, version?:string) {
   // Keep legacy JPEG endpoint unchanged; modern gallery explicitly requests WebP.
   if(size==='320'||size==='960'){
     const item=await liveItem(db,owner,requiredId(id));
     if(!item?.object_key)unavailable();
+    if(version!==undefined && !(await db.query('SELECT 1 FROM drive_file_versions WHERE owner_id=$1 AND item_id=$2 AND object_key=$3 AND id=$4',[owner,id,item.object_key,requiredId(version)])).rowCount) unavailable();
     const column=size==='320'?'small':'large';
     const cached=await db.query<{data:Buffer}>(`SELECT ${column} AS data FROM photo_derivatives WHERE owner_id=$1 AND object_key=$2`,[owner,item.object_key]);
     const data=cached.rows[0]?.data;
@@ -64,8 +68,11 @@ async function thumbnail(owner: string, id: string, size?:string) {
     const webp=await image.rotate().resize(Number(size),Number(size),{fit:'inside',withoutEnlargement:true}).webp({quality:74}).toBuffer();
     return new StreamableFile(webp,{type:'image/webp',length:webp.length});
   }
-  const { image } = await photo(owner, id);
-  const jpeg = await image.rotate().resize(960, 960, { fit: 'inside', withoutEnlargement: true }).jpeg({quality: 82}).toBuffer()
+  const { image,key } = await photo(owner, id);
+  if(version!==undefined && !(await db.query(
+    'SELECT 1 FROM drive_file_versions WHERE owner_id=$1 AND item_id=$2 AND object_key=$3 AND id=$4',
+    [owner,id,key,requiredId(version)])).rowCount) unavailable();
+  const jpeg = await image.rotate().resize(960, 960, { fit: 'inside', withoutEnlargement: true }).jpeg({quality: 82, progressive: true}).toBuffer()
     .catch(() => { throw new UnsupportedMediaTypeException('Cannot render image'); });
   return new StreamableFile(jpeg, { type: 'image/jpeg', length: jpeg.length });
 }
@@ -80,34 +87,47 @@ async function sharedAlbum(raw: unknown) {
 @Controller()
 export class PhotosController {
   @Get('collections')
-  async collections(@Req() req: Request) {
+  async collections(@Req() req: Request, @Query('limit') limit?:string, @Query('after') after?:string) {
     const {id}=await account(req);
-    const result=await db.query(visibleFiles + ` AND (
+    const paged=limit!==undefined;
+    if(paged && (typeof limit!=='string'||!/^[1-9][0-9]{0,2}$/.test(limit)||Number(limit)>500))
+      throw new BadRequestException('Choose 1–500 items');
+    const params:string[]=[id];
+    if(after!==undefined){
+      if(!paged || typeof after!=='string'||!/^\d{1,11}(?:\.\d{1,6})?_[a-f0-9-]{36}$/.test(after))
+        throw new BadRequestException('Invalid cursor');
+      const [epoch,item]=after.split('_');
+      params.push(epoch,requiredId(item));
+    }
+    const sql=visibleFiles + ` AND (
       (lower(v.name) ~ '[.](jpg|jpeg|png|webp|gif)$' AND v.bytes BETWEEN 1 AND 33554432)
       OR lower(v.name) ~ '[.](mp4|m4v|webm|mov|avi|mkv|3gp|pdf|docx?|xlsx?|pptx?|txt|csv|odt|rtf)$')
-      ORDER BY f.created_at DESC,v.id`,[id]);
-    return result.rows.map(row=>{
-      const labels:string[]=row.labels;
-      const media=/\.(mp4|m4v|webm|mov|avi|mkv|3gp)$/i.test(row.name) ? 'video'
-        : /\.(jpg|jpeg|png|webp|gif)$/i.test(row.name) ? 'photo' : 'document';
-      const manual=[...labels];
-      if(media==='photo'){
-        if(/selfie|front[_ -]?cam/i.test(row.name)) labels.push('selfies');
-        if(row.height>row.width || /portrait/i.test(row.name)) labels.push('portraits');
-        if(/^(scan|receipt|document|invoice)/i.test(row.name)) labels.push('documents');
-      }
-      return {...row,media,manual,labels:[...new Set(labels)]};
-    });
+      ${after?'AND (extract(epoch from f.created_at)<$2::numeric OR (extract(epoch from f.created_at)=$2::numeric AND v.id>$3::uuid))':''}
+      ORDER BY f.created_at DESC,v.id`;
+    if(!paged) return (await db.query(sql,params)).rows.map(classifyCollection);
+    params.push(String(Number(limit)+1));
+    const result=await db.query(sql+
+      ' LIMIT $'+params.length,params);
+    const more=result.rows.length>Number(limit);
+    if(more) result.rows.pop();
+    const last=result.rows.at(-1);
+    return {items:result.rows.map(classifyCollection),next:more?last.epoch+'_'+last.id:null};
+
   }
 
   @Put('collections/:id/:tag')
   @HttpCode(204)
   async label(@Req() req:Request,@Param('id') id:string,@Param('tag') tag:string,@Body() body:{enabled?:boolean}){
     const owner=(await account(req)).id;
-    if(!['favourites','selfies','portraits','documents'].includes(tag)||typeof body?.enabled!=='boolean')
+    if(!['favourites','selfies','portraits','documents','archived'].includes(tag)||typeof body?.enabled!=='boolean')
       throw new BadRequestException('Invalid collection');
     const file=await liveItem(db,owner,requiredId(id));
     if(file?.kind!=='file') unavailable();
+    if(tag==='archived'){
+      if(body.enabled) await db.query('INSERT INTO photo_archive(owner_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[owner,id]);
+      else await db.query('DELETE FROM photo_archive WHERE owner_id=$1 AND item_id=$2',[owner,id]);
+      return;
+    }
     if(body.enabled) await db.query('INSERT INTO photo_labels(owner_id,item_id,tag) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[owner,id,tag]);
     else await db.query('DELETE FROM photo_labels WHERE owner_id=$1 AND item_id=$2 AND tag=$3',[owner,id,tag]);
   }
@@ -140,9 +160,68 @@ export class PhotosController {
     if(typeof body?.paused!=='boolean')throw new BadRequestException('Choose pause or resume.');
     await db.query('INSERT INTO media_preferences(owner_id,backfill_paused) VALUES($1,$2) ON CONFLICT(owner_id) DO UPDATE SET backfill_paused=EXCLUDED.backfill_paused',[(await account(req)).id,body.paused]);
   }
+  @Post('photos/takeout')
+  @HttpCode(200)
+  async takeout(@Req() req: Request, @Body() body: {
+    fingerprint?: string; digest?: string; album?: string; capturedAt?: string;
+  }) {
+    const owner = (await account(req)).id;
+    const { fingerprint, digest: expected, album, capturedAt } = body ?? {};
+    if (typeof fingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(fingerprint) ||
+        typeof expected !== 'string' || !/^[0-9a-f]{64}$/.test(expected) ||
+        (album != null && (typeof album !== 'string' || !album.trim() || album.length > 512 || album.includes('\0')))) {
+      throw new BadRequestException('Invalid import details');
+    }
+    if (capturedAt != null && typeof capturedAt !== 'string') throw new BadRequestException('Invalid capture date');
+    const date = capturedAt == null ? null : new Date(capturedAt);
+    if (date && (!Number.isFinite(date.getTime()) ||
+        date.toISOString() !== capturedAt || date.getUTCFullYear() < 1)) {
+      throw new BadRequestException('Invalid capture date');
+    }
+    // Search only files visible to this account. No client-supplied owner or album IDs.
+    const matches = await db.query(`SELECT v.id FROM drive_file_versions f JOIN drive_items v
+      ON v.owner_id=f.owner_id AND v.id=f.item_id AND v.object_key=f.object_key
+      WHERE f.owner_id=$1 AND f.part_fingerprint=$2 AND v.trashed_at IS NULL
+      AND lower(v.name) ~ '[.](jpg|jpeg|png|webp|gif)$' ORDER BY f.created_at,v.id`, [owner,fingerprint]);
+    let id: string | undefined;
+    for (const candidate of matches.rows) {
+      if (await liveItem(db,owner,candidate.id)) { id=candidate.id; break; }
+    }
+    if (!id) return { needsUpload:true };
+    const {data,key,meta} = await photo(owner,id);
+    if (createHash('sha256').update(data).digest('hex') !== expected) {
+      throw new ConflictException('Stored bytes do not match the staged photo');
+    }
+    const { captured, camera, latitude, longitude } = photoTags(meta.exif);
+    return accountTransaction(db,owner,async tx => {
+      if ((await liveItem(tx,owner,id))?.object_key !== key) unavailable();
+      const saved = await tx.query(`INSERT INTO photo_metadata(owner_id,object_key,digest,captured_at,latitude,longitude,camera,width,height)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (object_key) DO UPDATE
+        SET captured_at=COALESCE(photo_metadata.captured_at,EXCLUDED.captured_at)
+        WHERE photo_metadata.owner_id=EXCLUDED.owner_id AND photo_metadata.digest=EXCLUDED.digest
+        RETURNING captured_at`, [owner,key,expected,date ?? captured,latitude,longitude,camera,meta.width,meta.height]);
+      if (!saved.rowCount) throw new ConflictException('Photo index changed');
+      if (album) {
+        const name = Array.from(album.split('/').pop()?.trim() || 'Takeout').slice(0,120).join('');
+        // Never add imports to an existing shared album, even if originally created here.
+        const mapped = await tx.query(`SELECT id,share_hash IS NOT NULL OR EXISTS(
+          SELECT 1 FROM album_readers WHERE album_id=albums.id) AS shared
+          FROM albums WHERE owner_id=$1 AND takeout_path=$2 FOR UPDATE`,[owner,album]);
+        if (mapped.rows[0]?.shared) throw new ConflictException('Imported album is shared');
+        const target = mapped.rows[0] ?? (await tx.query(
+          'INSERT INTO albums(owner_id,name,takeout_path) VALUES($1,$2,$3) RETURNING id',[owner,name,album])).rows[0];
+        await tx.query('INSERT INTO album_photos(owner_id,album_id,item_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',
+          [owner,target.id,id]);
+      }
+      const actual = saved.rows[0].captured_at?.getTime();
+      return {id, dateConflict: !!date && (date.getTime() !== actual || (!!captured && captured.getTime() !== actual))};
+    });
+  }
+
   @Get('photos/:id/image')
-  async image(@Req() req: Request, @Param('id') id: string,@Query('size') size?:string) {
-    return thumbnail((await account(req)).id, id,size);
+  async image(@Req() req: Request, @Param('id') id: string, @Query('size') size?: string, @Query('version') version?:string) {
+    if (size !== undefined && size !== '320' && size !== '960') throw new BadRequestException('Unsupported preview size');
+    return thumbnail((await account(req)).id, id, size, version);
   }
 
   @Get('albums')

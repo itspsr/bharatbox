@@ -13,10 +13,7 @@ def distance(a,b):
             row.append(min(row[-1]+1,prev[j]+1,prev[j-1]+(x!=y)))
     return row[-1]
 
-def benchmark(degraded=False,low_light=False):
-    from preprocess import prepare
-    from PIL import ImageFilter
-    labels=[('पापा का दस्तावेज','Papa PAN sample'),('गाड़ी का बीमा','Car insurance'),
+LABELS=[('पापा का दस्तावेज','Papa PAN sample'),('गाड़ी का बीमा','Car insurance'),
             ('गोवा यात्रा','Goa trip'),('स्कूल की रसीद','School receipt'),
             ('घर का बिल','Home bill'),('परिवार की फोटो','Family photo'),
             ('रेल टिकट','Train ticket'),('पानी का बिल','Water bill'),
@@ -26,13 +23,24 @@ def benchmark(degraded=False,low_light=False):
             ('यात्रा योजना','Travel plan'),('संगीत कक्षा','Music class'),
             ('जन्मदिन का निमंत्रण','Birthday invitation'),('छुट्टी का आवेदन','Leave request'),
             ('परीक्षा का समय','Exam schedule'),('बिजली का बिल','Electricity bill')]
+
+
+def fixtures():
+    """Stable 20-topic order for each of the three synthetic font styles."""
+    for style in range(3):
+        for topic, (hi, en) in enumerate(LABELS):
+            i = style * len(LABELS) + topic
+            yield i, (hi + " नमूना", en + " " + str(2016 + i // 6))
+
+
+def benchmark(degraded=False,low_light=False):
+    from preprocess import prepare
+    from PIL import ImageFilter
     errors=[0,0]
     counts=[0,0]
     with tempfile.TemporaryDirectory() as tmp:
         file=Path(tmp)/'sample.png'
-        for i in range(60):
-            hi,en=labels[i%len(labels)]
-            lines=[hi+' नमूना',en+' '+str(2016+i//6)]
+        for i, lines in fixtures():
             image=Image.new('RGB',(1000,260),'white')
             draw=ImageDraw.Draw(image)
             for j,text in enumerate(lines):

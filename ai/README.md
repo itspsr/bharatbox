@@ -38,3 +38,24 @@ Append `--watch 300` to the existing `--faces` and `--people people.json` comman
 ## Family album scope
 
 For a consented test album owned by your account, append `--album ALBUM_UUID --family-consent` to a local query or face command. The client reads your account's photo list, then filters by album before downloading previews. Only include people who agreed. Removing a photo excludes it on the next scan. Previously exported snapshots must be removed separately. Results remain private unless you share them yourself. This experiment does not create family accounts or change server access.
+
+## Search results in Photos
+
+To inspect a local CLIP ranking in the browser, export a new private results file:
+
+```sh
+python ai/photos.py --email "$EMAIL" --query 'beach photos' --clip "$CLIP_DIR" --results "$HOME/photo-matches.json"
+```
+
+In **Photos → Collections → Offline AI search**, select the exported JSON.
+The browser shows up to 100 ranked IDs still present in your unarchived library.
+This uses the actual model ranking rather than pretending filename matches are
+AI results. The file contains your query and photo IDs, not image data,
+filenames, model vectors or credentials. Keep it private and delete it when
+finished. Leaving Photos clears the imported ranking.
+
+The optional CLI does not keep a permanent vector index. Running another query
+processes previews again. Unscoped queries and face scans skip archived items;
+scope to a consented album to process its explicit members instead. The browser
+import always excludes archived items. Model inference quality, Hindi queries
+and hardware acceleration have not been verified with real model weights.

@@ -25,6 +25,7 @@ jobs:
       - run: npm --prefix mcp run lint && npm --prefix mcp test
       - run: npm run lint
       - run: npm run build
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: npm test
       - run: npm ci --prefix portable && node --test portable/test.mjs tests/portable-restart.mjs
       - run: sudo apt-get update -qq && sudo apt-get install -y restic shellcheck && python -m unittest scripts.test_media scripts.test_mirror scripts.test_backup_retention
@@ -34,7 +35,7 @@ jobs:
       - run: node --import tsx scripts/polish-resume-bench.mjs && node --import tsx scripts/polish-thumbnail-bench.mjs
       - run: python -m unittest discover -s ai
       - run: python -m unittest discover -s desktop
-      - run: python -m unittest scripts.test_gates scripts.test_human_results scripts.test_migrate_volumes && python scripts/apply-human-results --check && python -m pip install Pillow && python -m unittest portable.test_orientation scripts.test_visual_assets
+      - run: python -m unittest scripts.test_gates scripts.test_human_results scripts.test_migrate_volumes scripts.test_takeout && python scripts/apply-human-results --check && python -m pip install Pillow && python -m unittest portable.test_orientation portable.test_ocr_fixtures scripts.test_visual_assets
       - run: docker compose up --build --wait
       - run: curl --retry 30 --retry-all-errors --retry-delay 1 -fsS http://localhost:8080/api/health
       - run: docker build -t bharatbox-mcp:ci mcp
@@ -74,6 +75,8 @@ jobs:
             python /tests/browser.py
             python /tests/browser_polish.py
             python /tests/browser_gallery_benchmark.py
+
+            TEST_ORIGIN=http://localhost:8080 python /tests/browser_smart_photos.py
             exec python /tests/browser_setup.py'
       - run: node --test tests/restore.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -15,7 +15,7 @@ async function restart(){
  ;[base,auth]=url.split('/#')
 }
 async function request(path,body,offset=0){
- const r=await fetch(base+path,{method:body?'POST':'GET',body,headers:{'X-Offset':String(offset),Authorization:'Bearer '+auth}})
+ const r=await fetch(base+path,{method:body?'POST':'GET',body,headers:{'X-Offset':String(offset),Authorization:'Bearer '+auth,Connection:'close'}})
  assert.equal(r.status,200)
  return r.json()
 }

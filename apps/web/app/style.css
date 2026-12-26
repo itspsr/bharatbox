@@ -315,3 +315,19 @@ dialog:has(.info-drawer){inset:0 0 0 auto;margin:0;width:min(380px,96vw);height:
 .bb-shelves .bb-progressive { position:absolute; inset:0; z-index:-2; border-radius:inherit; }
 .bb-shelves .bb-progressive img { z-index:auto; }
 @media(prefers-reduced-motion:no-preference) { .bb-progressive img { transition:opacity .2s ease,transform .22s ease; } }
+/* Small progressive previews are loaded in batches; the viewer requests the larger preview. */
+.bb-mosaic.bb-grid-compact { grid-template-columns:repeat(auto-fill,minmax(min(100%,7.5rem),1fr)); }
+.bb-mosaic.bb-grid-large { grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr)); }
+.bb-photo-skeleton { aspect-ratio:1.18; border-radius:8px; background:var(--wash); }
+.bb-select-mark { position:absolute; left:8px; bottom:8px; border-radius:50%; min-width:30px; height:30px; display:grid; place-items:center; background:#103a2fe8; color:#fff; font-size:1.2rem; }
+.bb-mosaic button[aria-pressed=true] {outline:3px solid var(--accent);outline-offset:-3px;}
+.bb-copy-name {position:absolute;left:0;bottom:0;right:0;background:#08191fe0;color:white;padding:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;font-size:.84rem;}
+.bb-copy-name + .bb-heart {top:8px;}
+.bb-mosaic:has(.bb-copy-name) small {bottom:2rem;}
+.bb-mosaic:has(.bb-copy-name) .bb-select-mark {bottom:2rem;}
+
+.bb-gallery-window { position:relative; min-width:0; overflow-anchor:none; }
+.bb-gallery-window section { position:absolute; inset-inline:0; }
+.bb-gallery-window h3 { margin:0; height:48px; display:flex; align-items:center; overflow:hidden; }
+.bb-gallery-window .bb-mosaic { gap:5px; }
+.bb-gallery-window .bb-mosaic > :is(button,a) { width:100%; min-width:0; min-height:0; height:100%; aspect-ratio:auto; }

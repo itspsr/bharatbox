@@ -2,7 +2,7 @@
 const {WebSocketServer}=require('ws')
 const Y=require('yjs')
 
-module.exports=function live(server,db,origin,admin,remote,invite){
+module.exports=function live(server,db,origin,admin,remote,invite,storageAvailable=()=>true){
  const hub=new WebSocketServer({server,path:'/live',maxPayload:2**20,perMessageDeflate:false,
   verifyClient:({req})=>(req.headers.origin===origin && req.headers.host===origin.slice(7))||Boolean(remote&&req.headers.origin===remote&&req.headers.host===remote.slice(8))})
  db.exec('CREATE TABLE IF NOT EXISTS live_sheet(id INTEGER PRIMARY KEY,state BLOB NOT NULL)')
@@ -34,6 +34,7 @@ module.exports=function live(server,db,origin,admin,remote,invite){
   socket.on('message',(bytes,binary)=>{
    if(shared&&socket.shared&&socket.revoked)return socket.close(1008)
    try{
+    if(!storageAvailable())return socket.close(1011)
     if(!peers.has(socket)){
      if(binary||bytes.length>128)return socket.close(1008)
      if(shared){

@@ -8,7 +8,12 @@ import 'package:cryptography/cryptography.dart';
 
 part 'hub.dart';
 
-const pocketLimit = 512 * 1024 * 1024;
+// Version 2 encodes each chunk offset in four bytes. Stay within FAT32 too.
+const pocketLimit = 0xffffffff;
+const pocketBrowserLimit = 512 * 1024 * 1024;
+
+Duration pocketWindow({required bool extended, required bool browser}) =>
+    Duration(minutes: extended && !browser ? 120 : 30);
 final _cipher = AesGcm.with256bits();
 final _random = Random.secure();
 List<int> _bytes(int count) => List.generate(count, (_) => _random.nextInt(256));
@@ -64,22 +69,25 @@ Future<List<int>> _decrypt(PocketPair pair, List<int> data, int purpose) =>
       secretKey:SecretKey(pair.key),aad:[2,purpose]);
 
 Future<void> cleanPocketTemps(Directory directory) async {
-  final cutoff=DateTime.now().subtract(const Duration(hours:1));
+  final now=DateTime.now();
   await for(final entry in directory.list(followLinks:false)){
     if(entry is! File || !RegExp(r'^\.(?:[a-zA-Z0-9_-]{12}|[a-f0-9]{64})\.part$').hasMatch(entry.uri.pathSegments.last))continue;
     try{
-      if((await entry.lastModified()).isBefore(cutoff))await entry.delete();
+      // Keep digest-addressed QR partials across overnight reconnects.
+      final retention=entry.uri.pathSegments.last.length==70
+          ? const Duration(days:7) : const Duration(hours:1);
+      if((await entry.lastModified()).isBefore(now.subtract(retention)))await entry.delete();
     }on FileSystemException{continue;}
   }
 }
 
 const pocketChunk = 512 * 1024;
 
-Stream<Uint8List> _frames(Socket socket) async* {
+Stream<Uint8List> _frames(Socket socket,Duration timeout) async* {
   final header=Uint8List(4);
   int at=0;
   Uint8List? frame;
-  await for(final block in socket.timeout(const Duration(seconds:90))){
+  await for(final block in socket.timeout(timeout)){
     var pos=0;
     while(pos<block.length){
       final dst=frame??header;
@@ -105,9 +113,11 @@ class _Channel {
   final Socket socket;
   final PocketPair pair;
   final StreamIterator<Uint8List> frames;
-  _Channel(this.socket,this.pair):frames=StreamIterator(_frames(socket));
+  final Duration timeout;
+  _Channel(this.socket,this.pair,{this.timeout=const Duration(seconds:90)})
+      :frames=StreamIterator(_frames(socket,timeout));
   Future<List<int>> read(int kind) async {
-    if(!await frames.moveNext().timeout(const Duration(seconds:100)))throw const FormatException('Disconnected');
+    if(!await frames.moveNext().timeout(timeout+const Duration(seconds:10)))throw const FormatException('Disconnected');
     return _decrypt(pair,frames.current,kind);
   }
   Future<void> send(int kind,List<int> body) async =>
@@ -127,7 +137,10 @@ Future<void> sendPocketFile(PocketPair pair,String name,File source,
   _Channel? channel;
   try{
     final socket=await Socket.connect(InternetAddress(pair.host),pair.port,timeout:const Duration(seconds:10));
-    channel=_Channel(socket,pair);
+    // Slow removable disks may need time for the final hash and second copy.
+    // Only the sender waits longer. Unauthenticated inbound sockets stay bounded.
+    channel=_Channel(socket,pair,timeout:size>pocketBrowserLimit
+        ? const Duration(minutes:15) : const Duration(seconds:90));
     final challenge=base64Url.encode(_bytes(18));
     await channel.send(1,utf8.encode(jsonEncode([_safeName(name),size,digest,challenge])));
     var offset=-1;
@@ -163,6 +176,7 @@ class PocketInbox {
   PocketInbox(this.directory,this.notify,{this.ready,this.progress,this.space});
   ServerSocket? _server;
   Socket? _client;
+  Completer<void>? _clientFinished;
   HttpServer? _web;
   String? dashboard;
   int received=0,total=0;
@@ -197,6 +211,9 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style
   }
 
   Future<PocketPair> start(InternetAddress address,{Duration duration=const Duration(minutes:30),bool web=false,bool manage=false,bool batch=false,Directory? second}) async {
+    if(duration<=Duration.zero || duration>pocketWindow(extended:true,browser:manage||web)){
+      throw ArgumentError.value(duration,'duration');
+    }
     await stop();
     await directory.create(recursive:true);
     final server=await ServerSocket.bind(address,0,backlog:2);
@@ -212,6 +229,8 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style
     server.listen((socket) async {
       if(_server!=server || _client!=null){socket.destroy();return;}
       _client=socket;
+      final finished=Completer<void>();
+      _clientFinished=finished;
       final channel=_Channel(socket,pair);
       bool committed=false, copied=true;
       bool active()=>_server==server && _client==socket;
@@ -225,12 +244,43 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style
            utf8.encode(challenge).length!=24)throw const FormatException();
         if(ready!=null && !await ready!())throw StateError('Storage or power');
         if(!active())return;
-        final temp=File('${directory.path}/.$digest.part');
-        var offset=await temp.exists()?await temp.length():0;
-        if(offset>size || (offset!=size && offset%pocketChunk!=0)){
-          await temp.delete();
-          offset=0;
+        // A deterministic, content-verified destination makes a retried final ACK
+        // idempotent, even after a receiver session or process restart. Different
+        // original names remain distinct. Never trust a matching name alone.
+        final target=File('${directory.path}/${digest}_$name');
+        final type=await FileSystemEntity.type(target.path,followLinks:false);
+        if(type!=FileSystemEntityType.notFound){
+          if(type!=FileSystemEntityType.file || await target.length()!=size ||
+              (await hashes.sha256.bind(target.openRead()).single).toString()!=digest){
+            throw StateError('Existing copy does not match');
+          }
+          if(!active() || (ready!=null&&!await ready!()))return;
+          total=received=size;
+          progress?.call(size,size);
+          committed=true;
+          try{await _mirror(target,second,active);}catch(_){copied=false;}
+          if(active()){
+            await channel.send(2,utf8.encode(jsonEncode([challenge,size])));
+            await socket.close();
+          }
+          return;
         }
+        final temp=File('${directory.path}/.$digest.part');
+        final tempType=await FileSystemEntity.type(temp.path,followLinks:false);
+        if(tempType!=FileSystemEntityType.notFound&&tempType!=FileSystemEntityType.file)throw StateError('Unsafe partial path');
+        var offset=tempType==FileSystemEntityType.file?await temp.length():0;
+        if(offset>size)throw StateError('Unexpected partial length');
+        if(offset!=size && offset%pocketChunk!=0){
+          // A torn write cannot invalidate already flushed complete chunks.
+          offset-=offset%pocketChunk;
+          final partial=await temp.open(mode:FileMode.append);
+          try{
+            await partial.truncate(offset);
+            await partial.flush();
+          }finally{await partial.close();}
+        }
+        if(!await temp.exists())await temp.create(exclusive:true);
+        if(space!=null&&await space!()<size-offset+16777216)throw StateError('Insufficient free storage');
         total=size;
         received=offset;
         while(offset<size){
@@ -240,7 +290,8 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style
           if(packet.length!=28+min(pocketChunk,size-offset) ||
               utf8.decode(packet.sublist(0,24))!=challenge ||
               ByteData.sublistView(packet).getUint32(24)!=offset)throw const FormatException();
-          if(offset%(8*pocketChunk)==0 && ready!=null && !await ready!())throw StateError('Paused');
+          if(ready!=null && !await ready!())throw StateError('Paused');
+          if(space!=null&&await space!()<min(pocketChunk,size-offset)+16777216)throw StateError('Insufficient free storage');
           if(!active())return;
           await temp.writeAsBytes(Uint8List.sublistView(packet,28),mode:FileMode.append,flush:true);
           offset+=packet.length-28;
@@ -251,23 +302,32 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style
         final actual=await hashes.sha256.bind(temp.openRead()).single;
         if(!active())return;
         if(actual.toString()!=digest){await temp.delete();throw const FormatException('Checksum mismatch');}
-        final tag=base64Url.encode(_bytes(9));
-        final target=File('${directory.path}/${tag}_$name');
-        if(target.existsSync())throw StateError('Unavailable');
+        if(ready!=null&&!await ready!())throw StateError('Storage offline or power limit');
+        if(!active())return;
+        if(await FileSystemEntity.type(target.path,followLinks:false)!=FileSystemEntityType.notFound)throw StateError('Unavailable');
         temp.renameSync(target.path);
         committed=true;
         try{await _mirror(target,second,active);}catch(_){copied=false;}
         await channel.send(2,utf8.encode(jsonEncode([challenge,size])));
         await socket.close();
+      }on StateError catch(error){
+        if(active()&&!committed){
+          notify(error.message=='Existing copy does not match'?
+            'An existing inbox copy failed verification. Export or inspect it before retrying.':
+            'Paused. Check storage or phone power; select the same file and scan again.');
+        }
       }catch(_){
         if(active()&&!committed)notify('Paused. Select the same file and scan again to resume.');
       }finally{
-        if(_client==socket)_client=null;
+        try{await channel.close();}finally{
+          if(_client==socket)_client=null;
+          finished.complete();
+          if(_clientFinished==finished)_clientFinished=null;
+        }
         if(committed && _server==server){
           if(!batch&&!manage)await stop();
           notify(copied?'Checksum verified · saved to Pocket inbox':'Primary saved. Second copy failed.');
         }
-        await channel.close();
       }
     },onError:(Object error){
       if(_server==server){stop();notify('Receiver stopped. Check Wi-Fi.');}
@@ -277,7 +337,7 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style
 
   Future<void> stop() async {
     _expiry?.cancel();
-    final server=_server,web=_web;
+    final server=_server,web=_web,finished=_clientFinished;
     _server=null;
     _web=null;
     dashboard=null;
@@ -285,5 +345,8 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style
     _client=null;
     await web?.close(force:true);
     await server?.close();
+    // Do not reopen a partial file on a new session while the old writer is
+    // still unwinding an interrupted write.
+    await finished?.future;
   }
 }
