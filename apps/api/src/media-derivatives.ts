@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import {encode} from 'blurhash';
 import {createHash} from 'node:crypto';
 import {photoTags} from './photo-tags';
 
@@ -18,5 +19,7 @@ export async function derivePhoto(data:Buffer){
   if(small.length>1048576||large.length>1048576)throw new Error('Thumbnail exceeds limit');
   const {data:pixel}=await image.clone().rotate().resize(1,1,{fit:'fill'}).removeAlpha().toColourspace('srgb').raw().toBuffer({resolveWithObject:true});
   const color='#'+pixel.subarray(0,3).toString('hex');
-  return {small,large,color,digest:createHash('sha256').update(data).digest('hex'),width:meta.width,height:meta.height,...photoTags(meta.exif)};
+  const {data:sample,info}=await image.clone().rotate().resize(32,32,{fit:'fill'}).toColourspace('srgb').ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  const blurhash=encode(new Uint8ClampedArray(sample),info.width,info.height,4,3);
+  return {small,large,color,blurhash,digest:createHash('sha256').update(data).digest('hex'),width:meta.width,height:meta.height,...photoTags(meta.exif)};
 }

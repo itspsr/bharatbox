@@ -62,10 +62,11 @@ jobs:
             --mount "type=bind,source=$PWD/tests,target=/tests,readonly" \
             --mount "type=bind,source=$PWD/docs,target=/docs,readonly" \
             "mcr.microsoft.com/playwright/python:v${PLAYWRIGHT_VERSION}-noble" \
-            sh -ec 'python -m pip install --disable-pip-version-check "playwright==$PLAYWRIGHT_VERSION"
+            sh -ec 'python -m pip install --disable-pip-version-check "playwright==$PLAYWRIGHT_VERSION" Pillow
             python /tests/browser_pocket.py
             python /tests/browser.py
             python /tests/browser_polish.py
+            python /tests/browser_gallery_benchmark.py
             exec python /tests/browser_setup.py'
       - run: node --test tests/restore.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -21,12 +21,13 @@ const visibleFiles = `WITH RECURSIVE visible AS (
     WHERE c.owner_id = $1 AND c.trashed_at IS NULL
 )
 SELECT v.id, v.name, v.bytes, m.captured_at AS "capturedAt", m.camera, m.latitude, m.longitude,
-       m.width, m.height, m.digest, f.created_at AS "uploadedAt",
+       m.width, m.height, m.digest, d.color, d.blurhash, f.created_at AS "uploadedAt",
        ARRAY(SELECT tag FROM photo_labels WHERE owner_id=$1 AND item_id=v.id ORDER BY tag) AS labels,
        ARRAY(SELECT album_id FROM album_photos WHERE owner_id=$1 AND item_id=v.id) AS albums
 FROM visible v
 JOIN drive_file_versions f ON f.item_id=v.id AND f.object_key=v.object_key
 LEFT JOIN photo_metadata m ON m.owner_id=$1 AND m.object_key=v.object_key
+LEFT JOIN photo_derivatives d ON d.owner_id=$1 AND d.object_key=v.object_key
 WHERE v.kind='file'`;
 const visiblePhotos = visibleFiles + ` AND lower(v.name) ~ '[.](jpg|jpeg|png|webp|gif)$' AND v.bytes BETWEEN 1 AND 33554432
 ORDER BY COALESCE(m.captured_at, f.created_at) DESC, v.id`;

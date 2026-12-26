@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Readers, Incoming, readPeople } from './photo-tools';
 import { Thumbnail } from './file-preview';
 import { ShareDialog } from './share-dialog';
@@ -12,7 +12,7 @@ import { DriveDialog } from './drive-dialog';
 type Photo = {
   id: string; bytes: string; name: string; uploadedAt: string; capturedAt: string | null; camera: string | null;
   width: number | null; height: number | null; latitude: number | null; longitude: number | null;
-  media:'photo'|'video'|'document'; labels:string[]; manual:string[]; digest: string | null; albums: string[];
+  media:'photo'|'video'|'document'; color?:string|null; blurhash?:string|null; labels:string[]; manual:string[]; digest: string | null; albums: string[];
 };
 type Album = { id: string; name: string; shared: boolean; expiresAt?: string };
 async function library() {
@@ -39,6 +39,8 @@ export function Photos() {
   const [slideshow,setSlideshow] = useState(false);
   const [selected, setSelected] = useState('');
   const [query,setQuery]=useState('');
+  const [windowed,setWindowed]=useState({key:'',limit:120});
+  const more=useRef<HTMLDivElement>(null);
   const [groups,setGroups]=useState<string[][]>([]);
   const [person,setPerson]=useState(0);
   const [days,setDays]=useState(7);
@@ -64,13 +66,22 @@ export function Photos() {
     .filter(p=>includes(p,filter));
   if(!filter) visible.sort((a,b)=>Date.parse(b.capturedAt??b.uploadedAt)-Date.parse(a.capturedAt??a.uploadedAt));
   if (filter === 'duplicates') visible.sort((a,b) => (a.digest ?? '').localeCompare(b.digest ?? ''));
+  const pageKey=filter+'\0'+query+'\0'+person;
+  const limit=windowed.key===pageKey?windowed.limit:120;
+  const nextPage=useCallback(()=>setWindowed(current=>({key:pageKey,limit:(current.key===pageKey?current.limit:120)+120})),[pageKey]);
+  useEffect(()=>{
+    if(!more.current||limit>=visible.length||typeof IntersectionObserver==='undefined')return;
+    const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))nextPage();},{rootMargin:'300px'});
+    observer.observe(more.current);
+    return ()=>observer.disconnect();
+  },[limit,visible.length,nextPage]);
   const sections=new Map<string,Photo[]>();
-  for (const photo of visible) {
+  for (const photo of visible.slice(0,limit)) {
     const date=filter==='duplicates'?'Exact duplicates':new Date(filter==="recent"?photo.uploadedAt:photo.capturedAt??photo.uploadedAt).toLocaleDateString(undefined,{dateStyle:'long'});
     if(!sections.has(date)) sections.set(date,[]);
     sections.get(date)?.push(photo);
   }
-  const ordered=Array.from(sections.values()).flat().filter(p=>p.media==="photo");
+  const ordered=visible.filter(p=>p.media==="photo");
   function step(direction:number){
     if(!ordered.length) return;
     setZoom(false);
@@ -125,7 +136,7 @@ export function Photos() {
         const list=photos.filter(p=>includes(p,key));
         const cover=list.find(p=>p.media==='photo');
         return <button key={key} disabled={busy} onClick={()=>choose(key)}>
-          {cover && <Thumbnail src={'/api/photos/'+cover.id+'/image?size=320'}/>}
+          {cover && <Thumbnail src={'/api/photos/'+cover.id+'/image?size=320'} blurhash={cover.blurhash} color={cover.color}/>}
           <span aria-hidden="true">{icon}</span><b>{label}</b><small>{list.length}</small>
         </button>;
       })}</div>
@@ -222,11 +233,12 @@ export function Photos() {
         }
       }}>
         {list.map(p=>p.media==="video" ? <button key={p.id} className="bb-asset" onClick={()=>setMovie(p)}><strong>▶ Play video</strong><span>{p.name}</span></button> : p.media!=="photo" ? <a key={p.id} className="bb-asset" download href={"/api/drive/files/"+p.id}><strong>▤ Document</strong><span>{p.name}</span><small>Download ↓</small></a> : <button key={p.id} aria-label={p.name} title={p.name} onClick={()=>{setSelected(p.id);setZoom(false);}}>
-          <Thumbnail src={'/api/photos/'+p.id+'/image?size=320'}/>
+          <Thumbnail src={'/api/photos/'+p.id+'/image?size=320'} blurhash={p.blurhash} color={p.color}/>
           {p.labels.includes("favourites") && <span className="bb-heart">♥</span>}
           {p.digest && Number(counts.get(p.digest))>1 && <small>{counts.get(p.digest)} copies</small>}
         </button>)}
       </div></section>)}
+    {limit<visible.length&&<div ref={more} className="text-center p-3"><button onClick={nextPage}>Load more ({Math.min(120,visible.length-limit)})</button></div>}
     {movie && <DriveDialog title={movie.name} onClose={()=>setMovie(null)} busy={false}>
       <video controls playsInline preload="metadata" style={{width:'100%',maxHeight:'65vh'}} src={'/api/drive/files/'+movie.id+'/video'}/>
       <a download href={'/api/drive/files/'+movie.id}>Download original</a>

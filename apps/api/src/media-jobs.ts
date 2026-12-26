@@ -38,8 +38,8 @@ export async function processMedia(db:Pool,job:Job){
       if(lease.rowCount){
         await tx.query(`INSERT INTO photo_metadata(owner_id,object_key,digest,captured_at,latitude,longitude,camera,width,height)
           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(object_key) DO NOTHING`,[job.owner_id,job.object_key,photo.digest,photo.captured,photo.latitude,photo.longitude,photo.camera,photo.width,photo.height]);
-        await tx.query(`INSERT INTO photo_derivatives(owner_id,object_key,small,large,color) VALUES($1,$2,$3,$4,$5)
-          ON CONFLICT(object_key) DO UPDATE SET small=EXCLUDED.small,large=EXCLUDED.large,color=EXCLUDED.color`,[job.owner_id,job.object_key,photo.small,photo.large,photo.color]);
+        await tx.query(`INSERT INTO photo_derivatives(owner_id,object_key,small,large,color,blurhash) VALUES($1,$2,$3,$4,$5,$6)
+          ON CONFLICT(object_key) DO UPDATE SET small=EXCLUDED.small,large=EXCLUDED.large,color=EXCLUDED.color,blurhash=EXCLUDED.blurhash`,[job.owner_id,job.object_key,photo.small,photo.large,photo.color,photo.blurhash]);
         await tx.query("UPDATE media_jobs SET status='ready',claim_id=NULL,lease_until=NULL WHERE object_key=$1 AND claim_id=$2",[job.object_key,job.claim_id]);
       }
       await tx.query('COMMIT');

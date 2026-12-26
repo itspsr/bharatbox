@@ -65,8 +65,10 @@ CREATE TABLE IF NOT EXISTS photo_derivatives (
   owner_id uuid NOT NULL REFERENCES users(id),
   small bytea NOT NULL CHECK (octet_length(small) BETWEEN 1 AND 1048576),
   large bytea NOT NULL CHECK (octet_length(large) BETWEEN 1 AND 1048576),
-  color text NOT NULL
+  color text NOT NULL,
+  blurhash text
 );
+ALTER TABLE photo_derivatives ADD COLUMN IF NOT EXISTS blurhash text;
 CREATE OR REPLACE FUNCTION enqueue_photo_media() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   INSERT INTO media_jobs(object_key,owner_id,item_id)
