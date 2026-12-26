@@ -27,7 +27,7 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm ci --prefix portable && node --test portable/test.mjs tests/portable-restart.mjs
-      - run: sudo apt-get update -qq && sudo apt-get install -y restic shellcheck && python -m unittest scripts.test_media scripts.test_mirror
+      - run: sudo apt-get update -qq && sudo apt-get install -y restic shellcheck && python -m unittest scripts.test_media scripts.test_mirror scripts.test_backup_retention
       - run: python -m unittest scripts.test_install_env scripts.test_smart_alert
       - run: sh -n install.sh scripts/safe-update.sh scripts/smart-alert.sh scripts/backup/*.sh
       - run: shellcheck install.sh scripts/safe-update.sh scripts/smart-alert.sh scripts/backup/*.sh
@@ -40,6 +40,13 @@ jobs:
       - run: docker build -t bharatbox-mcp:ci mcp
       - id: api
         run: node --test tests/*.integration.mjs
+      # Independent CI suites create many disposable users within a minute.
+      # Start a fresh API process after the full rate-limited API suite without
+      # changing the production limit or clearing any data volumes.
+      - name: Isolate signup window for the persistence and browser suites
+        run: |
+          docker compose restart api
+          curl --retry 30 --retry-all-errors --retry-delay 1 -fsS http://localhost:8080/api/health
       - run: python desktop/compose_smoke.py
       - run: node --test tests/compose-persistence.mjs
       # Container recreation starts a fresh signup window after the API suite.

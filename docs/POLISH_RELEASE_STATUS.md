@@ -22,7 +22,7 @@ The branch prepares a minor-version candidate, not a new published download. Kee
 | B4 Storage | Untested | Opt-in fresh-project binding and installer prompts; real SSD/HDD validation pending. |
 | B5 Power | Partial | Power recovery guidance, existing restart behavior; real UPS/power-cut test pending. |
 | B6 SMART | Partial | Mock smartctl parsing/threshold and sanitized report; real USB bridge and alert delivery pending. |
-| B7 Restic | Partial | Portable verified mirror wrapper and cold workspace snapshot; unattended retention, offsite and online workspace backup pending. |
+| B7 Restic | Partial | Portable verified mirror wrapper and cold workspace snapshot; explicit retention preview/apply tested with a disposable Restic repository; unattended scheduling, offsite and online workspace backup pending. |
 | B8 Update | Partial | Dry-run and explicit compatible rollback script; no automatic database rollback; real Compose test pending. |
 | C1 Guides | Complete | All requested guide topics included in English, selected Hindi/Hinglish summaries; no real hardware screenshots supplied. |
 | C2 README | Complete | Three READMEs and changelog updated; public downloads unchanged. |
@@ -36,4 +36,6 @@ Additional local checks: 4 MCP, 13 portable, 21 recovery/media/maintenance, 4 AI
 
 Synthetic Chromium gallery benchmark (500 fixture photos, mock API): 120 initial tiles, 497.2 ms initial render, 414.7 ms median batch render, 16.7 ms median/18.8 ms p95 animation-frame interval during scripted scroll. This does not measure actual photo uploads or physical devices. The browser rollback test also passed. Build entry point disables Next.js telemetry.
 
-On an earlier PR revision, GitHub Actions completed Website checks, CodeQL, Flutter, repository hygiene, historical volume migration and isolated real Compose installer verification successfully. The integration run passed 16 of 17 tests: a short WebDAV upload exposed a final-part allocation bug. The splitter was corrected and two regression tests passed locally; the corrected end-to-end run must still finish before merge.
+On an earlier PR revision, GitHub Actions completed Website checks, CodeQL, Flutter, repository hygiene, historical volume migration and isolated real Compose installer verification successfully. The integration run passed 16 of 17 tests: a short WebDAV upload exposed a final-part allocation bug. The splitter was corrected and two regression tests passed locally; the corrected run subsequently passed 17/17 real Compose API tests.
+
+The next Compose run passed the isolated installer smoke, all 17 API integration tests and the earlier checks, but the separate persistence/browser suites encountered the shared signup rate limit. CI now restarts the disposable API between independent suites, without changing the production rate limit or clearing storage. The corrected checks still need to finish before merge. Three retention tests passed, including a real Restic preview against a disposable repository. Server and FAQ guide mobile Lighthouse were retested after fixing touch spacing and removing automatic third-party star count fetching; all four categories reached 100, CLS 0. GitHub star links remain intact. Existing website browser tests passed at 360, 768 and 1440 px.
