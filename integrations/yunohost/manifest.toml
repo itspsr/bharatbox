@@ -1,0 +1,39 @@
+packaging_format = 2
+id = "bharatbox"
+name = "BharatBox"
+description.en = "Personal cloud for photos, files, notes, reminders and spreadsheets"
+version = "0.0.1~ynh1"
+maintainers = ["itspsr"]
+
+[upstream]
+license = "AGPL-3.0-only"
+website = "https://itspsr.github.io/bharatbox/"
+code = "https://github.com/itspsr/bharatbox"
+demo = "https://itspsr.github.io/bharatbox/try.html"
+admindoc = "https://itspsr.github.io/bharatbox/server.html"
+
+[integration]
+yunohost = ">= 12.1.17"
+helpers_version = "2.1"
+architectures = ["amd64", "arm64"]
+multi_instance = false
+ldap = false
+sso = false
+disk = "4G"
+ram.build = "512M"
+ram.runtime = "2G"
+
+[install.domain]
+type = "domain"
+
+[install.init_main_permission]
+type = "group"
+default = "all_users"
+
+[resources]
+[resources.system_user]
+[resources.install_dir]
+[resources.data_dir]
+[resources.permissions]
+main.url = "/"
+[resources.ports]
