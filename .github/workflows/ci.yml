@@ -27,7 +27,11 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm ci --prefix portable && node --test portable/test.mjs tests/portable-restart.mjs
-      - run: sudo apt-get update -qq && sudo apt-get install -y restic && python -m unittest scripts.test_media scripts.test_mirror
+      - run: sudo apt-get update -qq && sudo apt-get install -y restic shellcheck && python -m unittest scripts.test_media scripts.test_mirror
+      - run: python -m unittest scripts.test_install_env scripts.test_smart_alert
+      - run: sh -n install.sh scripts/safe-update.sh scripts/smart-alert.sh scripts/backup/*.sh
+      - run: shellcheck install.sh scripts/safe-update.sh scripts/smart-alert.sh scripts/backup/*.sh
+      - run: node --import tsx scripts/polish-resume-bench.mjs && node --import tsx scripts/polish-thumbnail-bench.mjs
       - run: python -m unittest discover -s ai
       - run: python -m unittest discover -s desktop
       - run: python -m unittest scripts.test_gates scripts.test_human_results scripts.test_migrate_volumes && python scripts/apply-human-results --check && python -m pip install Pillow && python -m unittest portable.test_orientation scripts.test_visual_assets
@@ -58,6 +62,7 @@ jobs:
             sh -ec 'python -m pip install --disable-pip-version-check "playwright==$PLAYWRIGHT_VERSION"
             python /tests/browser_pocket.py
             python /tests/browser.py
+            python /tests/browser_polish.py
             exec python /tests/browser_setup.py'
       - run: node --test tests/restore.mjs
       - if: failure()

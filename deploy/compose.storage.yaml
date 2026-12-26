@@ -1,0 +1,14 @@
+# Opt-in on a brand-new project only. Never silently replace initialized volumes.
+volumes:
+  pgdata:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${BB_DB_PATH:?Set an absolute database directory on the SSD}
+  objects:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${BB_DATA_PATH:?Set an absolute existing data directory on the HDD}
