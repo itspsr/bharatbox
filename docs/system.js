@@ -32,10 +32,8 @@
    document.addEventListener('click',e=>{if(!menu.contains(e.target))close()})
    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.getAttribute('aria-expanded')==='true'){close();menu.focus()}})
    document.addEventListener('focusin',e=>{if(!e.target.closest('.top'))close()})
-   const stars=document.querySelector('.star span')
-   fetch('https://api.github.com/repos/itspsr/bharatbox',{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.json()).then(data=>{
-    if(Number.isSafeInteger(data.stargazers_count))stars.textContent=data.stargazers_count.toLocaleString()
-   }).catch(()=>{})
+   // The direct GitHub link stays usable without a background third-party API request.
+
   }
   const commands=document.querySelector('#commands')
   if(commands){
