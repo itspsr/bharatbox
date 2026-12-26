@@ -131,15 +131,18 @@ class _WorkspaceState extends State<Workspace> {
   Future<void> backups() async {
     final status=await BackupApi.folderChannel.invokeMethod<String>('status');
     final brand=await BackupApi.folderChannel.invokeMethod<String>('manufacturer');
+    final canAdd=await widget.api.canAppendFolder();
     if (!mounted || widget.locked()) return;
     final choice=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Media backup'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         Text(status??'Off'),
-        const Text('One local folder tree at a time. A new selection replaces the old job. Choose network and charging limits before starting. Media goes to Drive, even while locked. The active session is encrypted on this phone until stopped, expired or signed out.'),
+        const Text('Start automatic backup, then add more folders here. Starting a new backup or import replaces all selected folders. Media goes to Drive, even while locked. The active session is encrypted on this phone until stopped, expired or signed out.'),
         ListTile(title:const Text('Backup delayed? Open app settings'),subtitle:Text(batteryTip(brand??'')),
           onTap:()=>Navigator.pop(ctx,'settings')),
-        ListTile(title:const Text('Automatic folder backup'),subtitle:const Text('Choose Camera, Screenshots, WhatsApp or another local folder. Includes existing media and subfolders.'),
+        if(canAdd) ListTile(title:const Text('Add another folder'),subtitle:const Text('Keep all previous folders and use the same backup preferences.'),
+          onTap:()=>Navigator.pop(ctx,'add')),
+        ListTile(title:Text(canAdd?'Replace all backup folders':'Automatic folder backup'),subtitle:const Text('Choose Camera, Screenshots, WhatsApp or another local folder. Includes existing media and subfolders.'),
           onTap:()=>Navigator.pop(ctx,'watch')),
         ListTile(title:const Text('Import Google Takeout'),subtitle:const Text('Choose an extracted Google Photos folder. Includes subfolders. Skips JSON and album metadata.'),
           onTap:()=>Navigator.pop(ctx,'import')),
@@ -152,6 +155,11 @@ class _WorkspaceState extends State<Workspace> {
     if (choice=='settings') {
       final opened=await BackupApi.folderChannel.invokeMethod<bool>('appSettings');
       if (opened!=true && mounted) setState(()=>message='Open Settings, Apps, BharatBox.');
+      return;
+    }
+    if (choice=='add') {
+      final mode=await widget.api.scheduleFolder('add');
+      if(mode!=null) message='Folder included in the next automatic scan';
       return;
     }
     if (choice=='stop') {

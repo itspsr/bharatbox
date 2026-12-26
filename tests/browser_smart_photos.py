@@ -8,7 +8,7 @@ import json
 import os
 from pathlib import Path
 import time
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -53,7 +53,10 @@ def verify(browser, origin, width):
             data = dict(id="fixture", email="synthetic@example.test", used_bytes="1",
                         quota_bytes="104857600", totp_enabled=False, is_admin=False)
         elif path == "collections":
-            data = list(photos.values())
+            params=parse_qs(urlsplit(request.url).query)
+            start=int(params.get("after",["0"])[0])
+            end=start+int(params["limit"][0])
+            data=dict(items=list(photos.values())[start:end],next=str(end) if end<len(photos) else None)
         elif path == "albums":
             data = [dict(id="trip", name="Goa trip 2025", shared=False)]
         elif path == "drive/trash":

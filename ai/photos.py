@@ -79,10 +79,28 @@ def main():
     parser.add_argument('--album', type=UUID, help='Process previews only for this owned album')
     parser.add_argument('--family-consent', action='store_true',
                         help='Confirm household consent for the selected album')
+    parser.add_argument('--index',help='Private directory for an opt-in local OCR or CLIP index')
+    parser.add_argument('--model-version',help='Unique version label for the local CLIP weights')
+    parser.add_argument('--ocr',choices=['eng','hin','eng+hin'])
+    parser.add_argument('--reindex',action='store_true')
+    parser.add_argument('--erase-index',action='store_true')
+    parser.add_argument('--low-power',action='store_true')
     opts = parser.parse_args()
+    if opts.index:
+        if not opts.family_consent or opts.faces or opts.people or opts.album:
+            parser.error('Indexing needs --family-consent on your own library without face processing')
+        if opts.erase_index:
+            if any((opts.clip,opts.ocr,opts.reindex,opts.query,opts.results,opts.watch)):
+                parser.error('Use --erase-index separately')
+        elif not (opts.clip or opts.ocr) or bool(opts.clip)!=bool(opts.model_version):
+            parser.error('Supply --ocr and/or both --clip and --model-version')
+        if bool(opts.query)!=bool(opts.results) or (opts.watch and (opts.watch<60 or opts.query)):
+            parser.error('Pair --query with --results. Use --watch separately with at least 60 seconds')
+    elif any((opts.ocr,opts.reindex,opts.erase_index,opts.low_power,opts.model_version)):
+        parser.error('Supply --index')
     if opts.album and not opts.family_consent:
         parser.error('Confirm consent with --family-consent before processing an album')
-    if opts.watch and (opts.watch < 60 or not opts.people or opts.query):
+    if not opts.index and opts.watch and (opts.watch < 60 or not opts.people or opts.query):
         parser.error('--watch requires --people, --faces, at least 60 seconds and no text query')
     if opts.results and not opts.query:
         parser.error('--results requires --query')
@@ -94,13 +112,14 @@ def main():
     if (not url.hostname or url.username or url.path or url.query or url.fragment or
             (url.scheme != 'https' and opts.origin != 'http://localhost:8080')):
         parser.error('Use an HTTPS origin without a trailing slash or the local default')
-    if bool(opts.query) != bool(opts.clip) or not (opts.query or opts.faces):
+    if not opts.index and (bool(opts.query) != bool(opts.clip) or not (opts.query or opts.faces)):
         parser.error('Supply both --query and --clip, or --faces with two local models')
     os.environ['HF_HUB_OFFLINE'] = '1'
     import requests
-    import numpy as np
-    import cv2
-    if opts.query:
+    if not opts.index:
+        import numpy as np
+        import cv2
+    if opts.query and not opts.index:
         import torch
         from transformers import CLIPModel, CLIPProcessor
         processor = CLIPProcessor.from_pretrained(opts.clip, local_files_only=True)
@@ -123,6 +142,9 @@ def main():
         del credentials
         results, groups = [], []
         try:
+            if opts.index:
+                from local_index import run
+                return run(opts,call)
             for batch in watch_batches(lambda: album_scope(call('GET', 'photos').json(), opts.album), opts.watch):
                 groups.clear()
                 for entry in batch:

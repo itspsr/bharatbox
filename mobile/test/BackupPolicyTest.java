@@ -22,6 +22,26 @@ public final class BackupPolicyTest {
             throw new AssertionError("invalid limit accepted");
         } catch (IllegalArgumentException expected) { /* expected */ }
 
+        Set<String> original = BackupPolicy.folders("camera", null);
+        expect(original.size() == 1 && original.contains("camera"), "legacy job survives");
+        Set<String> more = BackupPolicy.folders("screenshots", original);
+        expect(more.size() == 2 && original.size() == 1, "independent persisted grants");
+        expect(BackupPolicy.folders("camera", more).equals(more), "duplicate tree");
+        expect(BackupPolicy.folders(null, null).isEmpty(), "stopped job");
+        expect(BackupPolicy.canAppend("watch","local","a","local","a"), "active watch");
+        expect(!BackupPolicy.canAppend("import","local","a","local","a"), "one-shot import");
+        expect(!BackupPolicy.canAppend("watch","local","a","local","b"), "another session");
+        expect(!BackupPolicy.canAppend("watch","local","a","other","a"), "another server");
+        expect(!BackupPolicy.canAppend("watch","local","","local",""), "missing session");
+
+        expect(!BackupPolicy.trustFailure(new javax.net.ssl.SSLException("connection reset")),
+            "transient TLS interruption retains queue");
+        expect(BackupPolicy.trustFailure(new javax.net.ssl.SSLPeerUnverifiedException("pin")),
+            "unverified peer is not a network retry");
+        javax.net.ssl.SSLHandshakeException invalid = new javax.net.ssl.SSLHandshakeException("handshake");
+        invalid.initCause(new java.security.cert.CertificateException("untrusted"));
+        expect(BackupPolicy.trustFailure(invalid), "wrapped certificate failure");
+
         long now = 100_000L;
         Set<String> successful = new HashSet<>();
         // First pass submits 1,200 media records across three folders.

@@ -19,10 +19,18 @@ class FactorRequired implements Exception {}
 
 class BackupApi {
   static const folderChannel=MethodChannel('bharatbox/folder');
+  Future<bool> canAppendFolder() async {
+    if (_cookie == null) return false;
+    return await folderChannel.invokeMethod<bool>('canAppend', {'origin':base.origin,'cookie':_cookie}) ?? false;
+  }
+
   Future<String?> scheduleFolder(String mode, {bool wifiOnly=true, bool? chargingOnly, int? bandwidthMiB}) async {
     final limit=bandwidthMiB??(mode=='import'?0:4);
-    if(!['watch','import'].contains(mode)||limit<0||limit>64)throw const FormatException('Invalid backup options');
+    if(!['watch','import','add'].contains(mode)||limit<0||limit>64)throw const FormatException('Invalid backup options');
     if (_cookie==null) throw const FormatException();
+    if (mode == 'add') {
+      return folderChannel.invokeMethod<String>('choose',{'mode':mode,'origin':base.origin,'cookie':_cookie});
+    }
     final socket=await SecureSocket.connect(base.host,base.port,timeout:const Duration(seconds:15));
     try {
       final certificate=socket.peerCertificate;

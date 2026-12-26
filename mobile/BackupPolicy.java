@@ -3,6 +3,7 @@ package com.itspsr.bharatbox;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 /** Pure backup rules used by the Android worker; testable without Android or accounts. */
@@ -25,6 +26,31 @@ public final class BackupPolicy {
     public String description() {
         return (wifiOnly ? "unmetered Wi-Fi" : "Wi-Fi or mobile data") +
             (chargingOnly ? ", charging" : ", battery not low");
+    }
+
+    /** Migrate old single-tree settings without changing the worker generation or its receipts. */
+    public static Set<String> folders(String original, Set<String> additional) {
+        Set<String> result = new LinkedHashSet<>();
+        if (original != null) result.add(original);
+        if (additional != null) result.addAll(additional);
+        return result;
+    }
+
+    public static boolean canAppend(String mode, String origin, String cookie,
+                                    String currentOrigin, String currentCookie) {
+        return "watch".equals(mode) && origin != null && !origin.isEmpty() &&
+            cookie != null && !cookie.isEmpty() && origin.equals(currentOrigin) &&
+            cookie.equals(currentCookie);
+    }
+
+    /** A network handoff can tear down an authenticated TLS stream without a trust failure. */
+    public static boolean trustFailure(javax.net.ssl.SSLException error) {
+        Throwable cause = error;
+        for (int depth = 0; cause != null && depth < 12; depth++, cause = cause.getCause()) {
+            if (cause instanceof javax.net.ssl.SSLPeerUnverifiedException ||
+                cause instanceof java.security.cert.CertificateException) return true;
+        }
+        return false;
     }
 
     public static boolean eligible(String name, long size, long modified, long now) {

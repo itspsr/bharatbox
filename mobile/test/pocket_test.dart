@@ -2,9 +2,51 @@ import 'dart:io';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:bharatbox/pocket.dart';
+import 'package:crypto/crypto.dart' as hashes;
 import 'package:flutter_test/flutter_test.dart';
 
 void main(){
+  test('Long QR sessions require opt-in and do not extend browser access',() async {
+    expect(pocketLimit,4294967295);
+    expect(pocketBrowserLimit,512*1024*1024);
+    expect(pocketWindow(extended:false,browser:false).inMinutes,30);
+    expect(pocketWindow(extended:true,browser:true).inMinutes,30);
+    final extended=pocketWindow(extended:true,browser:false);
+    expect(extended.inMinutes,120);
+    final dir=await Directory.systemTemp.createTemp('qr-session');
+    final box=PocketInbox(dir,(_){});
+    try{
+      await expectLater(box.start(InternetAddress.loopbackIPv4,duration:extended,manage:true),throwsArgumentError);
+      await expectLater(box.start(InternetAddress.loopbackIPv4,duration:extended,web:true),throwsArgumentError);
+      await box.start(InternetAddress.loopbackIPv4,duration:extended);
+      expect(box.running,isTrue);
+    }finally{await box.stop();await dir.delete(recursive:true);}
+  });
+
+  test('Interrupted QR writes retain complete chunks across overnight reconnect',() async {
+    final root=await Directory.systemTemp.createTemp('qr-recovery');
+    final dest=await Directory('${root.path}/inbox').create();
+    final box=PocketInbox(dest,(_){});
+    try{
+      final bytes=Uint8List(pocketChunk+41)..last=17;
+      final digest=hashes.sha256.convert(bytes).toString();
+      final source=await File('${root.path}/sample').writeAsBytes(bytes);
+      final partial=await File('${dest.path}/.$digest.part').writeAsBytes([...bytes.take(pocketChunk),9,8]);
+      await partial.setLastModified(DateTime.now().subtract(const Duration(hours:12)));
+      await cleanPocketTemps(dest);
+      expect(await partial.exists(),isTrue);
+      final pair=await box.start(InternetAddress.loopbackIPv4);
+      int? first;
+      await sendPocketFile(pair,'test.mp4',source,progress:(offset,size){first??=offset;});
+      expect(first,pocketChunk);
+      expect((dest.listSync().single as File).readAsBytesSync(),bytes);
+      await partial.create();
+      await partial.setLastModified(DateTime.now().subtract(const Duration(days:8)));
+      await cleanPocketTemps(dest);
+      expect(await partial.exists(),isFalse);
+    }finally{await box.stop();await root.delete(recursive:true);}
+  });
+
   test('Resume a large transfer across sessions with a read-only dashboard',() async {
     final dir=await Directory.systemTemp.createTemp('resume');
     final dest=Directory('${dir.path}/inbox');

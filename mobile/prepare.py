@@ -113,6 +113,7 @@ if "PocketDevice(this," not in activity.read_text():
 manifest = root / "android/app/src/main/AndroidManifest.xml"
 if ".PocketService" not in manifest.read_text():
     manifest.write_text(manifest.read_text().replace("<application", """
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <application""", 1).replace("</application>", """

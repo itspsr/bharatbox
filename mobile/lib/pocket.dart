@@ -8,7 +8,12 @@ import 'package:cryptography/cryptography.dart';
 
 part 'hub.dart';
 
-const pocketLimit = 512 * 1024 * 1024;
+// Version 2 encodes each chunk offset in four bytes. Stay within FAT32 too.
+const pocketLimit = 0xffffffff;
+const pocketBrowserLimit = 512 * 1024 * 1024;
+
+Duration pocketWindow({required bool extended, required bool browser}) =>
+    Duration(minutes: extended && !browser ? 120 : 30);
 final _cipher = AesGcm.with256bits();
 final _random = Random.secure();
 List<int> _bytes(int count) => List.generate(count, (_) => _random.nextInt(256));
@@ -64,22 +69,25 @@ Future<List<int>> _decrypt(PocketPair pair, List<int> data, int purpose) =>
       secretKey:SecretKey(pair.key),aad:[2,purpose]);
 
 Future<void> cleanPocketTemps(Directory directory) async {
-  final cutoff=DateTime.now().subtract(const Duration(hours:1));
+  final now=DateTime.now();
   await for(final entry in directory.list(followLinks:false)){
     if(entry is! File || !RegExp(r'^\.(?:[a-zA-Z0-9_-]{12}|[a-f0-9]{64})\.part$').hasMatch(entry.uri.pathSegments.last))continue;
     try{
-      if((await entry.lastModified()).isBefore(cutoff))await entry.delete();
+      // Keep digest-addressed QR partials across overnight reconnects.
+      final retention=entry.uri.pathSegments.last.length==70
+          ? const Duration(days:7) : const Duration(hours:1);
+      if((await entry.lastModified()).isBefore(now.subtract(retention)))await entry.delete();
     }on FileSystemException{continue;}
   }
 }
 
 const pocketChunk = 512 * 1024;
 
-Stream<Uint8List> _frames(Socket socket) async* {
+Stream<Uint8List> _frames(Socket socket,Duration timeout) async* {
   final header=Uint8List(4);
   int at=0;
   Uint8List? frame;
-  await for(final block in socket.timeout(const Duration(seconds:90))){
+  await for(final block in socket.timeout(timeout)){
     var pos=0;
     while(pos<block.length){
       final dst=frame??header;
@@ -105,9 +113,11 @@ class _Channel {
   final Socket socket;
   final PocketPair pair;
   final StreamIterator<Uint8List> frames;
-  _Channel(this.socket,this.pair):frames=StreamIterator(_frames(socket));
+  final Duration timeout;
+  _Channel(this.socket,this.pair,{this.timeout=const Duration(seconds:90)})
+      :frames=StreamIterator(_frames(socket,timeout));
   Future<List<int>> read(int kind) async {
-    if(!await frames.moveNext().timeout(const Duration(seconds:100)))throw const FormatException('Disconnected');
+    if(!await frames.moveNext().timeout(timeout+const Duration(seconds:10)))throw const FormatException('Disconnected');
     return _decrypt(pair,frames.current,kind);
   }
   Future<void> send(int kind,List<int> body) async =>
@@ -127,7 +137,10 @@ Future<void> sendPocketFile(PocketPair pair,String name,File source,
   _Channel? channel;
   try{
     final socket=await Socket.connect(InternetAddress(pair.host),pair.port,timeout:const Duration(seconds:10));
-    channel=_Channel(socket,pair);
+    // Slow removable disks may need time for the final hash and second copy.
+    // Only the sender waits longer. Unauthenticated inbound sockets stay bounded.
+    channel=_Channel(socket,pair,timeout:size>pocketBrowserLimit
+        ? const Duration(minutes:15) : const Duration(seconds:90));
     final challenge=base64Url.encode(_bytes(18));
     await channel.send(1,utf8.encode(jsonEncode([_safeName(name),size,digest,challenge])));
     var offset=-1;
@@ -198,6 +211,9 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style
   }
 
   Future<PocketPair> start(InternetAddress address,{Duration duration=const Duration(minutes:30),bool web=false,bool manage=false,bool batch=false,Directory? second}) async {
+    if(duration<=Duration.zero || duration>pocketWindow(extended:true,browser:manage||web)){
+      throw ArgumentError.value(duration,'duration');
+    }
     await stop();
     await directory.create(recursive:true);
     final server=await ServerSocket.bind(address,0,backlog:2);
@@ -253,9 +269,15 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style
         final tempType=await FileSystemEntity.type(temp.path,followLinks:false);
         if(tempType!=FileSystemEntityType.notFound&&tempType!=FileSystemEntityType.file)throw StateError('Unsafe partial path');
         var offset=tempType==FileSystemEntityType.file?await temp.length():0;
-        if(offset>size || (offset!=size && offset%pocketChunk!=0)){
-          await temp.delete();
-          offset=0;
+        if(offset>size)throw StateError('Unexpected partial length');
+        if(offset!=size && offset%pocketChunk!=0){
+          // A torn write cannot invalidate already flushed complete chunks.
+          offset-=offset%pocketChunk;
+          final partial=await temp.open(mode:FileMode.append);
+          try{
+            await partial.truncate(offset);
+            await partial.flush();
+          }finally{await partial.close();}
         }
         if(!await temp.exists())await temp.create(exclusive:true);
         if(space!=null&&await space!()<size-offset+16777216)throw StateError('Insufficient free storage');

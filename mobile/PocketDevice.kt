@@ -26,7 +26,8 @@ class PocketDevice(private val ctx: Context, messenger: BinaryMessenger) {
                 when (call.method) {
                     "background" -> {
                         val intent = Intent(ctx, PocketService::class.java)
-                        if (call.arguments == true) {
+                        if (call.arguments == true || call.arguments == "extended") {
+                            intent.putExtra("extended", call.arguments == "extended")
                             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent)
                             else ctx.startService(intent)
                         } else ctx.stopService(intent)
@@ -85,6 +86,11 @@ class PocketService : Service() {
         @Volatile var running = false
             private set
     }
+    private var wake: PowerManager.WakeLock? = null
+    private fun releaseWake() {
+        wake?.let { if (it.isHeld) it.release() }
+        wake = null
+    }
     private val timer = Handler(Looper.getMainLooper())
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -102,13 +108,26 @@ class PocketService : Service() {
             .setContentIntent(pending).setOngoing(true).build())
         running = true
         timer.removeCallbacksAndMessages(null)
-        timer.postDelayed({ stopSelf(startId) }, 30L*60*1000)
+        val duration = (if (intent?.getBooleanExtra("extended", false) == true) 120L else 30L) * 60000L
+        releaseWake()
+        try {
+            val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+            wake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "BharatBox:Pocket").apply {
+                setReferenceCounted(false)
+                acquire(duration)
+            }
+        } catch (_: SecurityException) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        timer.postDelayed({ stopSelf(startId) }, duration)
         return START_NOT_STICKY
     }
     override fun onTimeout(startId: Int, fgsType: Int) { stopSelf(startId) }
     override fun onTaskRemoved(rootIntent: Intent?) { stopSelf() }
     override fun onDestroy() {
         running = false
+        releaseWake()
         timer.removeCallbacksAndMessages(null)
         super.onDestroy()
     }

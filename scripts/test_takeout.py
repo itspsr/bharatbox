@@ -87,3 +87,68 @@ class TakeoutTest(unittest.TestCase):
             report=stage([bad],root/'stage')
             self.assertEqual(len(report['archive_errors']),1)
             self.assertEqual(report['entries'],[])
+
+    def test_import_recovers_after_lost_part_and_completion_receipts(self):
+        from scripts.takeout_import import ingest, PART
+        from uuid import uuid4
+        from contextlib import redirect_stdout
+        import io
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            content=b'A'*(PART+17)
+            digest=hashlib.sha256(content).hexdigest()
+            archives=[root/'one.zip', root/'two.zip']
+            for index,path in enumerate(archives):
+                with zipfile.ZipFile(path,'w') as z:
+                    z.writestr(f'Album{index}/shot.jpg',content)
+                    z.writestr(f'Album{index}/shot.jpg.json',json.dumps(dict(
+                        title='shot.jpg', photoTakenTime=dict(timestamp='1704067200'))))
+            original=[hashlib.file_digest(io.BytesIO(p.read_bytes()),'sha256').hexdigest() for p in archives]
+            folder=root/'stage'
+            stage(archives+[archives[0]],folder)
+            upload=dict(id=str(uuid4()),partBytes=PART,parts=[])
+            parts={}
+            albums=set()
+            starts=[]
+            receipts=[]
+            def api(path,body=None,method='POST',backup=False):
+                if path=='photos/takeout':
+                    self.assertEqual(body['digest'],digest)
+                    self.assertEqual(body['capturedAt'],'2024-01-01T00:00:00.000Z')
+                    if not receipts:
+                        return {'needsUpload':True}
+                    albums.add(body['album'])
+                    return {'id':receipts[0]}
+                if path=='drive/uploads':
+                    if method=='GET':
+                        return [upload] if starts else []
+                    starts.append(body)
+                    upload.update(body)
+                    return upload
+                if path.endswith('/complete'):
+                    self.assertTrue(backup)
+                    self.assertEqual(parts[1]+parts[2],content)
+                    receipts.append(str(uuid4()))
+                    raise ConnectionError('Lost completion receipt')
+                number=int(path.split('/')[-1])
+                self.assertEqual(method,'PUT')
+                self.assertNotIn(number,parts)
+                parts[number]=body
+                upload['parts'].append(dict(number=number,sha256=hashlib.sha256(body).hexdigest()))
+                if number==1:
+                    raise ConnectionError('Lost first chunk receipt')
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual([ingest(api,folder) for _ in range(4)],[1,1,0,0])
+                self.assertEqual(len(starts),1)
+                self.assertEqual(len(receipts),1)
+                self.assertEqual(albums,{'Album0','Album1'})
+                self.assertEqual((folder/'objects'/digest).read_bytes(),content)
+                self.assertEqual(original,[hashlib.sha256(p.read_bytes()).hexdigest() for p in archives])
+                (folder/'objects'/digest).write_bytes(b'B'*len(content))
+                self.assertEqual(ingest(api,folder),2)
+
+    def test_untrusted_import_destinations_rejected(self):
+        from scripts.takeout_import import Server
+        for address in ('http://example.com','https://user@example.org','https://example.org/redirect'):
+            with self.assertRaises(ValueError):
+                Server(address)

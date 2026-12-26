@@ -24,6 +24,15 @@ import org.json.JSONObject
 private const val job = "bharatboxFolder"
 private val folderLock = Any()
 private fun Context.prefs() = getSharedPreferences(job, Context.MODE_PRIVATE)
+private fun android.content.SharedPreferences.folders(): Set<String> =
+    BackupPolicy.folders(getString("folder",null),getStringSet("folders",null))
+
+private fun android.content.SharedPreferences.canAppend(input: JSONObject): Boolean {
+    val current = open(getString("config", null) ?: return false)
+    return BackupPolicy.canAppend(current.getString("mode"),current.getString("origin"),
+        current.getString("cookie"),input.getString("origin"),input.getString("cookie"))
+}
+
 private fun key(): SecretKey {
     val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
     (store.getKey(job, null) as? SecretKey)?.let { return it }
@@ -47,11 +56,13 @@ private fun open(value: String): JSONObject {
 private fun Context.stopFolder(expected: String? = null, status: String = "Off") = synchronized(folderLock) {
     val state = prefs()
     if (expected != null && expected != state.getString("id", null)) return@synchronized
-    val old = state.getString("folder", null)
+    val old = state.folders()
     check(state.edit().clear().putString("status", status).commit())
     WorkManager.getInstance(this).cancelUniqueWork(job)
-    if (old != null) runCatching {
-        contentResolver.releasePersistableUriPermission(Uri.parse(old), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    for (folder in old) {
+        runCatching {
+            contentResolver.releasePersistableUriPermission(Uri.parse(folder), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
     }
     Unit
 }
@@ -98,7 +109,7 @@ class FolderPicker(private val activity: MainActivity) {
     }
     private fun stageMedia(id: String): String {
         val (uri,length) = pocketFiles.getValue(id)
-        require(length in 1L..536870912L && activity.cacheDir.usableSpace > length + 16777216L)
+        require(length in 1L..4294967295L && activity.cacheDir.usableSpace > length + 16777216L)
         val file = java.io.File.createTempFile("bb-media-", ".tmp", activity.cacheDir)
         try {
             val stream = activity.contentResolver.openInputStream(uri) ?: error("Media unavailable")
@@ -154,6 +165,10 @@ class FolderPicker(private val activity: MainActivity) {
                             }
                         }
                     }
+                    "canAppend" -> {
+                        val input = JSONObject(call.arguments as Map<*, *>)
+                        reply.success(runCatching { activity.prefs().canAppend(input) }.getOrDefault(false))
+                    }
                     "status" -> {
                         val prefs=activity.prefs()
                         val last=prefs.getLong("lastSuccess",0L)
@@ -163,7 +178,7 @@ class FolderPicker(private val activity: MainActivity) {
                             it.startsWith(BackupPolicy.pendingPrefix(generation))
                         }
                         reply.success(prefs.getString("status","Off")+"\nLast file saved: "+date+
-                            "\nOpen resumable uploads: "+pending)
+                            "\nFolders: "+prefs.folders().size+" · Open resumable uploads: "+pending)
                     }
                     "stop" -> {
                         config = null
@@ -203,6 +218,19 @@ class FolderPicker(private val activity: MainActivity) {
             require(uri.authority == "com.android.externalstorage.documents")
             val settings = open(encrypted)
             val mode = settings.getString("mode")
+            if (mode == "add") {
+                synchronized(folderLock) {
+                    val state = activity.prefs()
+                    // Revalidate after the picker. Never attach media to another session,
+                    // rotate the active generation or discard a partial upload.
+                    check(state.canAppend(settings))
+                    val folders = state.folders()
+                    activity.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    check(state.edit().putStringSet("folders",folders + uri.toString()).commit())
+                }
+                result.success(mode)
+                return
+            }
             require(mode == "watch" || mode == "import")
             val policy = BackupPolicy(settings.optBoolean("wifiOnly", true),
                 settings.optBoolean("chargingOnly", mode != "import"),
@@ -216,14 +244,16 @@ class FolderPicker(private val activity: MainActivity) {
                 .setConstraints(constraints).setInputData(workDataOf("id" to id)).build()
             synchronized(folderLock) {
                 val state = activity.prefs()
-                val old = state.getString("folder", null)
+                val old = state.folders()
                 // Do not clear the old job until the new grant has actually succeeded.
                 activity.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 check(state.edit().clear().putString("folder", uri.toString()).putString("config", encrypted)
                     .putString("id",id).putString("status","Queued · "+policy.description()).commit())
                 WorkManager.getInstance(activity).enqueueUniquePeriodicWork(job,ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,request)
-                if (old != null && old != uri.toString()) runCatching {
-                    activity.contentResolver.releasePersistableUriPermission(Uri.parse(old), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                for (folder in old - uri.toString()) {
+                    runCatching {
+                        activity.contentResolver.releasePersistableUriPermission(Uri.parse(folder), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
                 }
             }
             result.success(mode)
@@ -292,8 +322,10 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
             val body = connection.inputStream.bufferedReader().use { it.readText() }
             if (path.startsWith("drive/uploads?id=")) return org.json.JSONArray(body).optJSONObject(0) ?: JSONObject()
             return if (path == "drive/uploads") JSONObject(body) else JSONObject()
-        } catch (_: javax.net.ssl.SSLException) {
-            throw PinChanged()
+        } catch (error: javax.net.ssl.SSLException) {
+            if (BackupPolicy.trustFailure(error)) throw PinChanged()
+            // Retry interrupted TLS I/O with the same pin and partial upload receipt.
+            throw BatchPaused()
         } finally { connection.disconnect() }
     }
     private fun send(uri: Uri, name: String, size: Long, modified: Long, stamp: String, progress: (Long) -> Unit) {
@@ -390,22 +422,36 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                     return Result.retry()
                 }
             }
-            val root = Uri.parse(prefs.getString("folder",null))
-            val dirs = ArrayDeque<String>()
-            dirs.add(Docs.getTreeDocumentId(root))
+            val roots = synchronized(folderLock) {
+                check(active())
+                prefs.folders().map { Uri.parse(it) }
+            }
+            check(roots.isNotEmpty())
+            val dirs = ArrayDeque<Pair<Uri,String>>()
+            for (root in roots) dirs.add(root to Docs.getTreeDocumentId(root))
             val seen = mutableSetOf<String>()
             val cols = arrayOf("document_id","_display_name","_size","last_modified","mime_type")
             var total = prefs.getInt("count",0)
             while (dirs.isNotEmpty() && active()) {
-                val dir = dirs.removeFirst()
-                if (!seen.add(dir)) continue
+                val (root,dir) = dirs.removeFirst()
+                if (dir in seen) continue
                 val children = Docs.buildChildDocumentsUriUsingTree(root,dir)
-                ctx.contentResolver.query(children,cols,null,null,null)!!.use { cursor ->
+                // One missing SD card must not prevent the other roots from backing up.
+                val listing = try {
+                    ctx.contentResolver.query(children,cols,null,null,null)
+                } catch (_: Exception) { null }
+                if (listing == null) {
+                    failed++
+                    status("Folder unavailable · reconnect storage or check permissions")
+                    continue
+                }
+                seen.add(dir)
+                listing.use { cursor ->
                     while (cursor.moveToNext() && active()) {
                         val doc = cursor.getString(0) ?: continue
                         val name = cursor.getString(1) ?: continue
                         if (cursor.getString(4) == Docs.Document.MIME_TYPE_DIR) {
-                            if (!name.startsWith(".")) dirs.add(doc)
+                            if (!name.startsWith(".")) dirs.add(root to doc)
                             continue
                         }
                         val size = cursor.getLong(2)
@@ -450,7 +496,7 @@ class FolderWorker(private val ctx: Context, params: WorkerParameters) : Worker(
                 }
             }
             if (failed > 0 && (!once || runAttemptCount < 3)) {
-                status("Backup paused · retry scheduled")
+                status("$total saved · $failed unavailable · check folders, retry scheduled")
                 return Result.retry()
             }
             if (once && failed == 0 && active()) {

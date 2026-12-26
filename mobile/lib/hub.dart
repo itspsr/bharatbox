@@ -177,7 +177,7 @@ extension _Browser on PocketInbox {
         if(request.method!='POST'||path!='$base/upload'){out.statusCode=404;return;}
         if(writing){out.statusCode=409;return;}
         final length=request.contentLength;
-        if(length<1||length>pocketLimit){out.statusCode=413;return;}
+        if(length<1||length>pocketBrowserLimit){out.statusCode=413;return;}
         final parts=Uri.decodeComponent(request.headers.value('X-Pocket-Name')??'').split('/').map(_safeName).toList();
         if(parts.length>24){out.statusCode=400;return;}
         writing=true;
@@ -194,8 +194,28 @@ extension _Browser on PocketInbox {
           final tmp=File('${directory.path}/.${base64Url.encode(_bytes(9))}.part');
           await tmp.create(exclusive:true);
           try{
-            await request.cast<List<int>>().timeout(const Duration(seconds:60)).pipe(tmp.openWrite());
-            if(await tmp.length()!=length||!active()||await dest.exists())throw StateError('Interrupted');
+            final sink=await tmp.open(mode:FileMode.write);
+            try{
+              var written=0,nextCheck=4*1024*1024;
+              await for(final bytes in request.timeout(const Duration(seconds:60))){
+                if(!active() || written+bytes.length>length)throw StateError('Interrupted');
+                if(written+bytes.length>=nextCheck){
+                  if((ready!=null&&!await ready!())||
+                      (space!=null&&await space!()<length-written+16777216)){
+                    out.statusCode=507;
+                    return;
+                  }
+                  nextCheck=written+bytes.length+4*1024*1024;
+                }
+                if(!active())throw StateError('Stopped');
+                await sink.writeFrom(bytes);
+                written+=bytes.length;
+              }
+              await sink.flush();
+            }finally{await sink.close();}
+            if(await tmp.length()!=length||!active()||(ready!=null&&!await ready!())||
+                await FileSystemEntity.type(dest.path,followLinks:false)!=FileSystemEntityType.notFound||
+                !active())throw StateError('Interrupted');
             await tmp.rename(dest.path);
             try{
               await _mirror(dest,second,active);

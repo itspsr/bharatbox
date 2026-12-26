@@ -40,7 +40,8 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
   String language='EN';
   bool manual=false,checking=false;
   String signature='';
-  bool manage=false,watching=false;
+  bool manage=false,watching=false,extended=false;
+  Duration get window=>pocketWindow(extended:extended,browser:web||manage);
   String primary='',mirror='';
   List<Map> drives=[];
   Future<List<Map>> scan() async => await device.invokeListMethod<Map>('volumes')??[];
@@ -222,9 +223,9 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
       await checkStorage(second,drives.firstWhere((v)=>v['path']==mirror)['free'] as int);
     }
     if(!mounted||ticket!=generation)return;
-    final newPair=await inbox!.start(InternetAddress(ip),web:web,manage:manage,batch:true,second:second);
+    final newPair=await inbox!.start(InternetAddress(ip),duration:window,web:web,manage:manage,batch:true,second:second);
     if(background){
-      try{await device.invokeMethod<bool>('background',true);}
+      try{await device.invokeMethod<bool>('background',window.inMinutes>30?'extended':true);}
       catch(_){await inbox!.stop();message='Background receiver unavailable. Try with the switch off.';return;}
     }
     if(!mounted || ticket!=generation){await inbox!.stop();await endService();return;}
@@ -252,12 +253,12 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     if(!mounted)return;
     final approved=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Start automatic backup?'),
-      content:Text('Send photos and videos from $path and subfolders to ${target.host} on this Wi-Fi. Keep both phones open. Up to 30 minutes, 512 MiB per file. Identical new Pocket copies with the same name are verified and reused. Earlier library files may still create duplicates.'),
+      content:Text('Send photos and videos from $path and subfolders to ${target.host} on this Wi-Fi. Keep both phones open. Check for up to ${window.inMinutes} minutes, until the receiver stops. Each file must be smaller than 4 GiB. The sender needs temporary space for one file. Identical new Pocket copies with the same name are verified and reused. Earlier library files may still create duplicates.'),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
         FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Start backup'))]));
     if(!mounted||approved!=true)return;
     setState(()=>watching=true);
-    final session=MediaSession(folder,target,DateTime.now().add(const Duration(minutes:30)),
+    final session=MediaSession(folder,target,DateTime.now().add(window),
         ()=>mounted&&watching,progress:progress);
     try{
       while(session.running){
@@ -348,6 +349,18 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
             'पुराने फ़ोन में ड्राइव लगाएँ। नाम जाँचकर Create Personal Cloud दबाएँ। दूसरे फ़ोन पर QR स्कैन करें, फ़ोल्डर चुनें और Start backup दबाएँ। दोनों फ़ोन एक ही वाई-फ़ाई पर रखें।':
             language=='বাংলা'?'পুরনো ফোনে ড্রাইভ লাগান। নাম দেখে Create Personal Cloud চাপুন। অন্য ফোনে QR স্ক্যান করে ফোল্ডার বাছুন এবং Start backup চাপুন। দুই ফোন একই ওয়াই-ফাইয়ে রাখুন।':
             'Connect a drive to the spare phone. Check its name, then choose Create Personal Cloud. Scan the QR on your everyday phone.')),
+          ExpansionTile(title:const Text('Set up a spare phone in five steps'),children:[
+            const ListTile(leading:Text('1'),title:Text('Use this phone as storage'),
+              subtitle:Text('Connect both phones to the same private Wi-Fi. Keep the spare phone cool and charged.')),
+            ListTile(leading:const Text('2'),title:const Text('Choose a drive below'),
+              subtitle:Text(drives.where((v)=>v['path']==primary).map(label).firstOrNull??'Connect a drive and tap Detect drives.')),
+            const ListTile(leading:Text('3'),title:Text('Tap Create Personal Cloud'),
+              subtitle:Text('Check the drive name first. A new QR appears for this session.')),
+            const ListTile(leading:Text('4'),title:Text('Pair your everyday phone'),
+              subtitle:Text('Open Pocket Server there. Tap Send files, choose one test photo, scan the QR and confirm.')),
+            const ListTile(leading:Text('5'),title:Text('Check the photo'),
+              subtitle:Text('Stop the receiver, export the test photo from Pocket inbox and open it. Keep the original. Then start again and scan for automatic backup.')),
+          ]),
           if(message.isNotEmpty)Text(message),
           Text('Back up this phone',style:Theme.of(context).textTheme.titleLarge),
           const Text('On the same Wi-Fi, scan the other phone’s Pocket QR and choose a media folder.'),
@@ -362,9 +375,12 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
         const Text('App folders are erased on uninstall. Stop transfers and eject USB in Android settings.'),
         FilledButton.icon(onPressed:busy||stopping||inbox==null?null:()=>run(receive),icon:const Icon(Icons.wifi),label:const Text('Create Personal Cloud')),
         ExpansionTile(title:const Text('Optional browser and background access'),children:[
-        SwitchListTile(value:manage,onChanged:busy?null:(v)=>setState((){manage=v;if(v)web=false;}),title:const Text('Browser file access'),subtitle:const Text('Anyone with the link can read the entire selected Pocket inbox and upload. Unencrypted HTTP · trusted Wi-Fi only.')),
-        SwitchListTile(value:background,onChanged:busy?null:(v)=>setState(()=>background=v),title:const Text('Background receiver'),subtitle:const Text('Experimental · up to 30 minutes with Android foreground service')),
-        if(!manage)SwitchListTile(value:web,onChanged:busy?null:(v)=>setState(()=>web=v),title:const Text('Browser dashboard'),subtitle:const Text('Progress only over local HTTP. Use trusted Wi-Fi.')),
+        if(!manage&&!web)SwitchListTile(value:extended,onChanged:busy?null:(v)=>setState(()=>extended=v),
+          title:const Text('Two-hour QR session'),
+          subtitle:const Text('Turn on on both phones for longer backups. Anyone with this QR can send files until you stop. Browser access stays limited to 30 minutes.')),
+        SwitchListTile(value:manage,onChanged:busy?null:(v)=>setState((){manage=v;if(v){web=false;extended=false;}}),title:const Text('Browser file access'),subtitle:const Text('Anyone with the link can read the entire selected Pocket inbox and upload. Unencrypted HTTP · trusted Wi-Fi only.')),
+        SwitchListTile(value:background,onChanged:busy?null:(v)=>setState(()=>background=v),title:const Text('Background receiver'),subtitle:Text('Keep receiving with the screen off for up to ${window.inMinutes} minutes. Uses extra battery. Android may stop it earlier.')),
+        if(!manage)SwitchListTile(value:web,onChanged:busy?null:(v)=>setState((){web=v;if(v)extended=false;}),title:const Text('Browser dashboard'),subtitle:const Text('Progress only over local HTTP. Use trusted Wi-Fi.')),
         ]),
         ]else ...[
           Text('Automatic backup',style:Theme.of(context).textTheme.titleLarge),
@@ -377,14 +393,14 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
         Text(pair==null?'Your local inbox':'Ready to receive',style:const TextStyle(fontSize:24,color:Colors.white)),
         const SizedBox(height:10),
         if(pair==null)...[
-          const Text('Use two phones on the same trusted Wi-Fi. Up to 512 MiB per file. Keep the sender open.',style:TextStyle(color:Colors.white),textAlign:TextAlign.center),
+          const Text('Use two phones on the same trusted Wi-Fi. QR files must be smaller than 4 GiB. Keep the sender open.',style:TextStyle(color:Colors.white),textAlign:TextAlign.center),
           const SizedBox(height:16),
           TextButton(onPressed:busy?null:()=>run(()=>send()),child:const Text('Send files',style:TextStyle(color:Colors.white))),
         ]else...[
           Text(drives.where((v)=>v['path']==primary).map(label).firstOrNull??'Check storage',style:const TextStyle(color:Colors.white)),
           Container(color:Colors.white,child:QrImageView(data:pair!.code,size:210)),
           const SizedBox(height:10),
-          const Text('Private QR · multiple files · 30 minutes\nOn the other phone choose Scan QR for automatic backup or Send files. Keep this code private.',textAlign:TextAlign.center,style:TextStyle(color:Colors.white)),
+          Text('Private QR · multiple files · ${window.inMinutes} minutes\nOn the other phone choose Scan QR for automatic backup or Send files. Keep this code private.',textAlign:TextAlign.center,style:const TextStyle(color:Colors.white)),
           if(inbox?.dashboard!=null)SelectableText(inbox!.dashboard!,style:const TextStyle(color:Colors.white)),
           FilledButton(onPressed:stopping?null:()=>stop(),child:const Text('Stop receiver')),
         ],

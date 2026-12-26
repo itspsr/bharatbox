@@ -49,3 +49,7 @@ CREATE TABLE IF NOT EXISTS photo_archive (
   PRIMARY KEY(owner_id,item_id),
   FOREIGN KEY(owner_id,item_id) REFERENCES drive_items(owner_id,id) ON DELETE CASCADE
 );
+
+ALTER TABLE albums ADD COLUMN IF NOT EXISTS takeout_path text;
+CREATE UNIQUE INDEX IF NOT EXISTS takeout_album_identity ON albums(owner_id,takeout_path)
+WHERE takeout_path IS NOT NULL;

@@ -11,8 +11,20 @@ import { DriveDialog } from './drive-dialog';
 import { type Photo, type Album, photoCollections as collections, galleryBatchSize,
   duplicateSummary, groupGallery, matchesCollection, metadataMatcher, memoryMatches, takenDate, parseLocalRanking } from './photo-library';
 
+async function pages(){
+  const photos=new Map<string,Photo>();
+  let next:string|null=null;
+  do {
+    const page:{items:Photo[],next:string|null}=await request('collections?limit=500'+(next?'&after='+encodeURIComponent(next):''));
+    if(page.next && page.next===next) throw new Error('Gallery cursor did not advance');
+    for(const photo of page.items) photos.set(photo.id,photo);
+    next=page.next;
+  } while(next);
+  return Array.from(photos.values());
+}
+
 async function library() {
-  const [photos, albums] = await Promise.all([request<Photo[]>('collections'), request<Album[]>('albums')]);
+  const [photos, albums] = await Promise.all([pages(), request<Album[]>('albums')]);
   return { photos, albums };
 }
 
