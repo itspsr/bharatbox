@@ -7,6 +7,51 @@ from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
 
+class ProjectHandler(SimpleHTTPRequestHandler):
+    def translate_path(self,path):
+        return super().translate_path(path.removeprefix('/bharatbox/') if path.startswith('/bharatbox/') else path)
+
+def keyboard_and_locale(browser,base):
+    with browser.new_context(locale='hi-IN',reduced_motion='reduce') as context:
+        page=context.new_page()
+        page.goto(base+'/')
+        expect(page.locator('html')).to_have_attribute('lang','en')
+        theme=page.locator('.theme')
+        for _ in range(20):
+            page.keyboard.press('Tab')
+            if theme.evaluate('e=>document.activeElement===e'):
+                break
+        expect(theme).to_be_focused()
+        before=theme.get_attribute('aria-pressed')
+        page.keyboard.press('Enter')
+        after='false' if before=='true' else 'true'
+        expect(theme).to_have_attribute('aria-pressed',after)
+        page.reload()
+        expect(theme).to_have_attribute('aria-pressed',after)
+        paths={'en':'','hi':'hi/','hi-Latn':'hinglish/'}
+        for lang,path in paths.items():
+            page.goto(base+'/'+path)
+            for other,suffix in paths.items():
+                expect(page.locator(f'link[hreflang="{other}"]')).to_have_attribute('href','https://bharatbox.cloud/'+suffix)
+                if other!=lang:
+                    page.select_option('#language',value=other)
+                    page.wait_for_url(base+'/'+suffix)
+                    expect(page.locator('html')).to_have_attribute('lang',other)
+                    page.goto(base+'/'+path)
+            video=page.locator('video[src$="sheets.mp4"]')
+            expect(video).to_have_accessible_name(re.compile(r'\S'))
+            expect(video).to_have_attribute('controls','')
+            video.focus()
+            expect(video).to_be_focused()
+            video.press('Space')
+            expect(video).to_have_js_property('paused',False)
+            video.press('Space')
+            expect(video).to_have_js_property('paused',True)
+        page.goto(base+'/hi/#downloads')
+        heading=page.locator('#downloads h2')
+        expect(heading).to_be_focused()
+        expect(heading).to_be_in_viewport()
+
 def landing(page,base,width):
     errors=[]
     def error(exc):
@@ -241,10 +286,11 @@ def check_pages(page, base, width):
     print(f"Setup pages passed at {width}px")
 
 
-with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(__import__("pathlib").Path(__file__).resolve().parents[1]/"docs"))) as server:
+with ThreadingHTTPServer(("127.0.0.1", 0), partial(ProjectHandler, directory=str(__import__("pathlib").Path(__file__).resolve().parents[1]/"docs"))) as server:
     Thread(target=server.serve_forever, daemon=True).start()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=os.getenv("CHROME_PATH"))
+        keyboard_and_locale(browser,f"http://127.0.0.1:{server.server_port}/bharatbox")
         tab = browser.new_page(permissions=["clipboard-read", "clipboard-write"])
         def github(route):
             if "/commits?" in route.request.url:

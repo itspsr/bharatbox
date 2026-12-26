@@ -22,3 +22,7 @@ curl -f http://localhost:8080/api/health
 ```
 
 Open <http://localhost:8080> and register locally before sharing. Use [phone setup](REMOTE_ACCESS.md). Test an ordinary photo first. For sensitive personal copies use Vault only after testing recovery with a disposable file. Keep the recovery key offline. Never run a volume purge to resolve startup errors. Use docker compose logs and docker compose stop. Review [backup](BACKUP.md) before upgrading.
+
+## Practice recovery
+
+Before using family photos, [restore a disposable sample image](RECOVERY_DRILL.md) with the desktop Backup Drive wizard.
