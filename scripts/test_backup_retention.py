@@ -45,4 +45,3 @@ class Retention(unittest.TestCase):
                 result=maintain(base/'data',base/'drive','fixture')
             after=json.loads(subprocess.check_output(cmd+['snapshots','--json'],stderr=subprocess.DEVNULL))
             self.assertEqual(before,after);self.assertFalse(result['applied'])
-
