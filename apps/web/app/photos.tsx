@@ -7,6 +7,8 @@ import { Readers, Incoming, readPeople } from './photo-tools';
 import { Thumbnail } from './file-preview';
 import { ShareDialog } from './share-dialog';
 import { request } from './api';
+import {scrollWindowY} from './gallery-render';
+import {changePhoto,withoutPhotos,type PhotoChange} from './photo-optimistic';
 import { DriveDialog } from './drive-dialog';
 
 import { type Photo, type Album, photoCollections as collections,
@@ -51,7 +53,7 @@ function GalleryWindow({sections,gridSize,render}:{
     const measure=()=>{
       frame=0;
       const rect=node.getBoundingClientRect();
-      const y=Math.floor(-rect.top),height=window.innerHeight,width=Math.floor(rect.width);
+      const y=scrollWindowY(-rect.top),height=window.innerHeight,width=Math.floor(rect.width);
       setViewport(old=>old.width===width&&old.y===y&&old.height===height?old:{width,height,y});
     };
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};
@@ -84,7 +86,7 @@ function GalleryWindow({sections,gridSize,render}:{
     return {groups,total};
   },[sections,columns,stride]);
   const start=Math.max(0,y-2*stride);
-  const end=Math.max(0,y)+height+2*stride;
+  const end=Math.max(0,y)+height+2*stride+64;
   const mounted=[];
   // Binary search also bounds work for thousands of one-photo days.
   let first=0,last=layout.groups.length;
@@ -129,6 +131,8 @@ export function Photos() {
   const [selectionMode,setSelectionMode]=useState(false);
   const [selectedIds,setSelectedIds]=useState<Set<string>>(new Set());
   const [undoIds,setUndoIds]=useState<string[]>([]);
+  const [undoPhoto,setUndoPhoto]=useState<PhotoChange>();
+  const pendingMutation=useRef(false);
   const [memoryHidden,setMemoryHidden]=useState(false);
   const [personNames,setPersonNames]=useState<Record<number,string>>({});
   const [localRanking,setLocalRanking]=useState<{query:string;ids:string[]}|null>(null);
@@ -208,15 +212,33 @@ export function Photos() {
   function toggleSelection(id:string){
     setSelectedIds(old=>{const next=new Set(old);if(next.has(id))next.delete(id);else next.add(id);return next;});
   }
+  async function optimistic(change:PhotoChange,isUndo=false){
+    if(busy||pendingMutation.current)return;
+    pendingMutation.current=true;setBusy(true);setMessage('');
+    const before=photos;
+    setLibrary(current=>({...current,photos:changePhoto(current.photos,change)}));
+    try{
+      if(change.kind==='favourite')await request('collections/'+change.id+'/favourites','PUT',{enabled:change.enabled});
+      else await request('albums/'+change.key+'/photos/'+change.id,change.enabled?'PUT':'DELETE');
+      setUndoPhoto(isUndo?undefined:{...change,enabled:!change.enabled});
+      setMessage(isUndo?'Change undone.':'Photo updated.');
+    }catch{
+      setLibrary(current=>({...current,photos:before}));
+      setMessage('Photo change could not be confirmed. Previous view restored; refresh to check server state.');
+    }finally{pendingMutation.current=false;setBusy(false);}
+  }
   async function trashItems(ids:string[]){
-    if(!ids.length||!window.confirm('Move '+ids.length+' selected item'+(ids.length===1?'':'s')+' to Trash? You can restore from Trash.'))return;
-    setSlideshow(false);setSelected('');
-    await run(async()=>{
-      const moved:string[]=[];
+    if(busy||pendingMutation.current||!ids.length||!window.confirm('Move '+ids.length+' selected item'+(ids.length===1?'':'s')+' to Trash? You can restore from Trash.'))return;
+    pendingMutation.current=true;setBusy(true);setMessage('');setSlideshow(false);setSelected('');
+    const before=photos;
+    setLibrary(current=>({...current,photos:withoutPhotos(current.photos,ids)}));
+    const moved:string[]=[];
+    try{
       for(const id of ids){try{await request('drive/items/'+id+'/trash','POST');moved.push(id);}catch{/* Report below. */}}
+      setLibrary(current=>({...current,photos:withoutPhotos(before,moved)}));
       setUndoIds(moved);setSelectedIds(new Set());setSelectionMode(false);
-      setMessage(moved.length+' moved to Trash.'+(moved.length<ids.length?' '+(ids.length-moved.length)+' could not be moved.':''));
-    });
+      setMessage(moved.length+' moved to Trash.'+(moved.length<ids.length?' '+(ids.length-moved.length)+' could not be confirmed; previous view restored for these items.':''));
+    }finally{pendingMutation.current=false;setBusy(false);}
   }
   async function undoTrash(){
     await run(async()=>{
@@ -379,6 +401,7 @@ export function Photos() {
       <button onClick={()=>void request<{queued:number}>('photos/jobs/backfill','POST').then(r=>{setMessage(r.queued+' older photos queued');void loadJobs()}).catch(()=>setMessage('Could not queue older photos.'))}>Process older photos (up to 100)</button>
       <button onClick={()=>void request('photos/jobs/pause','PUT',{paused:!jobs.paused}).then(loadJobs).catch(()=>setMessage('Could not change processing preference.'))}>{jobs.paused?'Resume older photos':'Pause older photos'}</button>
     </details>}
+    {undoPhoto&&!active&&!movie&&<div className="bb-collections"><button disabled={busy} onClick={()=>void optimistic(undoPhoto,true)}>Undo photo change</button><button onClick={()=>setUndoPhoto(undefined)}>Dismiss</button></div>}
     {undoIds.length>0 && <div className="bb-collections"><button disabled={busy} onClick={()=>void undoTrash()}>Undo move to Trash ({undoIds.length})</button><button onClick={()=>setUndoIds([])}>Dismiss</button></div>}
     {selectionMode&&<div className="bb-collections" role="group" aria-label="Selected photos and videos">
       <strong>{selectedIds.size} selected</strong><button disabled={busy||selectedIds.size===0} onClick={()=>void trashItems([...selectedIds])}>Move selected to Trash</button>
@@ -432,7 +455,7 @@ export function Photos() {
           });}}>{active.archived?'Unarchive':'Archive'}</button>
           <button onClick={()=>step(-1)}>← Previous</button><button onClick={()=>step(1)}>Next →</button>
           <button onClick={()=>setZoom(!zoom)}>{zoom?'Fit':'Zoom'}</button>
-          <button disabled={busy} aria-pressed={active.labels.includes('favourites')} onClick={()=>void run(()=>request('collections/'+active.id+'/favourites','PUT',{enabled:!active.labels.includes('favourites')}))}>{active.labels.includes('favourites')?'♥ Favourite':'♡ Favourite'}</button>
+          <button disabled={busy} aria-pressed={active.labels.includes('favourites')} onClick={()=>void optimistic({id:active.id,kind:'favourite',key:'favourites',enabled:!active.labels.includes('favourites')})}>{active.labels.includes('favourites')?'♥ Favourite':'♡ Favourite'}</button>
           <button disabled={busy} onClick={()=>setSharing(true)}>Share original</button>
           <a download href={'/api/drive/files/'+active.id}>Download</a>
         </div>
@@ -448,6 +471,7 @@ export function Photos() {
         View on OpenStreetMap (shares coordinates)
       </a>}
       {status}
+      {undoPhoto&&<div className="bb-collections"><button disabled={busy} onClick={()=>void optimistic(undoPhoto,true)}>Undo photo change</button><button onClick={()=>setUndoPhoto(undefined)}>Dismiss</button></div>}
       <fieldset disabled={busy} className="mt-4 grid gap-2">
         <legend>Collections &amp; albums</legend>
         {collections.filter(([k])=>['selfies','portraits','documents'].includes(k)).map(([k,label])=>{
@@ -458,8 +482,7 @@ export function Photos() {
         {!albums.length && <p>Create an album from the timeline first.</p>}
         {albums.map(a => <label key={a.id} className="flex items-center gap-2">
           <input type="checkbox" checked={active.albums.includes(a.id)} onChange={e => {
-            const method = e.target.checked ? 'PUT' : 'DELETE';
-            void run(() => request('albums/' + a.id + '/photos/' + active.id, method));
+            void optimistic({id:active.id,kind:'album',key:a.id,enabled:e.target.checked});
           }} />{a.name}{a.shared && ' (shared)'}
         </label>)}
       </fieldset>

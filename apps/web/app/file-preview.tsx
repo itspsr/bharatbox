@@ -1,8 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
-import {decode,isBlurhashValid} from 'blurhash';
+import { memo,useEffect, useRef, useState } from 'react';
+import {PlaceholderCache,placeholderEdge} from './gallery-render';
 import { DriveDialog } from './drive-dialog';
 import { driveFilePath, type Item } from './drive-model';
 
@@ -55,24 +55,27 @@ export function isPicture(item: Item) {
   return item.kind === 'file' && /\.(jpe?g|png|webp|gif)$/i.test(item.name) && Number(item.bytes) <= 33554432;
 }
 
-export function Thumbnail({ src, blurhash, color }: { src: string; blurhash?:string|null; color?:string|null }) {
+const placeholders=new PlaceholderCache();
+export const Thumbnail=memo(function Thumbnail({ src, blurhash, color }: { src: string; blurhash?:string|null; color?:string|null }) {
   const [failed,setFailed] = useState(false);
   const [loaded,setLoaded] = useState(false);
   const canvas=useRef<HTMLCanvasElement>(null);
   useEffect(()=>{
-    if(!canvas.current||!blurhash||!isBlurhashValid(blurhash).result)return;
+    if(!canvas.current||!blurhash)return;
+    const pixels=placeholders.get(blurhash);
+    if(!pixels)return;
     const context=canvas.current.getContext('2d');
     if(!context)return;
-    context.putImageData(new ImageData(new Uint8ClampedArray(decode(blurhash,24,24)),24,24),0,0);
+    context.putImageData(new ImageData(pixels,placeholderEdge,placeholderEdge),0,0);
   },[blurhash]);
   if(failed)return <span className="block p-3 text-xs">Preview unavailable</span>;
   const image=<Image unoptimized src={src} alt="" width={480} height={360} loading="lazy"
     onLoad={()=>setLoaded(true)} onError={()=>setFailed(true)}/>;
   if(!blurhash&&!color)return image;
   return <span className="bb-progressive" data-loaded={loaded} style={{backgroundColor:color&&/^#[0-9a-f]{6}$/i.test(color)?color:undefined}}>
-    {blurhash&&<canvas ref={canvas} width={24} height={24} aria-hidden="true"/>}{image}
+    {blurhash&&<canvas ref={canvas} width={placeholderEdge} height={placeholderEdge} aria-hidden="true"/>}{image}
   </span>;
-}
+});
 
 function PDF({endpoint}:{endpoint:string}){
   const [url,setUrl]=useState('');
