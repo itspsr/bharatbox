@@ -190,7 +190,11 @@ with sync_playwright() as playwright:
             page.goto(result)
             expect(page.get_by_role("status")).to_have_text("Shared files saved in My files.")
             page.get_by_role("link",name="Open BharatBox").click()
-            expect(page.get_by_role("button",name=name,exact=True)).to_be_visible()
+            shared_file=page.get_by_role("link",name=name,exact=True)
+            expect(shared_file).to_be_visible()
+            with page.expect_download() as shared_download:
+                shared_file.click()
+            assert shared_download.value.path().read_bytes()==b"PWA fixture"
             denied=context.request.post(base+"/share-target",headers={"Origin":"https://example.invalid"},multipart={"files":{"name":"blocked.txt","mimeType":"text/plain","buffer":b"blocked"}},max_redirects=0)
             assert denied.status==303 and "status=invalid" in denied.headers["location"]
             print("PASS Chromium PWA real multipart share, visible Drive file and cross-origin rejection")
