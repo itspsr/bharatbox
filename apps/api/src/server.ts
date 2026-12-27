@@ -250,7 +250,7 @@ class BharatBoxController {
   @Get('admin/activity')
   async adminActivity(@Req() req:Request){
     if(!(await account(req)).is_admin)throw new ForbiddenException();
-    return (await db.query('SELECT owner_id AS "accountId",category,operation,recorded_at AS "recordedAt" FROM account_activity ORDER BY sequence DESC LIMIT 1000')).rows;
+    return (await db.query('SELECT sequence::text,owner_id AS "accountId",category,operation,recorded_at AS "recordedAt" FROM account_activity ORDER BY sequence DESC LIMIT 1000')).rows;
   }
 
   @Get('admin/users')

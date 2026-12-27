@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {request} from './api';
+import {activityCsv,type ActivityRecord} from './activity-export';
 
 type Policy={disabled?:boolean;days?:number;count?:number};
 const labels:Record<string,string>={
@@ -26,13 +27,14 @@ export function ActivityPolicy(){
     try{setPolicy(await request<Policy>('admin/retention','PUT',p));setNotice('Settings saved.');}
     catch{setNotice('Could not save. Check your limits and retry.');}
   }
-  async function archive(){
+  async function archive(format:'csv'|'json'){
     try{
-      const items=await request<{sequence:string}[]>('admin/archive?after='+after);
+      const items=await request<(ActivityRecord & {sequence:string})[]>('admin/archive?after='+after);
       const last=items.at(-1);
       if(!last){setAfter('0');setNotice('No further archived records. Next export starts at the beginning.');return;}
-      const url=URL.createObjectURL(new Blob([JSON.stringify(items)],{type:'application/json'}));
-      const link=document.createElement('a');link.href=url;link.download='activity-'+last.sequence+'.json';link.click();
+      const csv=format==='csv';
+      const url=URL.createObjectURL(new Blob([csv?activityCsv(items):JSON.stringify(items)],{type:csv?'text/csv;charset=utf-8':'application/json'}));
+      const link=document.createElement('a');link.href=url;link.download='activity-'+last.sequence+'.'+format;link.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
       setAfter(last.sequence);setNotice('Export requested. Choose export again for the next page.');
     }catch{setNotice('Export failed. Please retry.');}
@@ -49,7 +51,9 @@ export function ActivityPolicy(){
       <button type="submit">Save limits</button>
       <button type="button" onClick={()=>void save({disabled:true})}>Turn off</button>
     </form>}
-    <button type="button" onClick={()=>void archive()}>Export archived JSON (up to 1,000)</button>
+    <button type="button" onClick={()=>void archive('json')}>Export next archived page (JSON)</button>
+    <button type="button" onClick={()=>void archive('csv')}>Export next archived page (CSV)</button>
+    <button type="button" onClick={()=>{setAfter('0');setNotice('Next export starts at the beginning.');}}>Restart export</button>
     <p role="status">{notice}</p>
   </details>;
 }

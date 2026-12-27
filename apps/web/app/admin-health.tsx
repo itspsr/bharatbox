@@ -2,6 +2,7 @@
 import {HealthWarnings,ActivityPolicy} from './activity-policy';
 import {useState} from 'react';
 import {request} from './api';
+import {activityCsv,type ActivityRecord} from './activity-export';
 type Volume={totalBytes:string;freeBytes:string;low:boolean};
 type Report={alerts?:string[];videos:{ready:number;queued:number;failed:number;missing:number;active:number[]|null};version:string;uptimeSeconds:number;database:{reachable:boolean;bytes:string};containerVolume:Volume|null;dataVolume:Volume|null;media:Record<string,number>;pendingUploads:number;smart:{status:string;temperatureC:number|null}|null;backup:{lastSuccess:string}|null};
 const gib=(bytes:string)=>Number(bytes)/1073741824;
@@ -9,7 +10,8 @@ function VolumeStatus({name,volume}:{name:string;volume:Volume|null}){
  return <div><strong>{name}</strong><p>{volume?`${gib(volume.freeBytes).toFixed(1)} GiB free of ${gib(volume.totalBytes).toFixed(1)} GiB`:'Not available on this installation'}</p>{volume?.low&&<p role="alert">Low disk space. Check storage before uploading more files.</p>}</div>;
 }
 function download(value:unknown,name:string){
- const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));
+ const csv=name.endsWith('.csv');
+ const url=URL.createObjectURL(new Blob([csv?activityCsv(value as ActivityRecord[]):JSON.stringify(value,null,2)],{type:csv?'text/csv;charset=utf-8':'application/json'}));
  const link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 export function AdminHealth(){
@@ -47,7 +49,8 @@ export function AdminHealth(){
        <div><strong>Version and uptime</strong><p>{data.version} · {Math.floor(data.uptimeSeconds/60)} min</p></div>
       </div>
       <button onClick={()=>download(data,'bharatbox-health.json')}>Download health report</button>
-      <button onClick={()=>void request('admin/activity').then(value=>download(value,'bharatbox-activity.json')).catch(()=>setError('Activity export unavailable.'))}>Export recent activity (metadata only)</button>
+      <button onClick={()=>void request('admin/activity').then(value=>download(value,'bharatbox-activity.json')).catch(()=>setError('Activity export unavailable.'))}>Export recent activity (JSON)</button>
+      <button onClick={()=>void request<ActivityRecord[]>('admin/activity').then(value=>download(value,'bharatbox-activity.csv')).catch(()=>setError('Activity export unavailable.'))}>Export recent activity (CSV)</button>
    </>}
  </section>;
 }
