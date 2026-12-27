@@ -24,6 +24,12 @@ const cwd=await mkdtemp(join(tmpdir(),'bb-webdav-'));
 function run(command,args,env={},input){
   const result=spawnSync(command,args,{cwd,env:{PATH:process.env.PATH,HOME:cwd,...env},timeout:120000,input,encoding:'utf8'});
   // Client diagnostics can contain private values. Do not forward them to CI.
+  if(command==='litmus'){
+    for(const line of (result.stdout+'\n'+result.stderr).split('\n')){
+      const status=line.match(/^\s*(?:[0-9]+[.]\s*)?([a-zA-Z_][a-zA-Z_0-9]*)\s*[:.]?\s+((?:pass|FAIL|SKIPPED|WARNING)(?:\b|$))/i);
+      if(status)console.log('litmus '+status[1]+': '+status[2]);
+    }
+  }
   if(result.status!==0)throw new Error(command+' '+(command==='rclone'?args[0]:'compliance')+' failed ('+(result.error?.code??result.status)+')');
   return result.stdout;
 }
@@ -45,8 +51,8 @@ try{
   assert.equal(client('lsf','test:Camera').trim(),'');
   console.log('rclone round trip passed');
   if(process.argv.includes('--litmus')){
-    run('litmus',[url,email,appPassword]);
-    console.log('litmus passed');
+    run('litmus',['-k',url,email,appPassword],{TESTS:'basic copymove props http'});
+    console.log('litmus Class 1 suites passed (basic, copymove, props, http; locks are Class 2)');
   }
 }finally{
   await rm(cwd,{recursive:true,force:true});

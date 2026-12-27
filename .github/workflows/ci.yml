@@ -81,11 +81,11 @@ jobs:
 
             TEST_ORIGIN=http://localhost:8080 python /tests/browser_smart_photos.py
             exec python /tests/browser_setup.py'
-      - name: Exercise scoped WebDAV with an isolated rclone account
+      - name: Exercise scoped WebDAV with rclone and Class 1 litmus suites
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y rclone
-          node scripts/webdav-clients.mjs
+          sudo apt-get install -y rclone litmus
+          node scripts/webdav-clients.mjs --litmus
       - name: Compare online workspace through disposable MinIO and Postgres
         run: python -m scripts.backup.online_ci
       - run: node --test tests/restore.mjs

@@ -125,3 +125,20 @@ CREATE TABLE IF NOT EXISTS webdav_credentials (
   FOREIGN KEY(owner_id,folder_id) REFERENCES drive_items(owner_id,id)
 );
 CREATE INDEX IF NOT EXISTS webdav_owner ON webdav_credentials(owner_id);
+
+-- Namespace-qualified DAV metadata belongs to the account and resource, not its path.
+ALTER TABLE drive_items ADD COLUMN IF NOT EXISTS created_at timestamptz;
+ALTER TABLE drive_items ALTER COLUMN created_at SET DEFAULT now();
+CREATE TABLE IF NOT EXISTS webdav_properties (
+  owner_id uuid NOT NULL,
+  item_id uuid NOT NULL,
+  namespace text NOT NULL CHECK (length(namespace)<=512),
+  local_name text NOT NULL CHECK (length(local_name) BETWEEN 1 AND 128),
+  value text NOT NULL CHECK (octet_length(value)<=65536),
+  PRIMARY KEY(owner_id,item_id,namespace,local_name),
+  FOREIGN KEY(owner_id,item_id) REFERENCES drive_items(owner_id,id) ON DELETE CASCADE
+);
+
+-- Internal staged collection copies use normal upload expiry/cleanup, but the
+-- interactive resume endpoints cannot enumerate or complete these reservations.
+ALTER TABLE upload_sessions ADD COLUMN IF NOT EXISTS internal_copy boolean NOT NULL DEFAULT false;

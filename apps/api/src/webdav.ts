@@ -5,6 +5,7 @@ import type {Request,Response} from 'express';
 import {accountTransaction} from './auth';
 import type {PoolClient,QueryResult} from 'pg';
 import {pipeline} from 'node:stream/promises';
+import {randomUUID} from 'node:crypto';
 import type {Readable} from 'node:stream';
 import {ipKeyGenerator,rateLimit} from 'express-rate-limit';
 import {db,publicOrigin} from './request-auth';
@@ -12,6 +13,7 @@ import {digest,fileName,token} from './security';
 import * as drive from './drive';
 import * as storage from './storage';
 import {attachmentDisposition} from './preview';
+import {DavPropertyError,parseFind,parsePatch,reportProperties,propstat,emptyProperty,propertyKey,type Property,type FindRequest,type PatchOperation} from './dav-properties';
 
 const rootPath='/api/webdav/';
 const methods='OPTIONS, PROPFIND, GET, HEAD, PUT, MKCOL, COPY, MOVE, PROPPATCH, DELETE';
@@ -75,6 +77,81 @@ async function confirm(tx:PoolClient,owner:string,root:Item,path:string[],expect
   const current=await resolve(owner,root,path,tx);
   if(current?.id!==expected?.id||current?.object_key!==expected?.object_key)throw new DavError(412);
 }
+type CopyItem=Item&{depth:number};
+async function tree(q:PoolClient|typeof db,owner:string,id:string,recursive:boolean){
+  const rows=(await q.query<CopyItem>(`WITH RECURSIVE subtree AS (
+      SELECT id,owner_id,parent_id,name,kind,bytes,object_key,trashed_at,0 AS depth FROM drive_items WHERE owner_id=$1 AND id=$2 AND trashed_at IS NULL
+      UNION ALL SELECT d.id,d.owner_id,d.parent_id,d.name,d.kind,d.bytes,d.object_key,d.trashed_at,t.depth+1
+      FROM drive_items d JOIN subtree t ON d.parent_id=t.id WHERE d.owner_id=$1 AND d.trashed_at IS NULL AND $3 AND t.depth<64
+    ) SELECT * FROM subtree ORDER BY depth,id LIMIT 257`,[owner,id,recursive])).rows;
+  if(!rows.length)throw new DavError(404);
+  if(rows.length>256||rows.some(r=>r.depth>=64))throw new DavError(507);
+  return rows;
+}
+async function descends(tx:PoolClient,owner:string,id:string,ancestor:string){
+  const result=await tx.query(`WITH RECURSIVE chain AS (
+    SELECT id,parent_id FROM drive_items WHERE id=$1 AND owner_id=$2
+    UNION SELECT p.id,p.parent_id FROM drive_items p JOIN chain c ON p.id=c.parent_id WHERE p.owner_id=$2
+  ) SELECT 1 FROM chain WHERE id=$3`,[id,owner,ancestor]);
+  return !!result.rowCount;
+}
+let collectionCopyActive=false;
+async function copyTree(owner:string,root:Item,item:Item,parent:Item,name:string,existing:Item|undefined,
+  recursive:boolean,guard:(tx:PoolClient)=>Promise<void>){
+  if(collectionCopyActive)throw new DavError(503);
+  collectionCopyActive=true;
+  const sessions=new Map<string,string>();
+  try{
+    const snapshot=await accountTransaction(db,owner,async tx=>{
+      await guard(tx);
+      if(await descends(tx,owner,parent.id,item.id)||existing&&await descends(tx,owner,item.id,existing.id))throw new DavError(403);
+      return tree(tx,owner,item.id,recursive);
+    });
+    const total=snapshot.reduce((n,row)=>n+BigInt(row.bytes),0n);
+    if(total>512n*1024n*1024n)throw new DavError(507);
+    for(const row of snapshot){
+      if(row.kind!=='file'||!row.object_key)continue;
+      const session=await storage.startUpload(db,owner,root.id,'Copy staging '+randomUUID(),Number(row.bytes),null,true);
+      sessions.set(row.id,session.id);
+      await recordVaultRequest(db,owner,row.name);
+      const object=await storage.readObject(row.object_key);
+      if(!object.Body)throw new DavError(404);
+      await streamDavParts(object.Body as Readable,Number(row.bytes),storage.partBytes,
+        (part,data)=>storage.putPart(db,owner,session.id,part,data,true));
+    }
+    await accountTransaction(db,owner,async tx=>{
+      await guard(tx);
+      const current=await tree(tx,owner,item.id,recursive);
+      if(JSON.stringify(current)!==JSON.stringify(snapshot))throw new DavError(412);
+      if(await descends(tx,owner,parent.id,item.id)||existing&&await descends(tx,owner,item.id,existing.id))throw new DavError(403);
+      if(existing)await tx.query('UPDATE drive_items SET trashed_at=now() WHERE owner_id=$1 AND id=$2',[owner,existing.id]);
+      const mapped=new Map<string,string>();
+      for(const row of snapshot){
+        const destParent=row.id===item.id?parent.id:mapped.get(row.parent_id??'');
+        if(!destParent)throw new DavError(409);
+        const destName=row.id===item.id?name:row.name;
+        let target:string;
+        if(row.kind==='folder'){
+          target=(await tx.query<{id:string}>('INSERT INTO drive_items(owner_id,parent_id,name) VALUES($1,$2,$3) RETURNING id',[owner,destParent,destName])).rows[0].id;
+        }else{
+          const session=sessions.get(row.id);
+          if(!session)throw new DavError(409);
+          const updated=await tx.query('UPDATE upload_sessions SET parent_id=$1,name=$2 WHERE id=$3 AND owner_id=$4 AND internal_copy AND completed_item IS NULL',[destParent,destName,session,owner]);
+          if(!updated.rowCount)throw new DavError(409);
+          target=(await storage.finishUploadInTransaction(tx,owner,session,false,undefined,undefined,true)).id;
+          await tx.query('DELETE FROM upload_sessions WHERE id=$1 AND owner_id=$2 AND internal_copy',[session,owner]);
+        }
+        mapped.set(row.id,target);
+        await copyProperties(tx,owner,row.id,target);
+      }
+    });
+  }catch(error){
+    // If publication rolled back, completed storage objects still have their
+    // original durable reservation. Cancel now or let expiry recover them.
+    for(const id of sessions.values())await storage.cancelUpload(db,owner,id,true).catch(()=>{});
+    throw error;
+  }finally{collectionCopyActive=false;}
+}
 async function transfer(req:Request,owner:string,root:Item,path:string[],item:Item){
   const dest=destination(req.get('Destination'),publicOrigin);
   const parent=await resolve(owner,root,dest.slice(0,-1));
@@ -85,13 +162,14 @@ async function transfer(req:Request,owner:string,root:Item,path:string[],item:It
   if(!['T','F'].includes(overwrite))throw new DavError(400);
   if(existing&&overwrite==='F')throw new DavError(412);
   if(existing?.id===item.id&&(req.method==='COPY'||name===item.name))throw new DavError(403);
-  if(existing&&existing.kind!==item.kind)throw new DavError(409);
+  const depth=req.get('Depth')??'infinity';
+  if(!['0','infinity'].includes(depth)||req.method==='MOVE'&&item.kind==='folder'&&depth!=='infinity')throw new DavError(400);
   const guard=async(tx:PoolClient)=>{
     await confirm(tx,owner,root,path,item);
     await confirm(tx,owner,root,dest.slice(0,-1),parent);
     await confirm(tx,owner,root,dest,existing);
   };
-  if(req.method==='COPY'&&item.kind==='file'&&item.object_key){
+  if(req.method==='COPY'&&item.kind==='file'&&item.object_key&&(!existing||existing.kind==='file')){
     const session=await storage.startUpload(db,owner,parent.id,name,Number(item.bytes),existing?.id??null);
     try{
       await recordVaultRequest(db,owner,item.name);
@@ -99,26 +177,15 @@ async function transfer(req:Request,owner:string,root:Item,path:string[],item:It
       if(!object.Body)throw new DavError(404);
       await streamDavParts(object.Body as Readable,Number(item.bytes),storage.partBytes,
         (n,data)=>storage.putPart(db,owner,session.id,n,data));
-      await storage.finishUpload(db,owner,session.id,false,guard);
+      await storage.finishUpload(db,owner,session.id,false,guard,(tx,target)=>copyProperties(tx,owner,item.id,target));
     }catch(error){await storage.cancelUpload(db,owner,session.id).catch(()=>{});throw error;}
+  }else if(req.method==='COPY'){
+    await copyTree(owner,root,item,parent,name,existing,depth==='infinity',guard);
   }else{
     await accountTransaction(db,owner,async tx=>{
       await guard(tx);
-      if(req.method==='COPY'){
-        if(req.get('Depth')!=='0')throw new DavError(501);
-        if(existing)throw new DavError(409);
-        await drive.checkAvailableName(tx,owner,parent.id,name);
-        await tx.query('INSERT INTO drive_items(owner_id,parent_id,name) VALUES($1,$2,$3)',[owner,parent.id,name]);
-        return;
-      }
-      if(item.kind==='folder'){
-        if(existing&&existing.id!==item.id)throw new DavError(409);
-        const ancestors=await tx.query(`WITH RECURSIVE chain AS (
-          SELECT id,parent_id FROM drive_items WHERE id=$1 AND owner_id=$2
-          UNION SELECT p.id,p.parent_id FROM drive_items p JOIN chain c ON p.id=c.parent_id WHERE p.owner_id=$2
-        ) SELECT 1 FROM chain WHERE id=$3`,[parent.id,owner,item.id]);
-        if(ancestors.rowCount)throw new DavError(403);
-      }
+      if(item.kind==='folder'&&await descends(tx,owner,parent.id,item.id))throw new DavError(403);
+      if(existing&&existing.id!==item.id&&await descends(tx,owner,item.id,existing.id))throw new DavError(403);
       if(existing&&existing.id!==item.id){
         await tx.query('UPDATE drive_items SET trashed_at=now() WHERE owner_id=$1 AND id=$2',[owner,existing.id]);
       }
@@ -131,12 +198,82 @@ async function transfer(req:Request,owner:string,root:Item,path:string[],item:It
 function xml(value:string){return value.replace(/[<>&'"]/g,ch=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[ch]!));}
 function etag(item:Item){return '"'+digest(item.object_key??item.id)+'"';}
 function href(path:string[],folder:boolean){return rootPath+path.map(encodeURIComponent).join('/')+(folder&&path.length?'/':'');}
-function response(path:string[],item:Item&{modified_at?:Date}){
-  return '<D:response><D:href>'+xml(href(path,item.kind==='folder'))+'</D:href><D:propstat><D:prop>'+
-    '<D:displayname>'+xml(item.name)+'</D:displayname><D:resourcetype>'+(item.kind==='folder'?'<D:collection/>':'')+'</D:resourcetype>'+
-    (item.modified_at?'<D:getlastmodified>'+item.modified_at.toUTCString()+'</D:getlastmodified>':'')+
-    '<D:getcontentlength>'+item.bytes+'</D:getcontentlength><D:getetag>'+xml(etag(item))+'</D:getetag>'+
-    '</D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>';
+type ListingItem=Item&{modified_at?:Date;created_at?:Date};
+function liveProperties(item:ListingItem):Property[]{
+  const properties:Property[]=[];
+  const add=(local:string,value:string)=>properties.push({uri:'DAV:',local,value:'<D:'+local+'>'+value+'</D:'+local+'>'});
+  add('displayname',xml(item.name));add('resourcetype',item.kind==='folder'?'<D:collection/>':'');
+  if(item.modified_at)add('getlastmodified',item.modified_at.toUTCString());
+  if(item.created_at)add('creationdate',item.created_at.toISOString());
+  add('getcontentlength',item.bytes);add('getetag',xml(etag(item)));
+  if(item.kind==='file')add('getcontenttype','application/octet-stream');
+  add('supportedlock','');add('lockdiscovery','');
+  return properties;
+}
+async function deadProperties(owner:string,ids:string[]){
+  const result=await db.query<{item_id:string|null;namespace:string;local_name:string;value:string}>(`WITH tally AS (
+    SELECT coalesce(sum(octet_length(value)),0) AS bytes FROM webdav_properties WHERE owner_id=$1 AND item_id=ANY($2::uuid[])
+  ) SELECT item_id,namespace,local_name,value FROM webdav_properties CROSS JOIN tally
+    WHERE owner_id=$1 AND item_id=ANY($2::uuid[]) AND tally.bytes<=4194304
+    UNION ALL SELECT NULL::uuid,'','','' FROM tally WHERE bytes>4194304`,[owner,ids]);
+  const map=new Map<string,Property[]>();
+  for(const row of result.rows){
+    if(!row.item_id)throw new DavError(507);
+    const list=map.get(row.item_id)??[];
+    list.push({uri:row.namespace,local:row.local_name,value:row.value});map.set(row.item_id,list);
+  }
+  return map;
+}
+function response(path:string[],item:ListingItem,request:FindRequest,dead:Property[]){
+  return '<D:response><D:href>'+xml(href(path,item.kind==='folder'))+'</D:href>'+
+    reportProperties(request,[...liveProperties(item),...dead])+'</D:response>';
+}
+function patchStatus(operations:PatchOperation[],failure?:{index:number;status:number}){
+  const grouped=new Map<number,string[]>();
+  for(const [index,op] of operations.entries()){
+    const status=failure?(failure.index===index?failure.status:424):200;
+    const properties=grouped.get(status)??[];
+    properties.push(emptyProperty(op.name));grouped.set(status,properties);
+  }
+  return [...grouped].map(([status,values])=>propstat(values,status)).join('');
+}
+async function patchProperties(owner:string,root:Item,path:string[],item:Item,operations:PatchOperation[]){
+  return accountTransaction(db,owner,async tx=>{
+    await confirm(tx,owner,root,path,item);
+    const old=await tx.query<{namespace:string;local_name:string;value:string}>(
+      'SELECT namespace,local_name,value FROM webdav_properties WHERE owner_id=$1 AND item_id=$2',[owner,item.id]);
+    const planned=new Map<string,Property>(old.rows.map(row=>{
+      const prop={uri:row.namespace,local:row.local_name,value:row.value};return [propertyKey(prop),prop];
+    }));
+    let modified:Date|undefined;
+    for(const [index,op] of operations.entries()){
+      if(op.name.uri==='DAV:'){
+        if(op.name.local!=='getlastmodified'||op.operation!=='set')return patchStatus(operations,{index,status:403});
+        const text=op.text?.trim()??'';
+        const date=new Date(text);
+        if(!Number.isFinite(date.getTime())||date.toUTCString()!==text)return patchStatus(operations,{index,status:409});
+        modified=date;continue;
+      }
+      const key=propertyKey(op.name);
+      if(op.operation==='remove')planned.delete(key);
+      else planned.set(key,{...op.name,value:op.value});
+      if(planned.size>64||[...planned.values()].reduce((n,p)=>n+Buffer.byteLength(p.value),0)>65536)
+        return patchStatus(operations,{index,status:507});
+    }
+    // Validate the full patch first. The account lock and transaction make a
+    // multi-property update atomic, including timestamp compatibility writes.
+    await tx.query('DELETE FROM webdav_properties WHERE owner_id=$1 AND item_id=$2',[owner,item.id]);
+    for(const prop of planned.values())await tx.query(
+      'INSERT INTO webdav_properties(owner_id,item_id,namespace,local_name,value) VALUES($1,$2,$3,$4,$5)',
+      [owner,item.id,prop.uri,prop.local,prop.value]);
+    if(modified)await tx.query('UPDATE drive_items SET modified_at=$1 WHERE owner_id=$2 AND id=$3',[modified,owner,item.id]);
+    return patchStatus(operations);
+  });
+}
+async function copyProperties(tx:PoolClient,owner:string,source:string,target:string){
+  await tx.query('DELETE FROM webdav_properties WHERE owner_id=$1 AND item_id=$2',[owner,target]);
+  await tx.query(`INSERT INTO webdav_properties(owner_id,item_id,namespace,local_name,value)
+    SELECT owner_id,$3,namespace,local_name,value FROM webdav_properties WHERE owner_id=$1 AND item_id=$2`,[owner,source,target]);
 }
 export async function davCredentials(owner:string){
   return (await db.query('SELECT id,label,expires_at AS "expiresAt" FROM webdav_credentials WHERE owner_id=$1 AND expires_at>now() ORDER BY expires_at',[owner])).rows;
@@ -201,11 +338,11 @@ async function upload(req:Request,owner:string,parent:Item,name:string,item:Item
 
 async function smallBody(req:Request){
   const parts:Buffer[]=[];
-  let read=0;for await(const chunk of req){read+=chunk.length;if(read>16384)throw new DavError(413);parts.push(chunk);}
-  return Buffer.concat(parts).toString('utf8');
+  let read=0;for await(const chunk of req.iterator({destroyOnReturn:false})){read+=chunk.length;if(read>16384)throw new DavError(413);parts.push(chunk);}
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts));}catch{throw new DavError(400);}
 }
 export async function webdav(req:Request,res:Response){
-  res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','DAV':'1','Allow':methods});
+  res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox",'DAV':'1','Allow':methods});
   try{
     if(!publicOrigin.startsWith('https://')&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(publicOrigin))throw new DavError(403);
     if(req.get('Origin')&&req.get('Origin')!==publicOrigin)throw new DavError(403);
@@ -216,16 +353,19 @@ export async function webdav(req:Request,res:Response){
     if(!folder||folder.kind!=='folder')throw new DavError(404);
     const path=segments(req.path),item=await resolve(owner,folder,path);
     if(req.method==='PROPFIND'){
-      await smallBody(req);
+      const search=parseFind(await smallBody(req));
       if(!item)throw new DavError(404);
       const depth=req.get('Depth')??'infinity';
       if(!['0','1'].includes(depth))throw new DavError(403);
-      let body=response(path,item);
+      let listings: {path:string[];item:ListingItem}[]=[{path,item}];
       if(depth==='1'&&item.kind==='folder'){
-        const children=await db.query<Item>('SELECT id,owner_id,parent_id,name,kind,bytes,object_key,trashed_at,modified_at FROM drive_items WHERE owner_id=$1 AND parent_id=$2 AND trashed_at IS NULL ORDER BY lower(name),id LIMIT 5001',[owner,item.id]);
+        const children=await db.query<ListingItem>('SELECT id,owner_id,parent_id,name,kind,bytes,object_key,trashed_at,modified_at,created_at FROM drive_items WHERE owner_id=$1 AND parent_id=$2 AND trashed_at IS NULL ORDER BY lower(name),id LIMIT 5001',[owner,item.id]);
         if(children.rows.length>5000)throw new DavError(507);
-        body+=children.rows.map(child=>response([...path,child.name],child)).join('');
+        listings=listings.concat(children.rows.map(child=>({path:[...path,child.name],item:child})));
       }
+      const dead=await deadProperties(owner,listings.map(row=>row.item.id));
+      const body=listings.map(row=>response(row.path,row.item,search,dead.get(row.item.id)??[])).join('');
+      if(Buffer.byteLength(body)>8388608)throw new DavError(507);
       res.status(207).type('application/xml').send('<?xml version="1.0" encoding="utf-8"?><D:multistatus xmlns:D="DAV:">'+body+'</D:multistatus>');return;
     }
     if(req.method==='GET'||req.method==='HEAD'){
@@ -245,7 +385,7 @@ export async function webdav(req:Request,res:Response){
       if(!object.Body)throw new DavError(404);
       await pipeline(object.Body as Readable,res);return;
     }
-    if(!path.length)throw new DavError(405);
+    if(!path.length&&req.method!=='PROPPATCH')throw new DavError(405);
     precondition(req.get('If-Match'),req.get('If-None-Match'),item?etag(item):undefined);
     if(req.method==='COPY'||req.method==='MOVE'){
       if(!item)throw new DavError(404);
@@ -253,12 +393,8 @@ export async function webdav(req:Request,res:Response){
     }
     if(req.method==='PROPPATCH'){
       if(!item)throw new DavError(404);
-      const date=davTimestamp(await smallBody(req));
-      await accountTransaction(db,owner,async tx=>{
-        await confirm(tx,owner,folder,path,item);
-        await tx.query('UPDATE drive_items SET modified_at=$1 WHERE owner_id=$2 AND id=$3',[date,owner,item.id]);
-      });
-      res.status(207).type('application/xml').send('<D:multistatus xmlns:D="DAV:"><D:response><D:href>'+xml(href(path,item.kind==='folder'))+'</D:href><D:propstat><D:prop><D:getlastmodified/></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response></D:multistatus>');return;
+      const result=await patchProperties(owner,folder,path,item,parsePatch(await smallBody(req)));
+      res.status(207).type('application/xml').send('<D:multistatus xmlns:D="DAV:"><D:response><D:href>'+xml(href(path,item.kind==='folder'))+'</D:href>'+result+'</D:response></D:multistatus>');return;
     }
     if(req.method==='DELETE'){
       if(!item)throw new DavError(404);
@@ -281,8 +417,8 @@ export async function webdav(req:Request,res:Response){
   }catch(error){
     if(res.headersSent){res.destroy();return;}
     res.removeHeader('Content-Length');
-    const status=error instanceof DavError?error.status:error instanceof HttpException?error.getStatus():503;
-    if(req.method==='PUT'&&!req.complete)res.set('Connection','close');
+    const status=error instanceof DavError||error instanceof DavPropertyError?error.status:error instanceof HttpException?error.getStatus():503;
+    if(!req.complete)res.set('Connection','close');
     if(status===401)res.set('WWW-Authenticate','Basic realm="BharatBox photo upload"');
     res.status(status).end();
   }

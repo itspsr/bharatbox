@@ -59,8 +59,8 @@ async function transaction<T>(db: Pool, operation: (tx: PoolClient) => Promise<T
   }
 }
 
-async function lockedUpload(tx: PoolClient, owner: string, id: string): Promise<Upload> {
-  const result = await tx.query('SELECT * FROM upload_sessions WHERE owner_id = $1 AND id = $2 FOR UPDATE', [owner, id]);
+async function lockedUpload(tx: PoolClient, owner: string, id: string, internal=false): Promise<Upload> {
+  const result = await tx.query('SELECT * FROM upload_sessions WHERE owner_id = $1 AND id = $2 AND internal_copy=$3 FOR UPDATE', [owner, id,internal]);
   if (!result.rowCount) throw new NotFoundException('Upload unavailable');
   return result.rows[0];
 }
@@ -69,7 +69,7 @@ function storageStatus(error: unknown) {
   return (error as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode;
 }
 
-export function startUpload(db: Pool, owner: string, parent: string | null, name: string, bytes: unknown, fileId: string | null = null) {
+export function startUpload(db: Pool, owner: string, parent: string | null, name: string, bytes: unknown, fileId: string | null = null,internal=false) {
   if (typeof bytes !== 'number' || !Number.isSafeInteger(bytes) || bytes < 0 || bytes > maxBytes) {
     throw new BadRequestException('Invalid file size');
   }
@@ -91,8 +91,8 @@ export function startUpload(db: Pool, owner: string, parent: string | null, name
 
     const id = randomUUID();
     await tx.query(
-      'INSERT INTO upload_sessions (id, owner_id, parent_id, name, bytes, target_item_id) VALUES ($1,$2,$3,$4,$5,$6)',
-      [id, owner, parent, name, bytes, fileId],
+      'INSERT INTO upload_sessions (id, owner_id, parent_id, name, bytes, target_item_id,internal_copy) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+      [id, owner, parent, name, bytes, fileId,internal],
     );
     return { id, partBytes };
   });
@@ -105,7 +105,7 @@ export async function uploadStatus(db: Pool, owner: string, id?: string) {
        COALESCE((SELECT json_agg(json_build_object('number', number, 'sha256', sha256) ORDER BY number)
                  FROM upload_parts WHERE upload_id = u.id), '[]'::json) AS parts
        FROM upload_sessions u LEFT JOIN drive_items target ON target.id = u.target_item_id AND target.owner_id = u.owner_id
-       WHERE u.owner_id = $1 AND
+       WHERE u.owner_id = $1 AND NOT u.internal_copy AND
        (($2::uuid IS NULL AND u.completed_item IS NULL) OR u.id = $2) ORDER BY u.name`,
     [owner, id ?? null],
   );
@@ -114,7 +114,7 @@ export async function uploadStatus(db: Pool, owner: string, id?: string) {
 }
 
 export async function authorizeChunk(db: Pool, owner: string, id: string) {
-  const result = await db.query<Upload>('SELECT completed_item, expires_at FROM upload_sessions WHERE owner_id = $1 AND id = $2', [owner, id]);
+  const result = await db.query<Upload>('SELECT completed_item, expires_at FROM upload_sessions WHERE owner_id = $1 AND id = $2 AND NOT internal_copy', [owner, id]);
   if (!result.rowCount) throw new NotFoundException('Upload unavailable');
   const upload = result.rows[0];
   if (upload.completed_item) throw new ConflictException('Upload already completed');
@@ -152,9 +152,9 @@ async function exactMultipartIds(id: string) {
   }
 }
 
-async function initializeMultipart(db: Pool, owner: string, id: string, part: number, content: unknown) {
+async function initializeMultipart(db: Pool, owner: string, id: string, part: number, content: unknown,internal=false) {
   await transaction(db, async tx => {
-    const upload = await lockedUpload(tx, owner, id);
+    const upload = await lockedUpload(tx, owner, id,internal);
     validatePart(upload, part, content);
     if (upload.multipart_id) return;
     const recovered = (await exactMultipartIds(id))[0];
@@ -167,10 +167,10 @@ async function initializeMultipart(db: Pool, owner: string, id: string, part: nu
   });
 }
 
-export async function putPart(db: Pool, owner: string, id: string, part: number, content: unknown) {
-  await initializeMultipart(db, owner, id, part, content);
+export async function putPart(db: Pool, owner: string, id: string, part: number, content: unknown,internal=false) {
+  await initializeMultipart(db, owner, id, part, content,internal);
   return transaction(db, async tx => {
-    const upload = await lockedUpload(tx, owner, id);
+    const upload = await lockedUpload(tx, owner, id,internal);
     validatePart(upload, part, content);
     if (!upload.multipart_id) throw new ServiceUnavailableException('Storage could not start the upload');
     const checksum = createHash('sha256').update(content).digest('hex');
@@ -190,9 +190,14 @@ export async function putPart(db: Pool, owner: string, id: string, part: number,
   });
 }
 
-export function finishUpload(db: Pool, owner: string, id: string, backup = false, guard?: (tx: PoolClient) => Promise<void>) {
-  return accountTransaction(db, owner, async tx => {
-    const upload = await lockedUpload(tx, owner, id);
+export function finishUpload(db: Pool, owner: string, id: string, backup = false, guard?: (tx: PoolClient) => Promise<void>, after?: (tx:PoolClient,itemId:string)=>Promise<void>) {
+  return accountTransaction(db,owner,tx=>finishUploadInTransaction(tx,owner,id,backup,guard,after));
+}
+
+// Called only by the server under the same account lock as folder publication.
+export async function finishUploadInTransaction(tx:PoolClient,owner:string,id:string,backup=false,
+  guard?:(tx:PoolClient)=>Promise<void>,after?:(tx:PoolClient,itemId:string)=>Promise<void>,internal=false){
+    const upload = await lockedUpload(tx, owner, id,internal);
     if (guard) await guard(tx);
     if (upload.completed_item) return upload.backup_duplicate
       ? { id: upload.completed_item, duplicate: true }
@@ -263,8 +268,8 @@ export function finishUpload(db: Pool, owner: string, id: string, backup = false
     }
     await tx.query('UPDATE users SET used_bytes = used_bytes + $1 WHERE id = $2', [bytes, owner]);
     await tx.query('UPDATE upload_sessions SET completed_item = $1 WHERE id = $2', [itemId, id]);
+    if(after)await after(tx,itemId);
     return { id: itemId };
-  });
 }
 
 async function removeUploadData(upload: Upload) {
@@ -284,9 +289,9 @@ async function discardUpload(tx: PoolClient, upload: Upload) {
   await tx.query('DELETE FROM upload_sessions WHERE id = $1', [upload.id]);
 }
 
-export function cancelUpload(db: Pool, owner: string, id: string) {
+export function cancelUpload(db: Pool, owner: string, id: string,internal=false) {
   return transaction(db, async tx => {
-    const upload = await lockedUpload(tx, owner, id);
+    const upload = await lockedUpload(tx, owner, id,internal);
     if (upload.completed_item) throw new ConflictException('Upload already completed');
     await discardUpload(tx, upload);
   });
