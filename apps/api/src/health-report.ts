@@ -51,9 +51,24 @@ async function integrityReport(path:string|undefined){
   if(!path)return null;
   try{return integritySummary(JSON.parse(await readFile(path,'utf8')));}catch{return null;}
 }
+export function updateSummary(value:unknown,now=Date.now()){
+  if(!value||typeof value!=='object')return null;
+  const row=value as Record<string,unknown>;
+  const date=typeof row.checkedAt==='string'?Date.parse(row.checkedAt):NaN;
+  if(!Number.isFinite(date)||date>now||!['available','current','unavailable'].includes(String(row.state)))return null;
+  const semver=(v:unknown)=>typeof v==='string'&&v.length<=100&&/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(v)?v:null;
+  const installed=semver(row.installed),latest=semver(row.latest);
+  const stale=now-date>48*3600000;
+  return {state:row.state as 'available'|'current'|'unavailable',installed,latest,stale,checkedAt:new Date(date).toISOString(),
+    available:!stale&&row.state==='available'&&!!installed&&!!latest};
+}
+async function updateReport(path:string|undefined){
+  if(!path)return null;
+  try{return updateSummary(JSON.parse(await readFile(path,'utf8')));}catch{return null;}
+}
 export async function healthReport(db:Pool){
   const policy=await healthPolicy(db);
-  const [database,jobs,videos,pending,os,data,smart,backup,integrity]=await Promise.all([
+  const [database,jobs,videos,pending,os,data,smart,backup,integrity,update]=await Promise.all([
     db.query<{bytes:string}>('SELECT pg_database_size(current_database())::text AS bytes'),
     db.query<{status:string;count:string}>('SELECT status,count(*) FROM media_jobs GROUP BY status'),
     db.query(`SELECT count(*) FILTER(WHERE status='ready')::int AS ready,
@@ -64,12 +79,12 @@ export async function healthReport(db:Pool){
       FROM media_jobs WHERE is_video`),
     db.query<{count:string}>('SELECT count(*) FROM upload_sessions WHERE completed_item IS NULL'),
     volume('/',policy.freePercent),volume(process.env.BB_HEALTH_DATA_PATH,policy.freePercent),
-    report(process.env.BB_SMART_REPORT,'smart'),report(process.env.BB_BACKUP_REPORT,'backup'),integrityReport(process.env.BB_INTEGRITY_REPORT),
+    report(process.env.BB_SMART_REPORT,'smart'),report(process.env.BB_BACKUP_REPORT,'backup'),integrityReport(process.env.BB_INTEGRITY_REPORT),updateReport(process.env.BB_UPDATE_REPORT),
   ]);
   const stale=await db.query("SELECT EXISTS(SELECT FROM media_jobs WHERE (status='running' AND lease_until<now()) OR (status='queued' AND available_at<now()-($1::int*interval '1 minute'))) AS stuck",[policy.queueMinutes]);
   const alerts=warnings({containerVolume:os,dataVolume:data,smart:smart&&'status' in smart?smart:null,backup:backup&&'lastSuccess' in backup?backup:null},stale.rows[0].stuck,Date.now(),
-    policy.backupDays,process.env.BB_UPDATE_AVAILABLE==='1',process.env.BB_DB_INTEGRITY_FAILED!=='1'&&integrity?.status!=='failed',policy.smartTemperature);
-  return {alerts,policy,database:{reachable:true,bytes:database.rows[0].bytes,integrity},containerVolume:os,dataVolume:data,smart,backup,
+    policy.backupDays,process.env.BB_UPDATE_AVAILABLE==='1'||update?.available===true,process.env.BB_DB_INTEGRITY_FAILED!=='1'&&integrity?.status!=='failed',policy.smartTemperature);
+  return {alerts,policy,update,database:{reachable:true,bytes:database.rows[0].bytes,integrity},containerVolume:os,dataVolume:data,smart,backup,
     videos:videos.rows[0],media:Object.fromEntries(jobs.rows.map(row=>[row.status,Number(row.count)])),pendingUploads:Number(pending.rows[0].count),
     uptimeSeconds:Math.floor(process.uptime()),version:process.env.npm_package_version??'3.1.0-beta.1'};
 }

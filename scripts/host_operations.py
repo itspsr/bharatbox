@@ -8,7 +8,7 @@ import re
 import subprocess
 import tempfile
 from scripts.backup import online, schedule
-from scripts import health_alerts
+from scripts import health_alerts,update_status,database_integrity
 
 CLI=['docker','compose','exec','-T','api','bharatbox-api','node','dist/host-operations-cli.js']
 ID=re.compile(r'[0-9a-f-]{36}')
@@ -144,6 +144,18 @@ def cycle(args):
             except (OSError,ValueError,subprocess.SubprocessError):
                 return 'receipt-local'
             return status
+        update_report=getattr(args,'update_report',None)
+        if update_report:
+            try:
+                update_status.check(update_report,getattr(args,'update_channel','stable'))
+            except (OSError,ValueError):
+                pass
+        integrity_report=getattr(args,'integrity_report',None)
+        if integrity_report:
+            try:
+                database_integrity.scheduled_check(integrity_report)
+            except (OSError,ValueError):
+                pass
         if flags[3]:
             health_alerts.dispatch(args.alert_state,health_alerts.providers(args.alert_keyring))
         if flags[0] and state.get('scheduled') and not state.get('active'):
@@ -159,6 +171,9 @@ def main():
     parser.add_argument('--recovery-dir',type=Path)
     parser.add_argument('--update-dir',type=Path)
     parser.add_argument('--update-key',type=Path)
+    parser.add_argument('--update-report',type=Path,help='Opt-in daily published release check (notify only)')
+    parser.add_argument('--update-channel',choices=['stable','beta'],default='stable')
+    parser.add_argument('--integrity-report',type=Path,help='Opt-in weekly database integrity check')
     parser.add_argument('--alert-state',type=Path)
     parser.add_argument('--alert-keyring',action='store_true')
     args=parser.parse_args()

@@ -1,6 +1,7 @@
 """Opt-in database integrity check. Only a fixed status and date leave the host."""
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -26,6 +27,19 @@ def check(report: Path):
         pass
     write_status(report, {'status': status, 'checkedAt': datetime.now(timezone.utc).isoformat()})
     return status
+
+
+def scheduled_check(report: Path, now=None):
+    now = now or datetime.now(timezone.utc)
+    if not report.is_absolute() or not report.parent.is_dir():
+        raise ValueError('Choose an existing private report directory')
+    try:
+        previous = datetime.fromisoformat(json.loads(report.read_text())['checkedAt'])
+        if previous.tzinfo and timedelta(0) <= now - previous < timedelta(days=7):
+            return 'not-due'
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        pass
+    return check(report)
 
 
 def main():

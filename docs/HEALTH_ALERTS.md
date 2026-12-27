@@ -21,7 +21,7 @@ the Compose directory run the following on the host, with the same private
 report directory used by the health overlay:
 
 ```sh
-python -m scripts.database_integrity --report /private/reports/database-integrity.json
+python -m scripts.database_integrity --report /private/reports/database.json
 ```
 
 Schedule the same command weekly after manual verification. An unavailable
@@ -42,3 +42,12 @@ For recurring checks use the same command without `--test`. Add `--keyring` only
 **हिन्दी** — चेतावनी मिलने पर रिपोर्ट का समय देखें। फ़ाइलें हटाने से पहले दूसरे ड्राइव से एक कॉपी वापस लाकर जाँचें।
 
 **Hinglish** — Warning aaye to report ka time dekhein. Delete karne se pehle doosri drive se ek file restore karke dekhein.
+
+For optional update-available alerts, add `--update-report /private/reports/update.json`
+to the scheduled host helper. It checks published releases at most daily.
+The default channel is stable; choose `--update-channel beta` to include
+published prereleases. The check is disabled by default, does not send account
+or file data, and does not download or install anything. A stale or unavailable
+report is not proof that the installation is current.
+
+For weekly automatic database checks, include `--integrity-report /private/reports/database.json` in the existing host-helper schedule. The same setup prerequisites apply; unavailable checks are reported as unavailable.
