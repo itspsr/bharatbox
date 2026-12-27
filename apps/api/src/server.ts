@@ -1,4 +1,4 @@
-import { limits,retain } from './maintenance';
+import { limits,retain,archiveLimits,exportedSequences,confirmExport } from './maintenance';
 import {recordVaultRequest} from './vault-audit';
 import 'reflect-metadata';
 import {VideoController} from './video';
@@ -225,7 +225,7 @@ class BharatBoxController {
   @Get('admin/retention')
   async retention(@Req() req:Request){
     if(!(await account(req)).is_admin) throw new ForbiddenException();
-    return (await db.query('SELECT days,keep_count AS count FROM activity_policy WHERE singleton')).rows[0]??{disabled:true};
+    return (await db.query('SELECT days,keep_count AS count,CASE WHEN prune_days IS NOT NULL AND prune_count IS NOT NULL THEN jsonb_build_object(\'days\',prune_days,\'count\',prune_count) ELSE NULL END AS prune FROM activity_policy WHERE singleton')).rows[0]??{disabled:true};
   }
 
   @Put('admin/retention')
@@ -236,8 +236,9 @@ class BharatBoxController {
       return {disabled:true};
     }
     const {days,count}=limits(body);
-    await db.query('INSERT INTO activity_policy VALUES(true,$1,$2) ON CONFLICT(singleton) DO UPDATE SET days=$1,keep_count=$2',[days,count]);
-    return {days,count};
+    const prune=archiveLimits(body);
+    await db.query('INSERT INTO activity_policy(singleton,days,keep_count,prune_days,prune_count) VALUES(true,$1,$2,$3,$4) ON CONFLICT(singleton) DO UPDATE SET days=$1,keep_count=$2,prune_days=$3,prune_count=$4',[days,count,prune?.days??null,prune?.count??null]);
+    return {days,count,prune};
   }
 
   @Get('admin/archive')
@@ -245,6 +246,13 @@ class BharatBoxController {
     if(!(await account(req)).is_admin) throw new ForbiddenException();
     if(typeof after!=='string'||!/^\d{1,19}$/.test(after)||BigInt(after)>9223372036854775807n) throw new BadRequestException();
     return (await db.query('SELECT entry FROM activity_archive WHERE sequence>$1 ORDER BY sequence LIMIT 1000',[after])).rows.map(r=>r.entry);
+  }
+
+  @Post('admin/archive/confirm')
+  async confirmArchive(@Req() req:Request,@Body() body:unknown){
+    if(!(await account(req)).is_admin) throw new ForbiddenException();
+    const result=await confirmExport(db,exportedSequences(body));
+    return {confirmed:result.rowCount};
   }
 
   @Get('admin/activity')
@@ -481,7 +489,7 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, config));
   app.enableShutdownHooks();
   await app.listen(4000, '0.0.0.0');
-  setInterval(()=>void retain(db).catch(()=>console.error('Activity archive failed. Original records retained.')),3600000).unref();
+  setInterval(()=>void retain(db).catch(()=>console.error('Activity retention failed. Check administrator settings.')),3600000).unref();
 }
 
 bootstrap().catch(error => {

@@ -44,3 +44,10 @@ CREATE TABLE IF NOT EXISTS activity_archive (
   owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   entry jsonb NOT NULL
 );
+
+-- Existing installations retain all archive records until an explicit purge
+-- policy is configured and an administrator confirms individual exported rows.
+ALTER TABLE activity_policy ADD COLUMN IF NOT EXISTS prune_days integer CHECK (prune_days BETWEEN 1 AND 3650);
+ALTER TABLE activity_policy ADD COLUMN IF NOT EXISTS prune_count integer CHECK (prune_count BETWEEN 100 AND 10000000);
+ALTER TABLE activity_archive ADD COLUMN IF NOT EXISTS archived_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE activity_archive ADD COLUMN IF NOT EXISTS exported_at timestamptz;

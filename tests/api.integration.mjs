@@ -191,6 +191,13 @@ test('quota administration requires explicit operator access and honours reserve
   const { id } = await reservation.json();
   assert.equal((await request('drive/uploads/' + id, { method: 'DELETE', cookie: user.cookie })).status, 204);
   assert.equal((await update(899)).status, 200);
+  const policy={days:30,count:100,prune:{days:365,count:100}};
+  const configure=await request('admin/retention',{method:'PUT',cookie:admin.cookie,body:policy});
+  assert.equal(configure.status,200);
+  assert.deepEqual(await configure.json(),policy);
+  assert.equal((await request('admin/archive/confirm',{method:'POST',cookie:user.cookie,body:{sequences:['1']}})).status,403);
+  assert.equal((await request('admin/archive/confirm',{method:'POST',cookie:admin.cookie,body:{sequences:['bad']}})).status,400);
+  assert.equal((await request('admin/retention',{method:'PUT',cookie:admin.cookie,body:{disabled:true}})).status,200);
   operator('revoke', admin.email);
   assert.equal((await update(1000)).status, 403);
 });

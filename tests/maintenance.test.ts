@@ -10,7 +10,18 @@ test('retention rejects missing, fractional and oversized policy values',()=>{
 test('server alert thresholds distinguish unavailable signals from failing checks',()=>{
   const healthy={containerVolume:null,dataVolume:null,smart:null,backup:null};
   assert.deepEqual(warnings(healthy,false),[]);
+  assert.deepEqual(warnings({...healthy,backup:{state:'failed'}},false),['backup']);
   const report={...healthy,dataVolume:{low:true},smart:{status:'warning'},backup:{lastSuccess:'2026-01-01T00:00:00Z'}};
   assert.deepEqual(warnings(report,true,Date.parse('2026-01-09'),7,true,false),['space','disk','backup','queue','available','database']);
   assert.deepEqual(warnings({...healthy,smart:{temperatureC:55}},false),['disk']);
+});
+
+test('pruning is optional and requires bounded exact export identities',async()=>{
+  const {archiveLimits,exportedSequences}=await import('../apps/api/src/maintenance');
+  assert.equal(archiveLimits({}),null);
+  assert.deepEqual(archiveLimits({prune:{days:365,count:100}}),{days:365,count:100});
+  assert.throws(()=>archiveLimits({prune:{days:0,count:100}}));
+  assert.deepEqual(exportedSequences({sequences:['9007199254740993','9007199254740993','2']}),['9007199254740993','2']);
+  for(const sequences of [[],[1],['0'],['9223372036854775808'],['1; DROP TABLE'],Array(1001).fill('1')])
+    assert.throws(()=>exportedSequences({sequences}));
 });
