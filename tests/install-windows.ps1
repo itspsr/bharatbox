@@ -34,7 +34,7 @@ function Assert-Fails([scriptblock]$Action,[string]$Message){
 }
 try {
     $result=& $installer -DryRun -DbPath $db -DataPath $data
-    if($result -notmatch 'Separate storage directories validated' -or (Test-Path $envFile) -or $script:calls.Count){throw 'Dry run changed state'}
+    if(-not ($result -match 'Separate storage directories validated') -or (Test-Path $envFile) -or $script:calls.Count){throw 'Dry run changed state'}
     Assert-Fails { & $installer -DryRun -DbPath $db } 'Choose both'
     Assert-Fails { & $installer -DryRun -DbPath $db -DataPath $db } 'distinct'
     Assert-Fails { & $installer -Yes } 'Install Docker Desktop'
