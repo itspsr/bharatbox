@@ -1,6 +1,7 @@
 """Production browser regression with a disposable test account."""
 import os
 import base64
+import re
 from pathlib import Path
 import uuid
 from playwright.sync_api import expect, sync_playwright
@@ -98,15 +99,56 @@ with sync_playwright() as playwright:
     page.get_by_role('button',name='Photos auto-upload',exact=True).click()
     expect(page.get_by_role('link',name='browser-preview.mp4',exact=True)).to_be_visible()
     page.get_by_role('button',name='Photos',exact=True).click()
-    page.get_by_role('button',name='Play video browser-preview.mp4').click()
+    page.locator('.bb-gallery-window').get_by_role('button',name=re.compile(r'browser-preview\.mp4')).click()
     video=page.get_by_role('dialog')
     expect(video.get_by_role('button',name='Play smaller preview')).to_be_visible(timeout=90000)
     video.get_by_role('button',name='Play smaller preview').click()
-    expect(video.locator('video')).to_have_attribute('src',__import__('re').compile(r'/api/videos/.+/preview'))
+    expect(video.locator('video')).to_have_attribute('src',re.compile(r'/api/videos/.+/preview'))
     assert context.request.get(base+video.locator('video').get_attribute('src')).status==200
     video.get_by_role('button',name='Close').click()
     assert context.request.delete(base+'/api/auth/webdav/'+key['id'],headers={'Origin':base}).status==204
     print('PASS real WebDAV upload visible in Drive and Photos; worker-generated video preview selected')
+    # Browser-only admin display/queue fixture. The separate Docker API and host
+    # recovery tests exercise real authorization, dispatch and restore.
+    account=context.request.get(base+'/api/account').json()
+    account['is_admin']=True
+    page.route('**/api/account',lambda route:route.fulfill(json=account))
+    policy={'freePercent':20,'backupDays':3,'queueMinutes':15,'smartTemperature':50}
+    report={'policy':policy,'alerts':['space','available'],'videos':{'ready':1,'queued':0,'failed':0,'missing':0,'active':[]},
+        'version':'3.1.0-beta.1','uptimeSeconds':60,'database':{'reachable':True,'bytes':'1024','integrity':None},
+        'containerVolume':None,'dataVolume':None,'media':{},'pendingUploads':0,'smart':None,'backup':None}
+    page.route('**/api/admin/health',lambda route:route.fulfill(json=report))
+    page.route('**/api/admin/retention',lambda route:route.fulfill(json={'days':30,'count':1000}))
+    snapshot='a'*64
+    host={'connected':True,'backup':True,'recover':True,'update':False,'alerts':True,'scheduled':False,'lastSeen':None,'operations':[]}
+    actions=[]
+    def host_route(route):
+        if route.request.method=='POST':
+            body=route.request.post_data_json
+            action=body['action'];actions.append(action)
+            result=[{'id':snapshot,'time':'2026-12-27T12:00:00Z'}] if action=='snapshots' else None
+            if action=='recover':assert body['snapshot']==snapshot and body['confirm'] is True
+            host['operations'].insert(0,{'id':str(uuid.uuid4()),'action':action,'status':'success','requestedAt':'2026-12-27T12:00:00Z','finishedAt':'2026-12-27T12:01:00Z','result':result})
+            route.fulfill(status=201,json={'id':host['operations'][0]['id']})
+        else:
+            route.fulfill(json=host)
+    page.route('**/api/admin/host-operations',host_route)
+    page.reload()
+    page.get_by_role('button',name='Security settings',exact=True).click()
+    page.get_by_role('button',name='Load health').click()
+    expect(page.get_by_role('alert').filter(has_text='Storage below 20% free')).to_be_visible()
+    expect(page.get_by_role('alert').filter(has_text='An update is available')).to_be_visible()
+    page.get_by_role('button',name='Back up now').click()
+    expect(page.get_by_text('Backup · success',exact=False)).to_be_visible()
+    page.get_by_role('button',name='Refresh snapshots').click()
+    expect(page.get_by_text('Refresh snapshots · success',exact=False)).to_be_visible()
+    page.get_by_text('Restore a verified copy',exact=True).click()
+    page.get_by_label('Snapshot',exact=True).select_option(snapshot)
+    page.once('dialog',lambda dialog:dialog.accept())
+    page.get_by_role('button',name='Restore into new folder').click()
+    expect(page.get_by_text('Restore to new folder · success',exact=False)).to_be_visible()
+    assert actions==['backup','snapshots','recover']
+    print('PASS mocked admin health alert and backup/restore workflow (real host operation tested separately)')
     artifact=os.getenv('POLISH_ARTIFACT_DIR')
     if artifact:
         Path(artifact).mkdir(parents=True,exist_ok=True)
