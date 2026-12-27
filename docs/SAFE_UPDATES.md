@@ -31,5 +31,5 @@ Do not start both projects on the same port.
 
 The controller has disposable fixtures for successful recovery and restore
 failure. A real Docker test with synthetic healthy and failed image variants is
-included in CI; verify its outcome before depending on this mode. Actual
+passed in disposable CI at f353247. The opt-in host helper also lets an administrator request an already prepared, operator-selected update. Its new UI integration is being verified. Actual
 household/server recovery is **Untested (needs real hardware)**.

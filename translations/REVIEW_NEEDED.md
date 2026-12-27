@@ -46,3 +46,5 @@ do not promise a resumable restore on platforms where it restarts from the begin
 - Note change rejected. Previous view restored; your draft is saved locally.
 - Retry saved change / Discard saved change.
 - Review scheduled alert status messages in the host guide.
+
+- Review the latest localized README and website polish candidate summaries; administrator backup, restore, alert and update action labels need native review.

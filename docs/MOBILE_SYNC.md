@@ -15,9 +15,9 @@ The full workspace has a dedicated **Photos auto-upload** folder with a separate
 | MKCOL, DELETE | Create a subfolder or move an item to Trash. The upload root is protected. |
 | PUT | Known length, streamed in bounded parts; unknown-length HTTP chunked transfers use a single bounded temporary upload (up to 512 MiB, subject to quota and temporary disk space). Larger files should use a known length. For overwrite protection use If-Match with the current ETag or If-None-Match with an asterisk when creating. |
 | GET, HEAD | Whole file or a single byte range. |
-| COPY | Files within the same upload folder tree. Folder copies require Depth 0 and create an empty collection. |
-| MOVE | Files and folders inside the same tree. A replaced file goes to Trash. Moving a folder over a different folder is refused. |
-| PROPPATCH | Single DAV getlastmodified assignment in HTTP date format. Arbitrary properties and locks are unsupported. |
+| COPY | Files and nested collections within the same upload folder tree. Collection copies are bounded to 256 objects and 512 MiB; Depth 0 creates an empty collection. |
+| MOVE | Files and folders inside the same tree. Replaced items go to Trash; moving a collection into itself is refused. |
+| PROPPATCH | Atomic custom-property updates and modification timestamps; locks are unsupported. |
 
 Names preserve their spelling, with Unicode normalization and case-insensitive lookup. Use distinct names for distinct photos. Replacing a file also consumes space for its previous version. If an app reports a conflict, refresh and compare the files before trying again.
 
@@ -25,7 +25,7 @@ Names preserve their spelling, with Unicode normalization and case-insensitive l
 | --- | --- |
 | rclone | Tested: actual CI client round trip with a Unicode filename, move, download and delete. |
 | Scoped HTTP API fixtures | Tested: listing, byte ranges, conditional overwrite, file copy/move, timestamp and deletion. |
-| litmus | Untested: full Class 1 suite has not passed; arbitrary properties and recursive collection COPY remain unsupported. Chunked PUT has new unit and HTTP fixtures pending CI. |
+| litmus | Tested: basic, copymove, props and http Class 1 suites passed disposable CI at f353247. Class 2 locks and unlimited collection copies are outside this scope. |
 | FolderSync | Untested (needs real Android hardware). |
 | PhotoSync | Untested (needs real phone hardware). |
 | Cyberduck | Untested (needs actual client). |

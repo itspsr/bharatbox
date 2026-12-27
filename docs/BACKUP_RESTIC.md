@@ -54,8 +54,32 @@ python -m scripts.backup.schedule --report /private/reports/backup.json --mount 
 
 For an S3-compatible or rclone repository omit `--mount`. For a local repository, the selected mount must be present. After a manual restore drill, schedule the same command without `--now` each hour using your local scheduler and private environment. The wrapper runs a backup when the last success is at least 24 hours old, checks the repository weekly, avoids concurrent runs and records the last attempt, last success, next due time and outcome. Failure is retried on the next scheduler invocation. Mount the report directory read-only using the existing health overlay to see those dates in the admin dashboard. The first weekly read may take a long time or incur provider charges.
 
- The export includes a logical database dump with account and settings data and the file versions listed at snapshot time. In-flight uploads and host configuration are outside this export. Extraction does not replace live data or start a new server. Keep the cold backup until you have rehearsed full recovery. In-app scheduling and selective restore remain pending. Real R2 and B2 destinations are Untested.
+The export includes a logical database dump with account and settings data and the file versions listed at snapshot time. In-flight uploads and host configuration are outside this export. Extraction does not replace live data or start a new server. Keep the cold backup until you have rehearsed full recovery. Opt-in host-connected administrator controls can request backups, checks, snapshot listing and recovery into a new directory, including selected immutable file versions. They do not replace live data. Enable the host helper and review the candidate CI before relying on these new controls. Real R2 and B2 destinations are Untested.
 
 **हिन्दी** — बैकअप अलग ड्राइव पर रखें और नई जगह पर वापस लाकर जाँचें।
 
 **Hinglish** — Backup alag drive par rakhein aur naye folder mein restore karke dekhein.
+
+## Administrator backup controls (Beta)
+
+On a Linux Compose host, configure a Restic destination and private local
+environment as above. Create private, existing state and recovery directories.
+Run the optional helper once from the project directory, then schedule it every
+five minutes using your local service scheduler:
+
+```sh
+python -m scripts.host_operations --state-dir /private/state --backup-report /private/reports/backup.json --mount /mnt/backup --recovery-dir /mnt/recovery
+```
+
+Omit the mount argument for a remote repository. If notifications are already
+configured locally, also pass an existing private alert report path using
+`--alert-state`. Use the administrator health panel to enable the daily schedule,
+request a backup or repository check, refresh snapshot selection, or recover
+into a new host directory. Do not run two independent backup schedulers.
+
+Selective recovery needs the immutable file version IDs from the snapshot
+catalog. Allow space for a full temporary export even for a selective recovery.
+Check the recovered files before importing anything manually. The helper
+does not replace live data, configure provider accounts, or import a restored
+workspace automatically. New controls are beta; actual hardware and live
+provider testing remain pending.
