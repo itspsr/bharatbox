@@ -12,4 +12,4 @@ Upload an MP4, M4V, MOV, MKV, WebM, AVI or 3GP file to Drive. Open the video in 
 
 A one-second 1920 × 1080 synthetic Matroska clip with silent audio produced a 19,291-byte Space Saver preview from 1,003,179 source bytes. Previous local run: 531 ms; repeat on December 27: 291 ms for processing after interrupting the encoder and retrying. This measures neither upload time nor performance on phones or Raspberry Pi. The full-server integration test measures upload and end-to-end time separately and compares the downloaded original byte for byte.
 
-A dedicated disposable CI test now interrupts a real worker during encoding and checks the regenerated preview, poster, source digest and retry count. Its result must be verified in Actions before treating the restart drill as passed.
+A dedicated disposable CI test passed at candidate head 910fa4d: a synthetic 45-second 1080p clip (42,073,885 bytes) was interrupted during real encoding, retried and produced a preview and poster. The restored original digest matched; two attempts, 53 seconds to recover. This is not a physical low-end laptop benchmark.

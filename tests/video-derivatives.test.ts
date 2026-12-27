@@ -25,3 +25,17 @@ test('synthetic 1080p retry after cancellation yields a WebP poster and H.264/AA
   assert.equal(streams[1].codec_name,'aac');
   console.log({elapsedMs:Math.round(performance.now()-start),sourceBytes:source.length,previewBytes:result.preview.length});
 });
+
+test('video preview reports a missing encoder/probe without changing the source',async()=>{
+  const before=process.env.PATH;
+  try{
+    process.env.PATH='/nonexistent-bharatbox-test-tools';
+    const source=Buffer.from('synthetic disposable source');
+    const copy=Buffer.from(source);
+    await assert.rejects(deriveVideo(Readable.from(source),source.length,false,new AbortController().signal),{code:'ENOENT'});
+    assert.deepEqual(source,copy);
+  }finally{
+    if(before===undefined)delete process.env.PATH;
+    else process.env.PATH=before;
+  }
+});

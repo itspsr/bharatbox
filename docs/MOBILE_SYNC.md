@@ -21,7 +21,19 @@ The full workspace has a dedicated **Photos auto-upload** folder with a separate
 
 Names preserve their spelling, with Unicode normalization and case-insensitive lookup. Use distinct names for distinct photos. Replacing a file also consumes space for its previous version. If an app reports a conflict, refresh and compare the files before trying again.
 
-FolderSync and PhotoSync on physical phones are **Untested**. App availability and pricing are independent of BharatBox. Full WebDAV interoperability remains unverified.
+| Client / suite | Verification |
+| --- | --- |
+| rclone | Tested: actual CI client round trip with a Unicode filename, move, download and delete. |
+| Scoped HTTP API fixtures | Tested: listing, byte ranges, conditional overwrite, file copy/move, timestamp and deletion. |
+| litmus | Untested: full Class 1 suite has not passed; arbitrary properties and chunked PUT remain unsupported. |
+| FolderSync | Untested (needs real Android hardware). |
+| PhotoSync | Untested (needs real phone hardware). |
+| Cyberduck | Untested (needs actual client). |
+| macOS Finder | Untested (needs actual client). |
+| Windows Explorer | Untested (needs actual client). |
+
+App availability and pricing are independent of BharatBox. Full WebDAV
+interoperability remains unverified.
 
 **हिन्दी:** पहले एक फ़ोटो भेजकर जाँचें; फिर सिर्फ़ अपलोड वाला सिंक चुनें।
 **Hinglish:** App password private rakho, pehle ek test photo bhejo.

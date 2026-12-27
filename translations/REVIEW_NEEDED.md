@@ -27,3 +27,12 @@ Use these terms only where the underlying action has that behavior. In particula
 do not promise a resumable restore on platforms where it restarts from the beginning.
 
 - Review the Hindi and Hinglish candidate notes in both localized READMEs and the health and online recovery summaries in HEALTH_ALERTS and BACKUP_RESTIC.
+
+## Polish follow-up strings
+
+- Photo change could not be confirmed. Previous view restored; refresh to check server state.
+- Undo photo change
+- Export next archived page (CSV)
+- Restart export
+- Preview unavailable: the server needs FFmpeg and FFprobe. Download the original or ask your administrator to check the worker.
+- Updated Hindi and Hinglish README summaries for HTTP/video recovery and snapshot rollback.
