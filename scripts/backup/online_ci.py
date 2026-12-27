@@ -4,11 +4,13 @@ import json
 import os
 from pathlib import Path
 import secrets
+import socket
+import hashlib
 import subprocess as sp
 import tempfile
 import time
-from urllib.request import urlopen
-from scripts.backup import online
+from urllib.request import urlopen, Request
+from scripts.backup import online, online_restore
 from scripts import host_operations
 from uuid import uuid4
 
@@ -40,7 +42,43 @@ def main():
                           MINIO_ROOT_PASSWORD=secrets.token_urlsafe(32))
         def image(service):
             return docker('inspect','--format','{{.Image}}',docker('compose','ps','-q',service))
+        project='bb-recovery-'+uuid4().hex[:12]
+        target_env=dict(os.environ)
+        with socket.socket() as listener:
+            listener.bind(('127.0.0.1',0))
+            port=listener.getsockname()[1]
+        target_env['BB_RECOVERY_PORT']=str(port)
+        target_compose=['docker','compose','--env-file','/dev/null','-p',project,'-f','compose.yaml','-f','deploy/compose.online-recovery.yaml']
+        def api(base,route,method='GET',body=None,cookie=None,status=200):
+            headers={'Origin':base}
+            if cookie: headers['Cookie']=cookie
+            data=None
+            if body is not None:
+                if isinstance(body,bytes):
+                    data=body;headers['Content-Type']='application/octet-stream'
+                else:
+                    data=json.dumps(body).encode();headers['Content-Type']='application/json'
+            with urlopen(Request(base+'/api/'+route,data=data,headers=headers,method=method),timeout=60) as response:
+                if response.status!=status: raise ValueError('Unexpected fixture response')
+                return response.headers,response.read()
         try:
+            base='http://localhost:8080'
+            credentials={'email':uuid4().hex+'@example.test','password':secrets.token_urlsafe(24)}
+            headers,_=api(base,'auth/signup','POST',credentials,status=201)
+            cookie=headers['Set-Cookie'].split(';')[0]
+            # Include an object spanning a multipart part boundary.
+            content=b'BharatBox recovery fixture\n'*(350_000)
+            _,data=api(base,'drive/uploads','POST',{'name':'recovery-fixture.txt','bytes':len(content)},cookie,201)
+            upload=json.loads(data)['id']
+            for i,offset in enumerate(range(0,len(content),8*1024*1024),1):
+                api(base,f'drive/uploads/{upload}/parts/{i}','PUT',content[offset:offset+8*1024*1024],cookie,204)
+            _,data=api(base,f'drive/uploads/{upload}/complete','POST',cookie=cookie)
+            file_id=json.loads(data)['id']
+            key_file=path/'source-auth.key'
+            # Copy directly into a local mode-0600 file; no stdout or log disclosure.
+            with os.fdopen(os.open(key_file,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600),'wb') as key:
+                sp.run(['docker','compose','exec','-T','api','cat','/run/bharatbox/auth/key'],
+                       stdout=key,stderr=sp.DEVNULL,check=True)
             store=docker('run','--rm','-d','-p','127.0.0.1::9000','-e','MINIO_ROOT_USER','-e','MINIO_ROOT_PASSWORD',
                          image('storage'),'minio','server','/data')
             containers.append(store)
@@ -102,7 +140,22 @@ def main():
             if not catalog or list(map(json.loads,rows.splitlines()))!=list(map(json.loads,catalog)):
                 raise ValueError('Version catalog mismatch')
             print('Restored database version catalog and file digests agree.',len(catalog),'objects')
+            # Full application import from the same verified Restic export.
+            restored=online_restore.restore(project,port,dest,key_file)
+            if restored!=len(catalog):
+                raise ValueError('Full recovery object count mismatch')
+            recovery='http://localhost:'+str(port)
+            new_headers,_=api(recovery,'auth/login','POST',credentials)
+            new_cookie=new_headers['Set-Cookie'].split(';')[0]
+            _,downloaded=api(recovery,'drive/files/'+file_id,cookie=new_cookie)
+            if hashlib.sha256(downloaded).digest()!=hashlib.sha256(content).digest():
+                raise ValueError('Recovered application download differs')
+            _,original=api(base,'drive/files/'+file_id,cookie=cookie)
+            if original!=content:
+                raise ValueError('Original workspace changed')
+            print('Fresh Compose recovery: account login, multipart download, all object digests and original workspace verified.')
         finally:
+            sp.run(target_compose+['down','-v','--remove-orphans'],env=target_env,stdout=sp.DEVNULL,stderr=sp.DEVNULL)
             for container in containers:
                 sp.run(['docker','rm','-f',container],stdout=sp.DEVNULL,stderr=sp.DEVNULL)
 
