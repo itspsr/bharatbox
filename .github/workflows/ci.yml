@@ -70,6 +70,7 @@ jobs:
         if: ${{ !cancelled() && steps.api.outcome == 'success' }}
         run: |
           mkdir -p artifacts/polish-browser
+          docker compose exec -T media ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=320x240:rate=12 -t 1 -c:v libx264 -pix_fmt yuv420p -movflags frag_keyframe+empty_moov -f mp4 pipe:1 > artifacts/polish-browser/synthetic-preview.mp4
           docker run --rm --init --ipc=host --network=host \
             --env POLISH_ARTIFACT_DIR=/polish-artifacts \
             --mount "type=bind,source=$PWD/artifacts/polish-browser,target=/polish-artifacts" \

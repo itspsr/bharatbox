@@ -52,7 +52,7 @@ async function main(){
  let count=0;
  for await(const line of createInterface({input:createReadStream('/recovery/catalog.jsonl'),crlfDelay:Infinity})){
   const [id,key,size]=JSON.parse(line);
-  if(!uuid.test(id)||!uuid.test(key)||!Number.isSafeInteger(size)||size<0||size>width*10000)throw Error('Invalid catalog');
+  if(!uuid.test(id)||typeof key!=='string'||!key||Buffer.byteLength(key)>1024||/[\u0000-\u001f]/.test(key)||!Number.isSafeInteger(size)||size<0||size>width*10000)throw Error('Invalid catalog');
   const path='/recovery/objects/'+id,hash=hashes.get('objects/'+id);
   const [originalBytes,originalHash]=await checksum(createReadStream(path));
   if(originalBytes!==size||originalHash!==hash)throw Error('Invalid original');

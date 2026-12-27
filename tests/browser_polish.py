@@ -1,5 +1,6 @@
 """Production browser regression with a disposable test account."""
 import os
+import base64
 from pathlib import Path
 import uuid
 from playwright.sync_api import expect, sync_playwright
@@ -10,7 +11,8 @@ with sync_playwright() as playwright:
     context=browser.new_context(viewport={'width':390,'height':820})
     page=context.new_page()
     page.goto(base)
-    signup=context.request.post(base+'/api/auth/signup',headers={'Origin':base},data={'email':str(uuid.uuid4())+'@example.test','password':str(uuid.uuid4())})
+    email=str(uuid.uuid4())+'@example.test'
+    signup=context.request.post(base+'/api/auth/signup',headers={'Origin':base},data={'email':email,'password':str(uuid.uuid4())})
     assert signup.status==201
     page.reload()
     expect(page.get_by_role('button',name='Command palette')).to_be_visible()
@@ -83,6 +85,28 @@ with sync_playwright() as playwright:
     expect(page.get_by_role('button',name='नया नोट',exact=True)).to_be_visible()
     page.get_by_role('button',name='English',exact=True).click()
     expect(page.get_by_role('button',name='New note',exact=True)).to_be_visible()
+    # Real WebDAV upload must appear in the authenticated Drive and Photos UI.
+    credential=context.request.post(base+'/api/auth/webdav',headers={'Origin':base},data={'label':'Chromium WebDAV fixture'})
+    assert credential.status==201
+    key=credential.json()
+    auth='Basic '+base64.b64encode((email+':'+key['appPassword']).encode()).decode()
+    fixture=Path(os.environ['POLISH_ARTIFACT_DIR'])/'synthetic-preview.mp4'
+    content=fixture.read_bytes()
+    uploaded=context.request.put(base+'/api/webdav/browser-preview.mp4',headers={'Authorization':auth,'Content-Type':'video/mp4'},data=content)
+    assert uploaded.status==201
+    page.get_by_role('button',name='Files',exact=True).click()
+    page.get_by_role('button',name='Photos auto-upload',exact=True).click()
+    expect(page.get_by_role('link',name='browser-preview.mp4',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Photos',exact=True).click()
+    page.get_by_role('button',name='Play video browser-preview.mp4').click()
+    video=page.get_by_role('dialog')
+    expect(video.get_by_role('button',name='Play smaller preview')).to_be_visible(timeout=90000)
+    video.get_by_role('button',name='Play smaller preview').click()
+    expect(video.locator('video')).to_have_attribute('src',__import__('re').compile(r'/api/videos/.+/preview'))
+    assert context.request.get(base+video.locator('video').get_attribute('src')).status==200
+    video.get_by_role('button',name='Close').click()
+    assert context.request.delete(base+'/api/auth/webdav/'+key['id'],headers={'Origin':base}).status==204
+    print('PASS real WebDAV upload visible in Drive and Photos; worker-generated video preview selected')
     artifact=os.getenv('POLISH_ARTIFACT_DIR')
     if artifact:
         Path(artifact).mkdir(parents=True,exist_ok=True)
