@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import {VideoControls} from './video-controls';
-import { memo,useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo,startTransition,useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Readers, Incoming, readPeople } from './photo-tools';
 import { Thumbnail } from './file-preview';
 import { ShareDialog } from './share-dialog';
@@ -14,11 +14,15 @@ import { DriveDialog } from './drive-dialog';
 import { type Photo, type Album, photoCollections as collections,
   duplicateSummary, groupGallery, matchesCollection, metadataMatcher, memoryMatches, takenDate, parseLocalRanking } from './photo-library';
 
-async function pages(){
+async function pages(signal?:AbortSignal,onFirst?:(photos:Photo[])=>void){
   const photos=new Map<string,Photo>();
   let next:string|null=null;
   do {
-    const page:{items:Photo[],next:string|null}=await request('collections?limit=500'+(next?'&after='+encodeURIComponent(next):''));
+    if(signal?.aborted)throw new DOMException('Aborted','AbortError');
+    const response=await fetch('/api/collections?limit=500'+(next?'&after='+encodeURIComponent(next):''),{cache:'no-store',signal});
+    if(!response.ok)throw new Error('Unable to load photos.');
+    const page:{items:Photo[],next:string|null}=await response.json();
+    if(!next&&page.next&&onFirst&&!signal?.aborted)onFirst(page.items);
     if(page.next && page.next===next) throw new Error('Gallery cursor did not advance');
     for(const photo of page.items) photos.set(photo.id,photo);
     next=page.next;
@@ -26,8 +30,8 @@ async function pages(){
   return Array.from(photos.values());
 }
 
-async function library() {
-  const [photos, albums] = await Promise.all([pages(), request<Album[]>('albums')]);
+async function library(signal?:AbortSignal,onFirst?:(photos:Photo[])=>void) {
+  const [photos, albums] = await Promise.all([pages(signal,onFirst), request<Album[]>('albums')]);
   return { photos, albums };
 }
 
@@ -40,8 +44,8 @@ function sizeText(bytes:bigint) {
 
 // The scroll track keeps the full height, but only nearby rows mount thumbnails.
 // Recalculate on changes to the viewport, collection, grid density or header.
-function GalleryWindow({sections,gridSize,render,timeline,restoreOffset}:{
-  sections:Map<string,Photo[]>;gridSize:string;timeline:boolean;restoreOffset:number;
+function GalleryWindow({sections,gridSize,render,timeline,restoreOffset,catalogLoading}:{
+  sections:Map<string,Photo[]>;gridSize:string;timeline:boolean;restoreOffset:number;catalogLoading:boolean;
   render:(key:string,list:Photo[],columns:number,rowHeight:number)=>React.ReactNode;
 }){
   const root=useRef<HTMLDivElement>(null);
@@ -52,11 +56,12 @@ function GalleryWindow({sections,gridSize,render,timeline,restoreOffset}:{
     if(!node)return;
     let frame=0,absoluteTop=0;
     let measured={width:0,height:0,y:Number.NaN};
-    const publish=(width:number,height:number)=>{
+    const publish=(width:number,height:number,scrolling=false)=>{
       const y=scrollWindowY(window.scrollY-absoluteTop,galleryStep(height));
       if(measured.width===width&&measured.height===height&&measured.y===y)return;
-      measured={width,height,y};
-      setViewport(measured);
+      const adjacent=scrolling&&Math.abs(measured.y-y)<=height*1.5;
+      const next={width,height,y};measured=next;
+      if(adjacent)startTransition(()=>setViewport(next));else setViewport(next);
     };
     const measure=()=>{
       frame=0;
@@ -67,7 +72,7 @@ function GalleryWindow({sections,gridSize,render,timeline,restoreOffset}:{
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};
     // The window moves lazily in large steps. Scrolling no longer performs a
     // forced layout read or React state update on each frame.
-    const scroll=()=>publish(measured.width,measured.height);
+    const scroll=()=>publish(measured.width,measured.height,true);
     const observer=new ResizeObserver(schedule);
     observer.observe(node);
     if(node.parentElement)observer.observe(node.parentElement);
@@ -98,12 +103,12 @@ function GalleryWindow({sections,gridSize,render,timeline,restoreOffset}:{
   },[sections,columns,stride]);
   useEffect(()=>{
     const node=root.current;
-    if(restored.current||!node||!width||!layout.total)return;
+    if(restored.current||!node||!width||!layout.total||catalogLoading)return;
     restored.current=true;
     if(!timeline||restoreOffset<=0)return;
     const offset=Math.min(restoreOffset,Math.max(0,layout.total-height));
     window.scrollTo(0,window.scrollY+node.getBoundingClientRect().top+offset);
-  },[layout.total,width,height,timeline,restoreOffset]);
+  },[layout.total,width,height,timeline,restoreOffset,catalogLoading]);
   const start=Math.max(0,y-2*stride);
   const end=Math.max(0,y)+height+2*stride+galleryStep(height);
   const mounted=[];
@@ -122,7 +127,7 @@ function GalleryWindow({sections,gridSize,render,timeline,restoreOffset}:{
       {render(key,list.slice(offset*columns,(offset+count)*columns),columns,rowHeight)}
     </section>);
   }
-  return <div className="bb-gallery-window" ref={root} style={{height:layout.total}} data-photo-timeline={timeline}>
+  return <div className="bb-gallery-window" ref={root} style={{height:layout.total}} data-photo-timeline={timeline} data-gallery-complete={!catalogLoading}>
     {width>0&&mounted}
   </div>;
 }
@@ -144,6 +149,7 @@ const GalleryTile=memo(function GalleryTile({photo,selectionMode,selected,duplic
 export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
   const [{ photos, albums }, setLibrary] = useState<{ photos: Photo[]; albums: Album[] }>({ photos: [], albums: [] });
   const [busy, setBusy] = useState(true);
+  const [catalogLoading,setCatalogLoading]=useState(true);
   const [jobs,setJobs]=useState<{counts:Record<string,number>;paused:boolean}>();
   const loadJobs=useCallback(()=>request<{counts:Record<string,number>;paused:boolean}>('photos/jobs').then(setJobs).catch(()=>{}),[]);
   useEffect(()=>{void loadJobs();const timer=setInterval(()=>void loadJobs(),5000);return ()=>clearInterval(timer);},[loadJobs]);
@@ -192,7 +198,10 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
     const matching=photos.filter(p=>(filter==='local-ai'?!p.archived&&ranking.has(p.id):!filter&&query.trim()?!p.archived:matchesCollection(p,filter,counts,matches,now))&&match(p));
     if(filter==='local-ai')matching.sort((a,b)=>(ranking.get(a.id)??0)-(ranking.get(b.id)??0));
     else if(filter==='duplicates')matching.sort((a,b)=>(a.digest??'').localeCompare(b.digest??'')||a.name.localeCompare(b.name));
-    else if(filter!=='recent')matching.sort((a,b)=>takenDate(b).getTime()-takenDate(a).getTime()||a.id.localeCompare(b.id));
+    else if(filter!=='recent'){
+      const times=new Map(matching.map(photo=>[photo.id,Date.parse(photo.capturedAt??photo.uploadedAt)]));
+      matching.sort((a,b)=>(times.get(b.id)??0)-(times.get(a.id)??0)||a.id.localeCompare(b.id));
+    }
     return matching;
   },[photos,albums,query,filter,counts,matches,now,searchGroups,ranking]);
   const sections=useMemo(()=>groupGallery(visible,now,filter,visible.length,grouping),[visible,now,filter,grouping]);
@@ -226,12 +235,15 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
     setFilter(value);setLink('');setQuery('');setMessage('');setSelectionMode(false);setSelectedIds(new Set());
   }
   useEffect(() => {
-    let current = true;
-    library().then(data => { if (current) setLibrary(data); })
-      .catch(() => { if (current) setMessage('Unable to load photos.'); })
-      .finally(() => { if (current) setBusy(false); });
-    return () => { current = false; };
-  }, []);
+    const controller=new AbortController();
+    // Show a recent preview while subsequent catalog pages arrive. A restored
+    // scroll offset waits for the full track so it cannot jump to a shorter one.
+    library(controller.signal,restoreOffset>0?undefined:photos=>setLibrary(current=>({...current,photos})))
+      .then(data => { if (!controller.signal.aborted) setLibrary(data); })
+      .catch(() => { if (!controller.signal.aborted) {setLibrary({photos:[],albums:[]});setMessage('Unable to load photos.');} })
+      .finally(() => { if (!controller.signal.aborted) {setBusy(false);setCatalogLoading(false);} });
+    return () => controller.abort();
+  }, [restoreOffset]);
   async function run(task?: () => Promise<unknown>) {
     setBusy(true);
     setMessage('');
@@ -445,10 +457,11 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
       <strong>{selectedIds.size} selected</strong><button disabled={busy||selectedIds.size===0} onClick={()=>void trashItems([...selectedIds])}>Move selected to Trash</button>
       <button disabled={selectedIds.size===0} onClick={()=>setSelectedIds(new Set())}>Clear</button>
     </div>}
+    {catalogLoading&&photos.length>0&&<p role="status">Loading the remaining photo catalog…</p>}
     {busy&&photos.length===0&&<div role="status" aria-label="Loading photo library" className="bb-mosaic">{Array.from({length:8},(_,i)=><span key={i} className="bb-photo-skeleton"/>)}</div>}
     {!busy && filter!=="collections" && !visible.length && <p>No items in this collection.</p>}
     {!pictures.length && !busy && <p>Upload JPEG, PNG, GIF or WebP files in Drive. Previews support up to 32 MiB and 50 megapixels.</p>}
-    <GalleryWindow sections={sections} gridSize={gridSize} timeline={!filter&&!query&&gridSize==='comfortable'&&grouping==='day'} restoreOffset={restoreOffset} render={(date,list,columns,rowHeight)=> <>
+    <GalleryWindow sections={sections} catalogLoading={catalogLoading} gridSize={gridSize} timeline={!filter&&!query&&gridSize==='comfortable'&&grouping==='day'} restoreOffset={restoreOffset} render={(date,list,columns,rowHeight)=> <>
       <h3>{filter==='duplicates'?'Exact match · '+(counts.get(date)??list.length)+' copies':date}</h3>
       <div className={'bb-mosaic bb-grid-'+gridSize}
         style={{gridTemplateColumns:'repeat('+columns+',minmax(0,1fr))',gridAutoRows:rowHeight}}

@@ -161,10 +161,29 @@ export function galleryDate(photo: Photo, now: Date, filter: string, grouping = 
 
 export function groupGallery(photos: Photo[], now: Date, filter: string, limit: number, grouping = 'day') {
   const sections = new Map<string,Photo[]>();
-  for(const photo of photos.slice(0,limit)){
-    const key=filter==='duplicates'?(photo.digest??'Unknown'):filter==='local-ai'?'Ranked local results':galleryDate(photo,now,filter,grouping);
-    const section=sections.get(key)??[];
-    section.push(photo);sections.set(key,section);
+  // Intl date formatting is costly on low-end CPUs. Format once for each
+  // calendar section, not once for every photo in that section.
+  const labels=new Map<string,string>();
+  const dayFormatter=new Intl.DateTimeFormat(undefined,{dateStyle:'long'});
+  const monthFormatter=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'});
+  const yesterday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+  for(let index=0;index<Math.min(limit,photos.length);index++){
+    const photo=photos[index];
+    let key:string;
+    if(filter==='duplicates') key=photo.digest??'Unknown';
+    else if(filter==='local-ai')key='Ranked local results';
+    else{
+      const date=filter==='recent'?new Date(photo.uploadedAt):takenDate(photo);
+      const id=grouping==='year'?String(date.getFullYear()):grouping==='month'?date.getFullYear()+'-'+date.getMonth():date.getFullYear()+'-'+date.getMonth()+'-'+date.getDate();
+      const cached=labels.get(id);
+      if(cached!==undefined)key=cached;
+      else{
+        key=grouping==='year'?id:grouping==='month'?monthFormatter.format(date):isSameDay(date,now)?'Today':isSameDay(date,yesterday)?'Yesterday':dayFormatter.format(date);
+        labels.set(id,key);
+      }
+    }
+    const section=sections.get(key);
+    if(section)section.push(photo);else sections.set(key,[photo]);
   }
   return sections;
 }

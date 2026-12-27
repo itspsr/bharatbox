@@ -62,7 +62,10 @@ def benchmark(count, throttle):
         expect(page.locator('.bb-mosaic [data-blurhash=true]').first).to_be_visible()
         page.wait_for_function("""() => document.querySelector('.bb-mosaic [data-blurhash=true]')?.style.backgroundImage.includes('data:image/png')""")
         timing=[]
-        # The full scrollbar is available immediately. Tiles behind the window
+        # Measure first paint separately from availability of the complete track.
+        expect(page.locator('[data-gallery-complete=true]')).to_be_visible(timeout=60000)
+        complete_ms=(perf_counter()-started)*1000
+        # Once loaded, the full scroll track remains available. Tiles behind the window
         # must unmount, including when jumping directly back to the beginning.
         track=page.locator('.bb-gallery-window')
         names=sorted((row['id'] for row in rows))
@@ -87,7 +90,7 @@ def benchmark(count, throttle):
         }""")
         memory.append(rss())
         print(json.dumps({'cpu_slowdown':throttle,'peak_sampled_process_rss_mib':round(max(memory),1) or None,
-            'synthetic_photos':len(rows),'peak_sampled_tiles':max(mounted),'initial_tiles':initial,'initial_render_ms':round(first_ms,1),
+            'synthetic_photos':len(rows),'peak_sampled_tiles':max(mounted),'initial_tiles':initial,'initial_render_ms':round(first_ms,1),'complete_catalog_ms':round(complete_ms,1),
             'jump_median_ms':round(median(timing),1),'frame_median_ms':round(median(frames),2),
             'frame_p95_ms':round(sorted(frames)[int(len(frames)*.95)-1],2)}))
         if count==5000:

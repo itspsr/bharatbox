@@ -73,7 +73,6 @@ function placeholderUrl(hash:string){
 }
 export const Thumbnail=memo(function Thumbnail({ src, blurhash, color }: { src: string; blurhash?:string|null; color?:string|null }) {
   const [failed,setFailed] = useState(false);
-  const [loaded,setLoaded] = useState(false);
   const background=useRef<HTMLSpanElement>(null);
   useEffect(()=>{
     const node=background.current;
@@ -83,9 +82,9 @@ export const Thumbnail=memo(function Thumbnail({ src, blurhash, color }: { src: 
   },[blurhash]);
   if(failed)return <span className="block p-3 text-xs">Preview unavailable</span>;
   const image=<Image unoptimized src={src} alt="" width={480} height={360} loading="lazy"
-    onLoad={()=>setLoaded(true)} onError={()=>setFailed(true)}/>;
+    onLoad={event=>{const parent=event.currentTarget.parentElement;if(parent?.classList.contains('bb-progressive'))parent.dataset.loaded='true';}} onError={()=>setFailed(true)}/>;
   if(!blurhash&&!color)return image;
-  return <span ref={background} className="bb-progressive" data-loaded={loaded} data-blurhash={!!blurhash} style={{backgroundColor:color&&/^#[0-9a-f]{6}$/i.test(color)?color:undefined}}>
+  return <span ref={background} className="bb-progressive" data-loaded={false} data-blurhash={!!blurhash} style={{backgroundColor:color&&/^#[0-9a-f]{6}$/i.test(color)?color:undefined}}>
     {image}
   </span>;
 });
