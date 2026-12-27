@@ -131,6 +131,14 @@ jobs:
           ./install.sh --yes
           ./install.sh --uninstall
 
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Execute guarded PowerShell installer scenarios
+        shell: pwsh
+        run: ./tests/install-windows.ps1
+
   resumable-http:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

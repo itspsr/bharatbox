@@ -1,0 +1,17 @@
+# Docker Desktop maps Windows paths through direct service bind mounts.
+# Fresh-project only; the installer refuses initialized data volumes.
+services:
+  db:
+    volumes:
+      - type: bind
+        source: ${BB_DB_PATH:?Set an existing database directory}
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+  storage:
+    volumes:
+      - type: bind
+        source: ${BB_DATA_PATH:?Set an existing data directory}
+        target: /data
+        bind:
+          create_host_path: false

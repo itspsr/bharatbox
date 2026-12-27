@@ -12,7 +12,12 @@ Close the terminal with Ctrl+C before ejecting. Keep the entire bharatbox_data d
 
 ## Full workspace
 
-Install Git, Docker Compose v2 and Python 3. For the new polish source candidate, Linux/macOS can use `./install.sh --dry-run`, then `./install.sh` to start locally. On Windows use the local-only `install.ps1` with Docker Desktop. Installers are Beta pending Compose and hardware validation. Existing installations should follow [Safe updates](SAFE_UPDATES.md). For the standard manual method, in a terminal run
+Install Git, Docker Compose v2 and Python 3. For the new polish source candidate, Linux/macOS can use `./install.sh --dry-run`, then `./install.sh` to start locally. On Windows use the local-only `install.ps1` with Docker Desktop. Choose separate existing, empty directories for a fresh Windows installation with
+`./install.ps1 -DryRun -DbPath D:/bb-db -DataPath E:/bb-files` (replace the example
+paths). Run again without `-DryRun` to start. The installer preserves the original
+configuration on re-run and never removes data on `-Uninstall`. Real Docker Desktop
+filesystem and drive behavior remains Untested. The phone pairing QR is available
+in Settings after opening the server locally. Existing installations should follow [Safe updates](SAFE_UPDATES.md). For the standard manual method, in a terminal run
 
 ```sh
 git clone https://github.com/itspsr/bharatbox.git
