@@ -28,7 +28,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: npm test
       - run: npm ci --prefix portable && node --test portable/test.mjs tests/portable-restart.mjs
-      - run: sudo apt-get update -qq && sudo apt-get install -y restic shellcheck && python -m unittest scripts.test_media scripts.test_mirror scripts.test_backup_retention scripts.test_safe_update
+      - run: sudo apt-get update -qq && sudo apt-get install -y restic shellcheck && python -m unittest scripts.test_media scripts.test_mirror scripts.test_backup_retention scripts.test_safe_update scripts.test_online
       - run: python -m unittest scripts.test_install_env scripts.test_smart_alert
       - run: sh -n install.sh scripts/safe-update.sh scripts/smart-alert.sh scripts/backup/*.sh
       - run: shellcheck install.sh scripts/safe-update.sh scripts/smart-alert.sh scripts/backup/*.sh
@@ -83,6 +83,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y rclone
           node scripts/webdav-clients.mjs
+      - name: Compare online workspace through disposable MinIO and Postgres
+        run: python -m scripts.backup.online_ci
       - run: node --test tests/restore.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() && steps.api.outcome == 'success' }}
