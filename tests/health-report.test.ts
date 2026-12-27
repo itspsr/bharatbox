@@ -33,7 +33,7 @@ test('configurable thresholds are strict and integrity summaries are honest',asy
 test('release report rejects future and stale observations and does not expose private data', async()=>{
   const {updateSummary}=await import('../apps/api/src/health-report');
   const now=Date.parse('2026-12-28T00:00Z');
-  const row={state:'available',checkedAt:'2026-12-27T00:00Z',installed:'3.0.0',latest:'3.1.0',secret:'private'};
+  const row={state:'available',checkedAt:'2026-12-27T00:00Z',installed:'3.0.0',latest:'3.1.0',internal:'fixture'};
   assert.deepEqual(updateSummary(row,now),{state:'available',checkedAt:'2026-12-27T00:00:00.000Z',installed:'3.0.0',latest:'3.1.0',stale:false,available:true});
   assert.equal(updateSummary({...row,checkedAt:'2026-12-20'},now)?.available,false);
   assert.equal(updateSummary({...row,checkedAt:'2027-01-01'},now),null);
