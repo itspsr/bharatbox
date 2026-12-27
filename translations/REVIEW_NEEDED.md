@@ -48,3 +48,6 @@ do not promise a resumable restore on platforms where it restarts from the begin
 - Review scheduled alert status messages in the host guide.
 
 - Review the latest localized README and website polish candidate summaries; administrator backup, restore, alert and update action labels need native review.
+
+- Review progressive gallery loading, Undo note/reminder/workbook change, conflict and restore-expiry messages, health threshold labels and integrity report status.
+- Review the Hindi/Hinglish README and website candidate summaries for this follow-up.

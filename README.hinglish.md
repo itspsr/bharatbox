@@ -34,7 +34,7 @@ Purane laptop aur hard drive ko ghar ka photo cloud aur family locker banayein. 
 
 SSD par OS/database, HDD par files, family ke liye private Tailscale access aur ek separate Restic backup rakho. Published download abhi purana development preview hai; 3.1 source candidate nayi public release nahi hai.
 
-Disposable CI par [video previews](docs/VIDEO_PROCESSING.md), 2 GiB upload recovery, [WebDAV](docs/MOBILE_SYNC.md) (rclone aur litmus Class 1), MinIO/Restic recovery aur healthy/failed Docker update rollback pass hue. Gallery performance aur naye admin backup, alert, prepared-update controls ki testing jaari hai. Real devices aur offsite accounts Untested hain. Update se pehle [status](docs/POLISH_RELEASE_STATUS.md) dekhein.
+Disposable CI par [video previews](docs/VIDEO_PROCESSING.md), 2 GiB upload recovery, [WebDAV](docs/MOBILE_SYNC.md) (rclone aur litmus Class 1), MinIO/Restic recovery aur healthy/failed Docker update rollback pass hue. 5325fa5 checkpoint par sabhi saat CI workflows pass hue. Follow-up mein jaldi gallery preview, Notes/Reminders/Sheets Undo, health thresholds aur naye backup/update tests hain. Gallery frame consistency aur naye integration tests ki verification jaari hai. Real devices aur offsite accounts Untested hain. Update se pehle [status](docs/POLISH_RELEASE_STATUS.md) dekhein.
 
 | Feature | Status | Guide |
 | --- | --- | --- |

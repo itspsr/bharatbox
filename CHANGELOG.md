@@ -1,5 +1,7 @@
 # v3.1.0-beta.1 (unreleased polish candidate)
 
+- Added revision-guarded Undo for Notes, Reminders and workbook metadata, progressive initial gallery results, configurable health thresholds and optional database integrity reports. Expanded real host-bridge backup/recovery and update rollback CI fixtures and representative WebDAV requests; fresh CI confirmation pending. The preceding checkpoint passed all seven workflows.
+
 - Added scoped WebDAV custom properties and bounded recursive collection copies (real rclone and litmus Class 1 passed on the preceding head); optimized gallery scrolling. Added opt-in host-connected administrator actions for backup, checks, selective recovery, alert testing and prepared updates. Fresh integration verification is pending.
 - Added background video previews, a windowed gallery with default timeline scroll restoration, CSV/JSON activity export, optimistic favourite and album edits, and an experimental online Restic export. Real disposable CI passed a worker-kill recovery and 2 GiB HTTP restart drill. Added opt-in separate-project snapshot rollback; the healthy and broken-image rollback drill passed on the preceding candidate. See the status table for recovery and performance limits.
 - Added bounded chunked WebDAV uploads, export-confirmed archive pruning, accessible keyboard selection and a host-side daily backup scheduler with weekly checks. Expanded Docker, Windows installer and Chromium fixtures are pending current-candidate CI.

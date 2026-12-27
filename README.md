@@ -24,7 +24,7 @@ Back up family photos and files to a spare laptop and hard drive over home Wi-Fi
 
 Use an SSD for the operating system/database, a larger HDD for file storage, Tailscale for private family access and an independent Restic backup with a restore drill. The existing published download remains the development preview; the 3.1 source candidate is not a published release.
 
-[Video previews](docs/VIDEO_PROCESSING.md), 2 GiB upload recovery, scoped WebDAV (rclone and litmus Class 1), online MinIO/Restic recovery and successful/failed Docker update rollback passed disposable CI. Gallery rendering remains under performance testing. New opt-in administrator controls for backup, alerts and prepared updates are being verified. Real devices, offsite accounts and physical recovery remain Untested. Check the [candidate status](docs/POLISH_RELEASE_STATUS.md) before upgrading.
+[Video previews](docs/VIDEO_PROCESSING.md), 2 GiB upload recovery, scoped WebDAV (rclone and litmus Class 1), online MinIO/Restic recovery and successful/failed Docker update rollback passed disposable CI. All seven workflows passed on candidate checkpoint 5325fa5. The follow-up adds progressive gallery first paint, revision-guarded Undo in Notes, Reminders and Sheets, configurable health thresholds, an opt-in database check and expanded backup/update recovery fixtures. Gallery frame consistency and the new integration tests still need verification. Real devices, offsite accounts and physical recovery remain Untested. Check the [candidate status](docs/POLISH_RELEASE_STATUS.md) before upgrading.
 
 | Setup | Status | Guide |
 | --- | --- | --- |

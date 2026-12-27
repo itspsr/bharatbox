@@ -25,12 +25,14 @@ Names preserve their spelling, with Unicode normalization and case-insensitive l
 | --- | --- |
 | rclone | Tested: actual CI client round trip with a Unicode filename, move, download and delete. |
 | Scoped HTTP API fixtures | Tested: listing, byte ranges, conditional overwrite, file copy/move, timestamp and deletion. |
-| litmus | Tested: basic, copymove, props and http Class 1 suites passed disposable CI at f353247. Class 2 locks and unlimited collection copies are outside this scope. |
+| litmus | Tested: basic, copymove, props and http Class 1 suites passed disposable CI at 5325fa5. Class 2 locks and unlimited collection copies are outside this scope. |
 | FolderSync | Untested (needs real Android hardware). |
 | PhotoSync | Untested (needs real phone hardware). |
 | Cyberduck | Untested (needs actual client). |
 | macOS Finder | Untested (needs actual client). |
 | Windows Explorer | Untested (needs actual client). |
+
+The follow-up includes representative HTTP request patterns for all five named client families; these are not actual client runs.
 
 App availability and pricing are independent of BharatBox. Full WebDAV
 interoperability remains unverified.

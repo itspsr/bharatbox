@@ -33,3 +33,8 @@ The controller has disposable fixtures for successful recovery and restore
 failure. A real Docker test with synthetic healthy and failed image variants is
 passed in disposable CI at f353247. The opt-in host helper also lets an administrator request an already prepared, operator-selected update. Its new UI integration is being verified. Actual
 household/server recovery is **Untested (needs real hardware)**.
+
+After the isolated recovery project is healthy, select that project on the host
+and run the optional host helper again to reconcile the saved update receipt.
+Do not re-run the failed update automatically. The earlier disposable Docker
+rollback test passed; the expanded queued-update drill requires fresh CI.

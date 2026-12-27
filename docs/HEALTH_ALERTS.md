@@ -8,6 +8,27 @@ Open the administrator health view and refresh it. Check the report time before 
 
 Retention moves older events into an archive in the same database. Export the recent events in CSV or JSON before changing the policy. Archived pages can also be exported in CSV or JSON; choose Restart export to begin again. For optional archive pruning, set archive day/count limits and explicitly confirm each saved export page in the administrator view. Records that have not been confirmed are protected even when limits are exceeded. Pruning is permanent; keep the export outside the server. PostgreSQL may reuse freed space without shrinking files immediately.
 
+## Alert thresholds (Beta)
+
+In administrator health, set the minimum free disk percentage, maximum backup
+age, stalled queue age and maximum drive temperature. Defaults are 10% free,
+seven days, 60 minutes and 55 °C. Saving affects health conditions, not
+notification destination credentials.
+
+The optional weekly database integrity report requires a supported PostgreSQL
+installation with its integrity-check extension enabled by the operator. From
+the Compose directory run the following on the host, with the same private
+report directory used by the health overlay:
+
+```sh
+python -m scripts.database_integrity --report /private/reports/database-integrity.json
+```
+
+Schedule the same command weekly after manual verification. An unavailable
+or stale report is not a passed check. This check can consume disk I/O; run
+it outside busy hours. Real provider delivery and physical drive checks remain
+Untested.
+
 ## Scheduled notifications (Beta)
 
 The Linux host can run the optional health notification dispatcher every five minutes from the Compose project directory. Configure Telegram, SMTP over TLS or an HTTPS webhook in the host service environment or the desktop application's supported OS credential store; no notification destination is configured by default. Only fixed health messages are sent. Run a manual test first:
