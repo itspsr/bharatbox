@@ -34,7 +34,7 @@ export function ItemMenu({x,y,item,close,choose}:{x:number;y:number;item:Item;cl
     }}>
     <button onClick={()=>choose('open')}>Open</button>
     {file&&<a href={'/api/'+driveFilePath(item)} download onClick={close}>Download</a>}
-    {Object.entries({share:'Share',rename:'Rename',move:'Move',copy:'Make a copy',versions:'Versions',details:'Details',trash:'Move to trash'}).map(([k,v])=>
+    {Object.entries({share:'Share',star:item.starred?'Remove star':'Add star',rename:'Rename',move:'Move',copy:'Make a copy',versions:'Versions',details:'Details',trash:'Move to trash'}).map(([k,v])=>
       (!file&&['share','copy','versions'].includes(k))?null:<button key={k} onClick={()=>choose(k)}>{v}</button>)}
     <button onClick={close}>Close</button>
   </dialog>

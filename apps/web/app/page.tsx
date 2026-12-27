@@ -16,12 +16,14 @@ import { SecuritySettings } from './security-settings';
 import { transmit, type PendingUpload } from './upload';
 
 import { ChangeItemDialog, VersionsDialog, type Operation } from './drive-item-actions';
-import { driveFilePath, loadItems, searchItems, type Folder, type Item } from './drive-model';
+import { driveFilePath, driveItemPath, loadItems, searchItems, type Folder, type Item } from './drive-model';
 import { PreviewDialog, Thumbnail, isPicture } from './file-preview';
 import { ShareDialog } from './share-dialog';
 import { CommandPalette, type Command } from './command-palette';
 import { copy, language, languages, type Language } from './polish-copy';
 import { Skeleton, WorkspaceBoundary } from './workspace-loading';
+
+type DriveUndo={path:string;method:'POST'|'PATCH';body:Record<string,unknown>};
 
 type WorkspaceView = 'drive' | 'notes' | 'reminders' | 'photos' | 'vault' | 'sheets' | 'study';
 
@@ -93,6 +95,7 @@ export default function Home() {
   const [confirm,setConfirm]=useState(false);
   const [checked,check]=useState<string[]>([]);
   const [notice,notify]=useState('');
+  const [driveUndo,setDriveUndo]=useState<DriveUndo[]>([]);
   const hold=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
   const transfers=useTransfers(refresh);
   const parent = path.at(-1)?.id;
@@ -266,10 +269,30 @@ export default function Home() {
     };
   }
 
-  function finishItemChange() {
+  function finishItemChange(result?:Item) {
+    const previous=selection?.item,operation=selection?.operation;
+    if(previous&&previous.revision!==undefined){
+      const revision=result?.revision??previous.revision+1;
+      const endpoint=driveItemPath(previous);
+      if(operation==='rename')setDriveUndo([{path:endpoint,method:'PATCH',body:{name:previous.name,revision}}]);
+      if(operation==='move')setDriveUndo([{path:endpoint,method:'PATCH',body:{parent:previous.parent_id,revision}}]);
+      if(operation==='trash')setDriveUndo([{path:endpoint+'/restore',method:'POST',body:{revision}}]);
+      if(operation==='restore')setDriveUndo([{path:endpoint+'/trash',method:'POST',body:{revision}}]);
+    }
     setSelection(undefined);
     setError('');
     refresh();
+  }
+
+  function undoDriveChange(){
+    void action(async()=>{
+      const failed:DriveUndo[]=[];
+      for(const undo of driveUndo){try{await request(undo.path,undo.method,undo.body);}catch{failed.push(undo);}}
+      setDriveUndo(failed);
+      refresh();
+      if(failed.length)throw new Error('Some changes could not be undone. Refresh to check current server state.');
+      notify('Drive change undone.');
+    });
   }
 
   function activateView(destination: WorkspaceView) {
@@ -285,7 +308,7 @@ export default function Home() {
   }
 
   function returnToSignIn() {
-    transfers.clear();setUploads([]);setMenu(undefined);setInfo(undefined);setConfirm(false);notify('');
+    transfers.clear();setUploads([]);setMenu(undefined);setInfo(undefined);setConfirm(false);notify('');setDriveUndo([]);
     setPalette(undefined);setNoteCommand(undefined);setSheetCommand(undefined);
     setAccount(undefined);setPhotoScroll(undefined);
     setSecurity(false);
@@ -343,28 +366,66 @@ export default function Home() {
     setMenu(undefined);
     if(key==='details'){setInfo(item);return}
     if(key==='open'&&item.kind==='folder'){navigate(query?[item]:[...path,item]);return}
+    if(key==='star'){
+      void action(async()=>{
+        const starred=!item.starred;
+        setItems(current=>current.map(row=>row.id===item.id?{...row,starred}:row));
+        try{
+          const saved=await request<Item>(driveItemPath(item),'PATCH',{starred,revision:item.revision});
+          setItems(current=>current.map(row=>row.id===item.id?saved:row));
+          setDriveUndo([{path:driveItemPath(item),method:'PATCH',body:{starred:!!item.starred,revision:saved.revision}}]);
+          notify(starred?'Star added.':'Star removed.');
+        }catch(error){
+          setItems(current=>current.map(row=>row.id===item.id?item:row));
+          throw error;
+        }
+      });
+      return;
+    }
     if(key==='copy'){
       void action(async()=>{
-        if(Number(item.bytes)>64*1024*1024)throw new Error('Browser copies support files up to 64 MiB.');
-        const response=await fetch('/api/'+driveFilePath(item));
-        if(!response.ok)throw new Error('Could not read this file.');
-        transfers.enqueue([new File([await response.blob()],'Copy of '+item.name)],item.parent_id);
+        const temporary='pending-'+crypto.randomUUID();
+        const name='Copy of '+item.name;
+        const show=!query&&!shared&&!trash&&(parent??null)===item.parent_id;
+        if(show)setItems(current=>[{...item,id:temporary,name,starred:false},...current]);
+        try{
+          const copied=await request<Item>(driveItemPath(item)+'/copy','POST',{name,revision:item.revision});
+          setItems(current=>current.map(row=>row.id===temporary?copied:row));
+          setDriveUndo([{path:driveItemPath(copied)+'/trash',method:'POST',body:{revision:copied.revision}}]);
+          notify('File copied.');
+          refresh();
+        }catch(error){
+          setItems(current=>current.filter(row=>row.id!==temporary));
+          throw error;
+        }
       });
       return;
     }
     setSelection({item,operation:key==='open'?'preview':key as Operation});
   }
   async function changeMany(ids:string[],destination?:string){
-    let done=0;
+    const before=items.filter(item=>ids.includes(item.id));
+    setItems(current=>current.filter(item=>!ids.includes(item.id)));
+    const inverse:DriveUndo[]=[];
     try{
-      for(const id of ids){
-        if(destination)await request('drive/items/'+id,'PATCH',{parent:destination});
-        else await request('drive/items/'+id+'/trash','POST');
-        done++;
+      for(const item of before){
+        const path=driveItemPath(item);
+        try{
+          if(destination){
+            const saved=await request<Item>(path,'PATCH',{parent:destination,revision:item.revision});
+            inverse.push({path,method:'PATCH',body:{parent:item.parent_id,revision:saved.revision}});
+          }else{
+            await request(path+'/trash','POST',{revision:item.revision});
+            inverse.push({path:path+'/restore',method:'POST',body:{revision:item.revision===undefined?undefined:item.revision+1}});
+          }
+        }catch{
+          setItems(current=>current.some(row=>row.id===item.id)?current:[...current,item]);
+        }
       }
     }finally{
+      setDriveUndo(inverse);
       refresh();setConfirm(false);
-      notify(done+' of '+ids.length+(destination?' moved':' moved to trash'));
+      notify(inverse.length+' of '+ids.length+(destination?' moved':' moved to trash')+(inverse.length<ids.length?'; unconfirmed changes restored.':''));
     }
   }
   const visibleItems = order === 'default' ? items : [...items].sort((a, b) => {
@@ -409,7 +470,7 @@ export default function Home() {
       </header>
       {account&&palette&&<CommandPalette key={palette} lang={lang} helpOnly={palette==='help'} close={()=>setPalette(undefined)} choose={chooseCommand} open={openCommand}/>}
       {account && <TransferPanel jobs={transfers.jobs} update={transfers.update}/>}
-      {notice&&<div className="bb-toast" role="status">{notice}</div>}
+      {(notice||driveUndo.length>0)&&<div className="bb-toast" role="status"><span>{notice||"Last Drive change confirmed."}</span>{driveUndo.length>0&&<><button disabled={busy} onClick={undoDriveChange}>Undo Drive change</button><button onClick={()=>setDriveUndo([])}>Dismiss</button></>}</div>}
       {drawer&&<button aria-label="Close sidebar" className="shade" onClick={()=>setDrawer(false)}/>}
       {account && <nav id="workspace-nav" aria-label={translate('Workspace', 'कार्यस्थान')} className="bb-tabs mb-5 flex flex-wrap gap-2">
         <button type="button" aria-current={!security && view === 'drive' && !trash && !shared ? 'page' : undefined} disabled={busy} onClick={() => {activateView('drive');if(trash||shared)navigate([])}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v11H3Z" /></svg>{translate('Files', 'फ़ाइलें')}</button>
@@ -531,11 +592,13 @@ export default function Home() {
                         <a className="block break-all p-3 underline" href={'/api/' + driveFilePath(item)} download>{item.name}</a>
                       )}
                       {item.kind === 'file' && <small className="bb-size">{Number(item.bytes)<1024 ? item.bytes+' B' : (Number(item.bytes)/1024).toFixed(1)+' KiB'}</small>}
+                      {item.starred&&<span aria-label="Starred">★</span>}
                       {compact&&<small className="modified">{item.modified_at?new Date(item.modified_at).toLocaleDateString():'—'}</small>}
                       <details className="p-1">
                         <summary aria-label={'Actions for ' + item.name} className="cursor-pointer px-2">Actions</summary>
                         <div className="flex flex-wrap gap-1 pt-1">
                           <button onClick={()=>setInfo(item)}>Details</button>
+                          <button disabled={busy} onClick={()=>perform(item,'star')}>{item.starred?'Remove star':'Add star'}</button>
                           {item.kind==='file'&&<button onClick={()=>perform(item,'copy')}>Make a copy</button>}
                           {itemActions.filter(action => !action.filesOnly || item.kind === 'file').map(action => (
                             <button key={action.id} disabled={busy} onClick={event => {

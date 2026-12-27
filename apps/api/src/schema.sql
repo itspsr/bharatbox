@@ -102,14 +102,17 @@ END $$;
 -- Leave legacy timestamps unknown until the item is edited.
 ALTER TABLE drive_items ADD COLUMN IF NOT EXISTS modified_at timestamptz;
 ALTER TABLE drive_items ALTER COLUMN modified_at SET DEFAULT now();
+ALTER TABLE drive_items ADD COLUMN IF NOT EXISTS starred boolean NOT NULL DEFAULT false;
+ALTER TABLE drive_items ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 1;
 CREATE OR REPLACE FUNCTION bb_touch_item() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   NEW.modified_at := now();
+  NEW.revision := OLD.revision + 1;
   RETURN NEW;
 END;
 $$;
 DROP TRIGGER IF EXISTS bb_item_edit ON drive_items;
-CREATE TRIGGER bb_item_edit BEFORE UPDATE OF name, parent_id, object_key, trashed_at
+CREATE TRIGGER bb_item_edit BEFORE UPDATE OF name, parent_id, object_key, trashed_at, starred
 ON drive_items FOR EACH ROW EXECUTE FUNCTION bb_touch_item();
 
 ALTER TABLE drive_file_versions ADD COLUMN IF NOT EXISTS part_fingerprint text;

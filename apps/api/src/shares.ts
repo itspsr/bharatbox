@@ -150,7 +150,7 @@ export class ShareController {
          SELECT d.id, d.parent_id FROM drive_items d JOIN active a ON a.id=d.parent_id
          WHERE d.owner_id=$1 AND d.trashed_at IS NULL
        )
-       SELECT d.id, d.name, d.kind, d.bytes, d.parent_id, d.modified_at
+       SELECT d.id, d.name, d.kind, d.bytes, d.parent_id, d.modified_at, d.starred, d.revision
        FROM drive_items d JOIN active a ON d.id=a.id WHERE d.owner_id=$1 AND EXISTS (
          SELECT 1 FROM drive_shares s WHERE s.item_id=d.id AND s.owner_id=$1
          AND (s.expires_at IS NULL OR s.expires_at>now())

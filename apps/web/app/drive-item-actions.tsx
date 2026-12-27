@@ -14,20 +14,20 @@ export function ChangeItemDialog({ item, operation, onClose, onChange, onOptimis
   item: Item;
   operation: ChangeOperation;
   onClose: () => void;
-  onChange: () => void;
+  onChange: (result:Item|undefined) => void;
   onOptimistic?: (item: Item, operation: 'rename'|'trash'|'move'|'restore', name?:string) => () => void;
 }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [chooseDestination, setChooseDestination] = useState(false);
 
-  async function change(work: () => Promise<unknown>, optimistic?: {operation:'rename'|'trash'|'move'|'restore';name?:string}) {
+  async function change(work: () => Promise<Item|undefined>, optimistic?: {operation:'rename'|'trash'|'move'|'restore';name?:string}) {
     setError('');
     setBusy(true);
     const rollback = optimistic ? onOptimistic?.(item,optimistic.operation,optimistic.name) : undefined;
     try {
-      await work();
-      onChange();
+      const result=await work();
+      onChange(result);
     } catch (failure) {
       rollback?.();
       setError(failure instanceof Error ? failure.message : 'Request failed');
@@ -39,14 +39,14 @@ export function ChangeItemDialog({ item, operation, onClose, onChange, onOptimis
   function rename(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = new FormData(event.currentTarget).get('name');
-    void change(() => request(driveItemPath(item), 'PATCH', { name }),typeof name==='string'&&name.trim()?{operation:'rename',name:name.normalize('NFC').trim()}:undefined);
+    void change(() => request<Item>(driveItemPath(item), 'PATCH', { name,revision:item.revision }),typeof name==='string'&&name.trim()?{operation:'rename',name:name.normalize('NFC').trim()}:undefined);
   }
 
   function place(parent?: string | null) {
-    const body = parent === undefined ? {} : { parent };
+    const body = {revision:item.revision,...(parent === undefined ? {} : { parent })};
     void change(() => operation === 'move'
-      ? request(driveItemPath(item), 'PATCH', body)
-      : request(driveItemPath(item) + '/restore', 'POST', body),operation==='restore'?{operation:'restore'}:parent!==item.parent_id?{operation:'move'}:undefined);
+      ? request<Item>(driveItemPath(item), 'PATCH', body)
+      : request<Item>(driveItemPath(item) + '/restore', 'POST', body),operation==='restore'?{operation:'restore'}:parent!==item.parent_id?{operation:'move'}:undefined);
   }
 
   return (
@@ -62,7 +62,7 @@ export function ChangeItemDialog({ item, operation, onClose, onChange, onOptimis
         {operation === 'trash' && (
           <div className="grid gap-3">
             <p>{item.kind === 'folder' ? 'This folder and its contents will move to Trash.' : 'This file will move to Trash.'}</p>
-            <button className="primary justify-self-start" onClick={() => void change(() => request(driveItemPath(item) + '/trash', 'POST'),{operation:'trash'})}>Move to trash</button>
+            <button className="primary justify-self-start" onClick={() => void change(() => request<undefined>(driveItemPath(item) + '/trash', 'POST',{revision:item.revision}),{operation:'trash'})}>Move to trash</button>
           </div>
         )}
         {operation === 'restore' && !chooseDestination && (

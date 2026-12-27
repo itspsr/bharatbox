@@ -14,6 +14,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [creating,setCreating]=useState(false);
 
   useEffect(() => {
     let active = true;
@@ -42,6 +43,8 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
     const password = values.get('password');
     const expiration = values.get('expiresAt');
     void action(async () => {
+      setCreating(true);
+      try{
       const result = await request<Share & { token: string }>(endpoint, 'POST', {
         ...(values.get('limit') ? { downloadLimit: Number(values.get('limit')) } : {}),
         ...(password ? { password } : {}),
@@ -50,6 +53,23 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
       setCreated({ id: result.id, link: window.location.origin + '/share' + (values.has('credit') ? '?credit=1' : '') + '#' + result.token });
       setShares(current => [result, ...(current ?? [])]);
       form.reset();
+      setMessage('Share created. Undo revokes this new link.');
+      }finally{setCreating(false);}
+    });
+  }
+
+  function revoke(share:Share){
+    void action(async()=>{
+      const before=shares??[];
+      setShares(current=>current?.filter(candidate=>candidate.id!==share.id));
+      try{
+        await request('drive/shares/'+encodeURIComponent(share.id),'DELETE');
+        setCreated(current=>current?.id===share.id?undefined:current);
+        setMessage('Link revoked.');
+      }catch(error){
+        setShares(before);
+        throw error;
+      }
     });
   }
 
@@ -76,6 +96,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
           <input readOnly value={created.link} onFocus={event => event.currentTarget.select()} />
         </label>
         <p className="text-sm">Save the link now. BharatBox displays it once.</p>
+        <button disabled={busy} onClick={()=>{const row=shares?.find(share=>share.id===created.id);if(row)revoke(row);}}>Undo share creation</button>
         {typeof navigator !== 'undefined' && navigator.clipboard && (
           <button type="button" className="justify-self-start underline" onClick={() => void navigator.clipboard.writeText(created.link)
             .then(() => setMessage('Link copied.'))
@@ -84,6 +105,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
       </div>}
       {message && <p role="status" className="mb-3">{message}</p>}
       <h4 className="mb-2 font-semibold">Share links</h4>
+      {creating&&<p role="status">Creating share… Link available after confirmation.</p>}
       {shares ? shares.length ? (
         <ul className="grid gap-2">
           {shares.map(share => (
@@ -93,12 +115,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
                 {share.downloadLimit && <p>{share.downloads} / {share.downloadLimit} downloads</p>}
                 <p>{share.expiresAt ? 'Expires ' + new Date(share.expiresAt).toLocaleString() : 'No expiration'}</p>
               </div>
-              <button disabled={busy} onClick={() => void action(async () => {
-                await request('drive/shares/' + encodeURIComponent(share.id), 'DELETE');
-                setShares(current => current?.filter(candidate => candidate.id !== share.id));
-                setCreated(current => current?.id === share.id ? undefined : current);
-                setMessage('Link revoked.');
-              })}>Revoke link</button>
+              <button disabled={busy} onClick={()=>revoke(share)}>Revoke link</button>
             </li>
           ))}
         </ul>

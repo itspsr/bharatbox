@@ -6,7 +6,9 @@ import {
 } from '@aws-sdk/client-s3';
 import { BadRequestException, ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
-import { checkAvailableName, ensureFolder, liveItem } from './drive';
+import { checkAvailableName, ensureFolder, liveItem, guardRevision, fields } from './drive';
+import { Readable } from 'node:stream';
+import { streamDavParts } from './dav-parts';
 import { accountTransaction } from './auth';
 import type { Pool, PoolClient } from 'pg';
 
@@ -325,4 +327,37 @@ export async function download(db: Pool, owner: string, id: string) {
   await recordVaultRequest(db,owner,item.name);
   const result = await readObject(item.object_key);
   return { name: item.name, body: result.Body, length: result.ContentLength };
+}
+
+// Stream one file through the existing quota-reserved multipart path. A copy
+// has its own version and bytes, never an alias to an object that may disappear.
+let driveCopyActive=0;
+export async function copyDriveFile(db:Pool,owner:string,id:string,name:string,expected:unknown){
+  if(driveCopyActive>=2)throw new ServiceUnavailableException('Copy queue busy. Try again.');
+  driveCopyActive++;
+  let session:string|undefined;
+  try{
+    const source=await liveItem(db,owner,id);
+    if(source?.kind!=='file'||!source.object_key)throw new NotFoundException('File unavailable');
+    guardRevision(source,expected);
+    const bytes=Number(source.bytes);
+    if(bytes>512*1024*1024)throw new BadRequestException('Copy supports files up to 512 MiB');
+    session=(await startUpload(db,owner,source.parent_id,name,bytes,null,true)).id;
+    await recordVaultRequest(db,owner,source.name);
+    const object=await readObject(source.object_key);
+    const uploadId=session;
+    await streamDavParts(object.Body as Readable,bytes,partBytes,(part,data)=>putPart(db,owner,uploadId,part,data,true));
+    const result=await accountTransaction(db,owner,async tx=>{
+      const current=await liveItem(tx,owner,id);
+      if(!current||current.revision!==source.revision)throw new ConflictException('Source changed during copy');
+      const done=await finishUploadInTransaction(tx,owner,uploadId,false,undefined,undefined,true);
+      await tx.query('DELETE FROM upload_sessions WHERE owner_id=$1 AND id=$2 AND internal_copy',[owner,uploadId]);
+      return (await tx.query('SELECT '+fields+' FROM drive_items WHERE owner_id=$1 AND id=$2',[owner,done.id])).rows[0];
+    });
+    session=undefined;
+    return result;
+  }finally{
+    if(session)await cancelUpload(db,owner,session,true).catch(()=>{ /* Expiry cleanup retains the reservation until safe. */ });
+    driveCopyActive--;
+  }
 }

@@ -99,6 +99,27 @@ test('Drive hierarchy enforces ownership, prevents cycles, and restores visibili
   assert.deepEqual((await search(owner, 'updated ROADMAP')).map(item => item.id), [file.id]);
   assert.deepEqual(await search(stranger, 'roadmap'), []);
   assert.deepEqual(await bytes(`drive/files/${file.id}`, owner), originalData);
+  // Star and undo use an owner-scoped revision. A stale tab cannot reverse a newer edit.
+  const current=(await search(owner,'updated ROADMAP'))[0];
+  await changeItem(stranger,file.id,{starred:true,revision:current.revision},404);
+  const starred=await (await changeItem(owner,file.id,{starred:true,revision:current.revision})).json();
+  assert.equal(starred.starred,true);
+  await changeItem(owner,file.id,{starred:false,revision:current.revision},409);
+  const unstarred=await (await changeItem(owner,file.id,{starred:false,revision:starred.revision})).json();
+  assert.equal(unstarred.starred,false);
+  const copyPath=`drive/items/${file.id}/copy`;
+  await request(copyPath,{method:'POST',cookie:stranger,body:{name:'Private copy.txt'},status:404});
+  await request(copyPath,{method:'POST',cookie:owner,body:{name:'../invalid'},status:400});
+  await request(copyPath,{method:'POST',cookie:owner,body:{name:'Stale copy.txt',revision:current.revision},status:409});
+  const copied=await (await request(copyPath,{method:'POST',cookie:owner,body:{name:'Separate copy.txt',revision:unstarred.revision},status:201})).json();
+  assert.notEqual(copied.id,file.id);
+  assert.deepEqual(await bytes(`drive/files/${copied.id}`,owner),originalData);
+  await request(copyPath,{method:'POST',cookie:owner,body:{name:copied.name},status:409});
+  await request(`drive/items/${copied.id}/trash`,{method:'POST',cookie:owner,body:{revision:copied.revision},status:204});
+  await request(`drive/files/${copied.id}`,{cookie:owner,status:404});
+  await request(`drive/items/${copied.id}/restore`,{method:'POST',cookie:owner,body:{revision:copied.revision},status:409});
+  await request(`drive/items/${copied.id}/restore`,{method:'POST',cookie:owner,body:{revision:copied.revision+1},status:200});
+  assert.deepEqual(await bytes(`drive/files/${copied.id}`,owner),originalData);
 
   await trash(owner, hidden.id);
   await trash(owner, original.id);

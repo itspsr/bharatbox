@@ -4,6 +4,8 @@ export type Folder = { id: string; name: string };
 export type Item = Folder & {
   kind: 'folder' | 'file';
   modified_at?: string | null;
+  starred?: boolean;
+  revision?: number;
   bytes: string;
   parent_id: string | null;
 };

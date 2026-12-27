@@ -339,11 +339,19 @@ class BharatBoxController {
     return drive.changeItem(db, id, requiredId(itemId), body);
   }
 
+  @Post('drive/items/:itemId/copy')
+  async copyItem(@Req() req:Request,@Param('itemId') itemId:string,@Body() body:Record<string,unknown>){
+    const {id}=await account(req);
+    const name=fileName(body?.name);
+    if(!name)throw new BadRequestException('Invalid copy name');
+    return storage.copyDriveFile(db,id,requiredId(itemId),name,body?.revision);
+  }
+
   @Post('drive/items/:itemId/trash')
   @HttpCode(204)
-  async trash(@Req() req: Request, @Param('itemId') itemId: string) {
+  async trash(@Req() req: Request, @Param('itemId') itemId: string,@Body() body?:Record<string,unknown>) {
     const { id } = await account(req);
-    await drive.trashItem(db, id, requiredId(itemId));
+    await drive.trashItem(db, id, requiredId(itemId),body?.revision);
   }
 
   @Get('drive/trash')
@@ -356,7 +364,7 @@ class BharatBoxController {
   @HttpCode(200)
   async restore(@Req() req: Request, @Param('itemId') itemId: string, @Body() body: Record<string, unknown>) {
     const { id } = await account(req);
-    return drive.restoreItem(db, id, requiredId(itemId), body?.parent);
+    return drive.restoreItem(db, id, requiredId(itemId), body?.parent,body?.revision);
   }
 
   @Get('drive/search')

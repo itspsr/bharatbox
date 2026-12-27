@@ -6,11 +6,11 @@ import { fileName } from './security';
 type Database = Pool | PoolClient;
 type Item = {
   id: string; owner_id: string; parent_id: string | null; name: string; kind: 'folder' | 'file';
-  bytes: string; object_key: string | null; trashed_at: Date | null;
+  bytes: string; object_key: string | null; trashed_at: Date | null; revision: number; starred: boolean;
 };
 type Version = { id: string; object_key: string; bytes: string; created_at: Date };
 
-const fields = 'id, parent_id, name, kind, bytes, trashed_at, modified_at';
+export const fields = 'id, parent_id, name, kind, bytes, trashed_at, modified_at, starred, revision';
 const pageSize = 100;
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -98,28 +98,37 @@ async function destination(database: Database, owner: string, parent: string | n
   }
 }
 
+export function guardRevision(item:Item,expected:unknown){
+  if(expected===undefined)return;
+  if(typeof expected!=='number'||!Number.isSafeInteger(expected)||expected<1)throw new BadRequestException('Invalid Drive revision');
+  if(item.revision!==expected)throw new ConflictException('Item changed. Refresh before trying again.');
+}
+
 export function changeItem(db: Pool, owner: string, id: string, body?: Record<string, unknown>) {
-  if (body?.name === undefined && body?.parent === undefined) throw new BadRequestException('Provide a name or parent folder');
+  if (body?.name === undefined && body?.parent === undefined && body?.starred === undefined) throw new BadRequestException('Provide a name, parent or star');
+  if(body?.starred!==undefined&&typeof body.starred!=='boolean')throw new BadRequestException('Invalid star value');
   return accountTransaction(db, owner, async tx => {
     const item = await liveItem(tx, owner, id);
     if (!item) throw new NotFoundException('Item unavailable');
+    guardRevision(item,body?.revision);
     const name = body?.name === undefined ? item.name : fileName(body.name);
     if (!name) throw new BadRequestException('Invalid name');
     const parent = body?.parent === undefined ? item.parent_id : parentId(body.parent);
     await destination(tx, owner, parent, id);
     await checkAvailableName(tx, owner, parent, name, id);
     const result = await tx.query(
-      `UPDATE drive_items SET name = $3, parent_id = $4 WHERE owner_id = $1 AND id = $2 RETURNING ${fields}`,
-      [owner, id, name, parent],
+      `UPDATE drive_items SET name = $3, parent_id = $4, starred=$5 WHERE owner_id = $1 AND id = $2 RETURNING ${fields}`,
+      [owner, id, name, parent, body?.starred ?? item.starred],
     );
     return result.rows[0];
   });
 }
 
-export function trashItem(db: Pool, owner: string, id: string) {
+export function trashItem(db: Pool, owner: string, id: string, expected?:unknown) {
   return accountTransaction(db, owner, async tx => {
     const item = await liveItem(tx, owner, id);
     if (!item) throw new NotFoundException('Item unavailable');
+    guardRevision(item,expected);
     await tx.query('UPDATE drive_items SET trashed_at = now() WHERE owner_id = $1 AND id = $2', [owner, id]);
   });
 }
@@ -132,13 +141,14 @@ export async function listTrash(db: Database, owner: string) {
   return result.rows;
 }
 
-export function restoreItem(db: Pool, owner: string, id: string, suppliedParent: unknown) {
+export function restoreItem(db: Pool, owner: string, id: string, suppliedParent: unknown,expected?:unknown) {
   return accountTransaction(db, owner, async tx => {
     const result = await tx.query<Item>(
       'SELECT * FROM drive_items WHERE owner_id = $1 AND id = $2 AND trashed_at IS NOT NULL', [owner, id],
     );
     const item = result.rows[0];
     if (!item) throw new NotFoundException('Trashed item unavailable');
+    guardRevision(item,expected);
     const parent = suppliedParent === undefined ? item.parent_id : parentId(suppliedParent);
     await destination(tx, owner, parent, id);
     await checkAvailableName(tx, owner, parent, item.name, id);
@@ -157,7 +167,7 @@ export async function search(db: Database, owner: string, value: unknown, cursor
     `WITH RECURSIVE visible AS (
        SELECT ${fields} FROM drive_items WHERE owner_id = $1 AND parent_id IS NULL AND trashed_at IS NULL
        UNION ALL
-       SELECT child.id, child.parent_id, child.name, child.kind, child.bytes, child.trashed_at, child.modified_at
+       SELECT child.id, child.parent_id, child.name, child.kind, child.bytes, child.trashed_at, child.modified_at, child.starred, child.revision
        FROM drive_items child JOIN visible parent ON child.parent_id = parent.id
        WHERE child.owner_id = $1 AND child.trashed_at IS NULL
      )
