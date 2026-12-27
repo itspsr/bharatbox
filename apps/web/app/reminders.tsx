@@ -135,6 +135,12 @@ export function Reminders() {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const generation = useRef(0);
+  // Keep the pending action separate from fetched rows, even when a focus
+  // or poll refresh finishes before the write does.
+  const [pending,setPending]=useState<{path:string;method:string;completed?:boolean}>();
+  const shownItems=items.filter(item=>!(pending?.method==='DELETE' && pending.path==='reminders/'+item.id));
+  const isComplete=(item:Reminder)=>pending?.path==='reminders/'+item.id
+    ? pending.completed : Boolean(item.completedAt);
   const refresh = useCallback(async () => {
     const current = ++generation.current;
     const [reminders, occurrences] = await Promise.all([request<Reminder[]>('reminders'), request<Occurrence[]>('reminders/occurrences')]);
@@ -162,27 +168,43 @@ export function Reminders() {
     }, Math.max(0, delta) + 1500);
     return () => window.clearTimeout(timer);
   }, [items, inbox, refresh]);
-  async function mutate(path: string, method: string, body?: object) {
+  async function mutate(path: string, method: string, body?: {completed:boolean}) {
     setBusy(true); setError('');
-    try { await request(path, method, body); await refresh(); }
+    setPending({path,method,...body});
+    try {
+      const saved=await request<Reminder>(path,method,body);
+      // Ignore older polls and retain a successful write on refresh failure.
+      generation.current++;
+      if(path.startsWith('reminders/occurrences/')){
+        const readAt=new Date().toISOString();
+        setInbox(rows=>rows.map(row=>path==='reminders/occurrences/'+row.id+'/read'?{...row,readAt}:row));
+      }else if(method==='DELETE'){
+        setItems(rows=>rows.filter(row=>path!=='reminders/'+row.id));
+        setEdit(current=>current && path==='reminders/'+current.id?undefined:current);
+      }else{
+        setItems(rows=>rows.map(row=>row.id===saved.id?saved:row));
+      }
+      try{await refresh();}catch{setError('Saved. Refresh to see the latest reminders.');}
+    }
     catch (e) { setError(e instanceof Error ? e.message : 'Request failed.'); }
-    finally { setBusy(false); }
+    finally { setBusy(false);setPending(undefined); }
   }
   return <section className="panel rounded-2xl p-5 md:p-8">
     <h2 className="text-2xl font-bold">Reminders</h2>
     {error && <p role="alert" className="my-3">{error}</p>}
     <h3 className="mt-4 font-semibold">{edit ? 'Edit reminder' : 'New reminder'}</h3>
     <ReminderForm key={edit?.id ?? 'new'} item={edit} onCancel={edit ? () => setEdit(undefined) : undefined} onSaved={async () => { setEdit(undefined); await refresh(); }} />
-    {loaded ? <ul className="grid gap-2">{items.map(item => <li aria-label={item.title} key={item.id} className="panel rounded-lg p-3">
-      <strong>{item.title}</strong><p><time dateTime={item.dueAt}>{new Date(item.dueAt).toLocaleString()}</time> · {item.repeat === 'none' ? 'Once' : item.repeat}{item.completedAt ? ' · Completed' : ''}</p>
-      <div className="flex flex-wrap"><button disabled={busy} onClick={() => setEdit(item)}>Edit</button><button disabled={busy} onClick={() => void mutate('reminders/' + item.id, 'PATCH', { completed: !item.completedAt })}>{item.completedAt ? 'Reopen' : 'Complete'}</button><button disabled={busy} onClick={() => { if (window.confirm('Delete this reminder?')) void mutate('reminders/' + item.id, 'DELETE'); }}>Delete</button></div>
+    {pending && <p role="status">Saving reminder…</p>}
+    {loaded ? <ul className="grid gap-2">{shownItems.map(item => <li aria-label={item.title} key={item.id} className="panel rounded-lg p-3">
+      <strong>{item.title}</strong><p><time dateTime={item.dueAt}>{new Date(item.dueAt).toLocaleString()}</time> · {item.repeat === 'none' ? 'Once' : item.repeat}{isComplete(item) ? ' · Completed' : ''}</p>
+      <div className="flex flex-wrap"><button disabled={busy} onClick={() => setEdit(item)}>Edit</button><button disabled={busy} onClick={() => void mutate('reminders/' + item.id, 'PATCH', { completed: !item.completedAt })}>{isComplete(item) ? 'Reopen' : 'Complete'}</button><button disabled={busy} onClick={() => { if (window.confirm('Delete this reminder?')) void mutate('reminders/' + item.id, 'DELETE'); }}>Delete</button></div>
     </li>)}</ul> : <Skeleton label="Loading reminders"/>}
-    {loaded && !items.length && <p>No reminders yet.</p>}
+    {loaded && !shownItems.length && <p>No reminders yet.</p>}
     <h3 className="mt-6 font-semibold">Inbox</h3>
     <PushSettings />
     <ul>{inbox.map(entry => <li key={entry.id} className="mb-2">
       <strong>{entry.title}</strong> · <time dateTime={entry.dueAt}>{new Date(entry.dueAt).toLocaleString()}</time>
-      {!entry.readAt && <button disabled={busy} onClick={() => void mutate('reminders/occurrences/' + entry.id + '/read', 'PATCH')}>Mark as read</button>}
+      {!entry.readAt && pending?.path!=='reminders/occurrences/'+entry.id+'/read' && <button disabled={busy} onClick={() => void mutate('reminders/occurrences/' + entry.id + '/read', 'PATCH')}>Mark as read</button>}
     </li>)}</ul>
     {loaded && !inbox.length && <p>No due reminders in your inbox.</p>}
   </section>;

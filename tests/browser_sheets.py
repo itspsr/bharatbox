@@ -16,6 +16,7 @@ def verify_sheets(browser, base):
     expect(frame.locator("#chart")).to_be_visible()
     frame.locator("#save").click()
     expect(frame.locator("#status")).to_have_text("Saved revision 1")
+    verify_sheet_rollback(page, frame)
     page.reload()
     page.get_by_role("button", name="Sheets", exact=True).click()
     frame.locator("#files").select_option(label="sales.csv")
@@ -42,3 +43,23 @@ def verify_sheets(browser, base):
     expect(page.get_by_role("button", name="Files", exact=True)).to_be_visible()
     context.close()
     print("PASS Chromium language selection survives reload")
+
+
+def verify_sheet_rollback(page, frame):
+    pending = []
+    def hold(route):
+        if route.request.method == "PUT":
+            pending.append(route)
+        else:
+            route.fallback()
+    page.route("**/api/sheets/*", hold)
+    frame.locator("#title").fill("Pending title")
+    with page.expect_request(lambda req: req.method == "PUT" and "/api/sheets/" in req.url):
+        frame.locator("#save").click()
+    expect(frame.locator("#files option:checked")).to_have_text("Pending title")
+    expect(frame.locator("#files")).to_be_disabled()
+    pending.pop().fulfill(status=409, json={"message":"Workbook changed elsewhere"})
+    expect(frame.locator("#files option:checked")).to_have_text("sales.csv")
+    expect(frame.locator("#title")).to_have_value("Pending title")
+    expect(frame.locator("#status")).to_have_text("Workbook changed elsewhere")
+    page.unroute("**/api/sheets/*", hold)

@@ -19,8 +19,11 @@ async function call(path='',method='GET',body){
  if(!r.ok) throw Error((await r.json().catch(()=>({}))).message||'Workbook request failed ('+r.status+')')
  if(r.status!==204)return r.json()
 }
+let listVersion=0
 async function list(){
+ const version=++listVersion
  const rows=await call()
+ if(version!==listVersion)return
  files.replaceChildren(new Option('New workbook',''),...rows.map(row=>new Option(row.title,row.id)))
  files.value=revision?id:''
 }
@@ -51,18 +54,44 @@ function action(key,fn,event='onclick'){
 const discard=()=>confirm('Replace the open workbook? Unsaved edits will be lost.')
 action('new',()=>{if(discard())open()})
 action('files',async()=>{if(discard())open(files.value?await call('/'+files.value):{})},'onchange')
+// Preview metadata only. Never change the document revision before an ACK.
+async function updateMetadata(nextTitle,write){
+ ++listVersion
+ const options=Array.from(files.options)
+ const previous=options.map(option=>option.cloneNode(true))
+ const existing=options.find(option=>option.value===id)
+ if(nextTitle===null){
+  existing?.remove()
+  message('Deleting workbook…')
+ }else{
+  if(existing)existing.text=nextTitle
+  else files.add(new Option(nextTitle,id))
+  files.value=id
+  message('Saving workbook…')
+ }
+ files.disabled=true
+ try{
+  return await write()
+ }catch(error){
+  files.replaceChildren(...previous)
+  throw error
+ }finally{files.disabled=false}
+}
 action('save',async()=>{
- const row=await call('/'+id,'PUT',{title:title.value.trim(),revision,snapshot:book.save()})
+ const name=title.value.trim()
+ if(!name)throw Error('Enter a workbook title.')
+ const snapshot=book.save()
+ const row=await updateMetadata(name,()=>call('/'+id,'PUT',{title:name,revision,snapshot}))
  revision=row.revision
  el('remove').disabled=false
- await list()
- message('Saved revision '+revision)
+ message('Updating workbook list…')
+ try{await list();message('Saved revision '+revision)}catch{message('Saved revision '+revision+'. Refresh to update the workbook list.')}
 })
 action('remove',async()=>{
  if(!revision||!confirm('Delete '+title.value+' permanently?'))return
- await call('/'+id+'?revision='+revision,'DELETE')
+ await updateMetadata(null,()=>call('/'+id+'?revision='+revision,'DELETE'))
  open()
- await list()
+ try{await list()}catch{message('Deleted. Refresh to update the workbook list.')}
 })
 function download(data,ext){
  const a=document.createElement('a')

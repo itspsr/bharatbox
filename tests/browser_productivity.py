@@ -71,5 +71,24 @@ def verify_reminder_inbox(browser, base):
     expect(reminder.get_by_role("button", name="Reopen", exact=True)).to_be_visible()
     reminder.get_by_role("button", name="Reopen", exact=True).click()
     expect(reminder.get_by_role("button", name="Complete", exact=True)).to_be_visible()
+    expect(reminder.get_by_role("button", name="Complete", exact=True)).to_be_enabled()
+    verify_reminder_rollback(page, reminder)
     context.close()
     print("PASS Chromium repeating reminder, worker inbox delivery, mark as read, complete, and reopen")
+
+
+def verify_reminder_rollback(page, reminder):
+    pending = []
+    def hold(route):
+        if route.request.method == "PATCH":
+            pending.append(route)
+        else:
+            route.fallback()
+    page.route("**/api/reminders/*", hold)
+    with page.expect_request(lambda req: req.method == "PATCH" and "/api/reminders/" in req.url):
+        reminder.get_by_role("button", name="Complete", exact=True).click()
+    expect(reminder.get_by_role("button", name="Reopen", exact=True)).to_be_disabled()
+    pending.pop().fulfill(status=409, json={"message":"Reminder changed elsewhere"})
+    expect(reminder.get_by_role("button", name="Complete", exact=True)).to_be_enabled()
+    expect(page.get_by_text("Reminder changed elsewhere", exact=True)).to_be_visible()
+    page.unroute("**/api/reminders/*", hold)
