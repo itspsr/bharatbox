@@ -33,3 +33,14 @@ class HostOperations(unittest.TestCase):
                 self.assertEqual(json.loads((p/'host-operation.json').read_text())['state'],'failed')
                 self.assertNotIn('private',(p/'host-operation.json').read_text())
                 cli.assert_called_with('finish',job['id'],'failed',result=None)
+
+    def test_reconcile_update_receipt_does_not_execute_again(self):
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)
+            identifier='00000000-0000-4000-8000-000000000001'
+            (p/'host-operation.json').write_text(json.dumps({'id':identifier,'action':'update','state':'rolled_back'}))
+            with patch.object(host_operations,'capabilities',return_value=(False,False,True,False)),patch.object(
+                    host_operations,'cli',side_effect=[{}, {'job':None,'active':False}]) as cli,patch.object(host_operations,'execute') as execute:
+                self.assertEqual(host_operations.cycle(Namespace(state_dir=p)),'idle')
+                cli.assert_any_call('finish',identifier,'rolled_back')
+                execute.assert_not_called()

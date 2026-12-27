@@ -28,8 +28,20 @@ test('healthy synthetic image update and failed image restore pre-update data in
     return response;
   };
   const image=name=>docker('inspect','--format','{{.Image}}',docker('compose','-p',name,'ps','-q','api'));
-  const update=name=>spawnSync('sh',['scripts/safe-update.sh','--snapshot-rollback',join(dir,name+'.gpg'),key],
-    {encoding:'utf8',timeout:15*60_000,maxBuffer:20*1024*1024});
+  const runner=(name=project)=>spawnSync('python',['-m','scripts.host_operations','--state-dir',dir,'--update-dir',dir,'--update-key',key],
+    {env:{...process.env,COMPOSE_PROJECT_NAME:name},encoding:'utf8',timeout:15*60_000,maxBuffer:20*1024*1024});
+  const status=(name,id)=>docker('compose','-p',name,'exec','-T','db','psql','-XqAt','-U','bharatbox','-d','bharatbox',
+    '-c',`SELECT status FROM host_operations WHERE id='${id}'`);
+  const update=async()=>{
+    const id=randomUUID();
+    docker('compose','-p',project,'exec','-T','db','psql','-XqAt','-U','bharatbox','-d','bharatbox',
+      '-c',`INSERT INTO host_operations(id,action) VALUES('${id}','update')`);
+    const result=runner();
+    assert.equal(result.status,0,'host update runner failed to persist result');
+    const receipt=JSON.parse(await readFile(join(dir,'host-operation.json'),'utf8'));
+    assert.equal(receipt.id,id);
+    return {id,receipt};
+  };
   try{
     cookie=(await api('auth/signup','POST',{email:randomUUID()+'@example.test',password:randomUUID()},201)).headers.get('set-cookie').split(';')[0];
     const bytes=Buffer.from('synthetic update recovery fixture\n'.repeat(1024));
@@ -47,21 +59,24 @@ test('healthy synthetic image update and failed image restore pre-update data in
     assert.ok(original.includes('ENV NODE_ENV=production'));
     const healthy=original.replace('ENV NODE_ENV=production','LABEL org.opencontainers.image.version="synthetic-ci-healthy"\nENV NODE_ENV=production');
     await writeFile('Dockerfile',healthy);
-    const good=update('healthy');
-    assert.equal(good.status,0,'healthy candidate did not pass');
+    const good=await update();
+    assert.equal(good.receipt.state,'success');
+    assert.equal(status(project,good.id),'success');
     const healthyImage=image(project);
     assert.notEqual(healthyImage,baseline);
     await verify();
     // Fail only this disposable image. Its API exits before passing healthcheck.
     const broken=healthy.replace('ENV NODE_ENV=production',"RUN printf '\\nprocess.exit(70);\\n' >> dist/server.js\nENV NODE_ENV=production");
     await writeFile('Dockerfile',broken);
-    const bad=update('broken');
-    assert.equal(bad.status,1,'failed candidate must report failure, even after recovery');
-    const recovered=/Snapshot rollback healthy in recovery project: (bharatbox-update-ci-recovered-[a-f0-9]+)\b/.exec(bad.stderr||'')?.[1];
+    const bad=await update();
+    assert.equal(bad.receipt.state,'rolled_back','failed candidate must report rollback');
+    const recovered=JSON.parse(docker('compose','ls','--all','--format','json')).find(item=>/^bharatbox-update-ci-recovered-[a-f0-9]+$/.test(item.Name))?.Name;
     assert.ok(recovered,'snapshot rollback did not open an isolated recovered project');
     assert.equal(docker('compose','-p',project,'ps','--status','running','-q'),'','failed project must remain stopped');
     assert.equal(image(recovered),healthyImage,'recovery must use the cached healthy image');
     await verify();
+    assert.equal(runner(recovered).status,0,'recovered receipt reconciliation failed');
+    assert.equal(status(recovered,bad.id),'rolled_back');
     console.log('PASS synthetic healthy/broken candidate updates, original project stopped, cached image and snapshot data restored with matching digest');
   }finally{
     await writeFile('Dockerfile',original);

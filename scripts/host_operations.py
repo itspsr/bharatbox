@@ -98,6 +98,22 @@ def execute(args,job,flags):
     raise ValueError('Host capability unavailable')
 
 
+def reconcile_update_receipt(state_dir):
+    # A snapshot rollback leaves the completed operation in a private local
+    # receipt and restores the pre-update database into another project.
+    # Finish that same running job when the operator selects the recovered
+    # Compose project. Never execute an update twice.
+    receipt=state_dir/'host-operation.json'
+    try:
+        if receipt.is_symlink() or receipt.stat().st_size>4096:
+            return
+        row=json.loads(receipt.read_text())
+        if row.get('action')=='update' and row.get('state') in ('success','failed','rolled_back') and ID.fullmatch(row.get('id','')):
+            cli('finish',row['id'],row['state'])
+    except (OSError,ValueError,TypeError,subprocess.SubprocessError):
+        pass
+
+
 def cycle(args):
     flags=capabilities(args)
     if not directory(args.state_dir):
@@ -107,7 +123,13 @@ def cycle(args):
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError:
             return 'busy'
-        state=cli('claim',*(str(int(flag)) for flag in flags))
+        reconcile_update_receipt(args.state_dir)
+        try:
+            state=cli('claim',*(str(int(flag)) for flag in flags))
+        except (OSError,ValueError,subprocess.SubprocessError):
+            if flags[3]:
+                health_alerts.dispatch(args.alert_state,health_alerts.providers(args.alert_keyring),read=lambda: {'unavailable'})
+            return 'failed'
         job=state.get('job')
         if job:
             try:

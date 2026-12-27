@@ -117,6 +117,22 @@ test('share target, scoped WebDAV, queue completion and account isolation',async
   assert.ok((await (await dav('Camera/Temp.png','PROPFIND',undefined,{Depth:'0'})).text()).includes(stamp));
   assert.equal((await dav('Camera/Temp.png','DELETE',undefined,{'If-Match':old})).status,412);
   assert.equal((await dav('Camera/Temp.png','DELETE')).status,204);
+  // Representative request shapes, not recordings or certification of the
+  // named proprietary clients. Each exercises the scoped server protocol.
+  const compat=encodeURIComponent('हिन्दी & # test.txt');
+  const folderProbe=await dav('Camera/','PROPFIND',find('<D:resourcetype/><D:getcontentlength/><D:getlastmodified/>'),{...xmlHeader,Depth:'1','User-Agent':'FolderSync fixture'});
+  assert.equal(folderProbe.status,207);assert.match(await folderProbe.text(),/getlastmodified/);
+  assert.equal((await dav('Camera','MKCOL',undefined,{'User-Agent':'PhotoSync fixture'})).status,405);
+  assert.equal((await dav('Camera/'+compat,'PUT',Buffer.from('sync fixture'),{'If-None-Match':'*','User-Agent':'PhotoSync fixture'})).status,201);
+  const head=await dav('Camera/'+compat,'HEAD',undefined,{'User-Agent':'Cyberduck fixture'});
+  assert.equal(head.status,200);assert.equal(Number(head.headers.get('content-length')),12);
+  assert.equal((await (await dav('Camera/'+compat,'GET',undefined,{Range:'bytes=-7','User-Agent':'Cyberduck fixture'})).text()),'fixture');
+  const finder=await dav('Camera/','PROPFIND',find('<D:resourcetype/><D:creationdate/><D:getetag/><D:supportedlock/>'),{...xmlHeader,Depth:'1','User-Agent':'Finder fixture'});
+  assert.equal(finder.status,207);assert.match(await finder.text(),/resourcetype/);
+  assert.equal((await dav('Camera/'+compat,'LOCK',undefined,{'User-Agent':'Finder fixture'})).status,405);
+  const windows=await dav('camera/'+compat,'PROPFIND',undefined,{Depth:'0',Translate:'f','User-Agent':'Microsoft-WebDAV-MiniRedir fixture'});
+  assert.equal(windows.status,207);
+  assert.equal((await dav('Camera/'+compat,'DELETE')).status,204);
   assert.equal((await dav('Camera/frame.png','DELETE')).status,204);
   assert.equal((await dav('Camera/frame.png','GET')).status,404);
   assert.equal((await request('auth/webdav/'+id,'DELETE')).status,204);

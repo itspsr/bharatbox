@@ -81,7 +81,15 @@ def verify_offline_page(browser, base):
     manifest = page.request.get(base + "/manifest.webmanifest")
     assert manifest.ok
     assert manifest.json()["display"] == "standalone"
+    assert manifest.json()["share_target"]["action"] == "/share-target"
+    assert manifest.json()["share_target"]["method"] == "POST"
+    assert any("maskable" in icon.get("purpose","") for icon in manifest.json()["icons"])
     assert {icon["sizes"] for icon in manifest.json()["icons"]} >= {"192x192", "512x512"}
+    page.evaluate("""() => { const event=new Event("beforeinstallprompt",{cancelable:true});
+       event.prompt=async()=>{window.__installPromptCount=(window.__installPromptCount||0)+1;return {outcome:"accepted"};};
+       window.dispatchEvent(event); }""")
+    page.get_by_role("button",name="Install BharatBox",exact=True).click()
+    assert page.evaluate("window.__installPromptCount")==1
     cache_paths = page.evaluate(
         "async () => (await Promise.all((await caches.keys()).map(async name => "
         "(await (await caches.open(name)).keys()).map(request => new URL(request.url).pathname)))).flat()"
@@ -172,6 +180,20 @@ with sync_playwright() as playwright:
         expect(tile).to_be_visible()
         page.reload()
         expect(page.get_by_role("button", name="Documents", exact=True)).to_be_visible()
+        if width==1280:
+            name="pwa-share-fixture.txt"
+            result=page.evaluate("""async name=>{
+               const data=new FormData();data.append('files',new File(['PWA fixture'],name,{type:'text/plain'}));
+               const response=await fetch('/share-target',{method:'POST',body:data});return response.url;
+            }""",name)
+            assert "status=success" in result and "saved=1" in result
+            page.goto(result)
+            expect(page.get_by_role("status")).to_have_text("Shared files saved in My files.")
+            page.get_by_role("link",name="Open BharatBox").click()
+            expect(page.get_by_role("button",name=name,exact=True)).to_be_visible()
+            denied=context.request.post(base+"/share-target",headers={"Origin":"https://example.invalid"},multipart={"files":{"name":"blocked.txt","mimeType":"text/plain","buffer":b"blocked"}},max_redirects=0)
+            assert denied.status==303 and "status=invalid" in denied.headers["location"]
+            print("PASS Chromium PWA real multipart share, visible Drive file and cross-origin rejection")
         page.get_by_role("button", name="Sign out").click()
         expect(page.get_by_role("heading", name="Sign in")).to_be_visible()
         context.close()
