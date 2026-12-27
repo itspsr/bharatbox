@@ -18,13 +18,24 @@ export function smartSummary(value:unknown){
   const temp=row.temperatureC;
   return {status,temperatureC:typeof temp==='number'&&Number.isFinite(temp)&&temp>=0&&temp<=150?temp:null};
 }
+export function backupSummary(value:unknown,now=Date.now()){
+  if(!value||typeof value!=='object')return null;
+  const row=value as Record<string,unknown>;
+  const date=(key:string,future=false)=>{
+    const time=typeof row[key]==='string'?Date.parse(row[key]):NaN;
+    return Number.isFinite(time)&&(future||time<=now)?new Date(time).toISOString():null;
+  };
+  const state=row.state==='success'||row.state==='failed'||row.state==='running'?row.state:null;
+  const lastSuccess=date('lastSuccess');
+  if(!lastSuccess&&!state)return null;
+  return {lastSuccess,lastAttempt:date('lastAttempt'),lastCheck:date('lastCheck'),nextRun:date('nextRun',true),state};
+}
 async function report(path:string|undefined,kind:'smart'|'backup'){
   if(!path)return null;
   try{
     const value=JSON.parse(await readFile(path,'utf8')) as Record<string,unknown>;
     if(kind==='smart')return smartSummary(value);
-    const time=typeof value.lastSuccess==='string'?Date.parse(value.lastSuccess):NaN;
-    return Number.isFinite(time)&&time<=Date.now()?{lastSuccess:new Date(time).toISOString()}:null;
+    return backupSummary(value);
   }catch{return null;}
 }
 export async function healthReport(db:Pool){

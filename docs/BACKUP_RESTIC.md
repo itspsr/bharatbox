@@ -33,7 +33,7 @@ The command checks the repository and reports only the number of snapshots selec
 
 For a consistent encrypted workspace archive, stop writers and use the existing snapshot procedure in [Backup](BACKUP.md). The wrapper `scripts/backup/workspace-snapshot.sh NEW_ARCHIVE LOCAL_KEY_FILE` does not stop a running server or perform online database backups. Archive a separate copy of that verified backup using your own configured Restic repository.
 
-Optional offsite storage such as R2 or B2 requires your account, private credentials, sufficient storage, retention review and a test restore. Automatic offsite transfer is not provided by this beta; retention is explicit and guarded. Keep the backup key outside this repository. See [Recovery drill](RECOVERY_DRILL.md). Real drive/offsite operation is Untested.
+Optional offsite storage such as R2 or B2 requires your account, private credentials, sufficient storage, retention review and a test restore. Scheduled online offsite backup is available through the host-side scheduler described below; repository retention remains explicit and guarded. Keep the backup key outside this repository. See [Recovery drill](RECOVERY_DRILL.md). Real drive/offsite operation is Untested.
 
 **हिन्दी:** पहले दूसरी ड्राइव पर बैकअप लें, फिर अलग जगह एक फ़ाइल वापस लाकर जाँचें।
 **Hinglish:** Backup banane ke baad restore zaroor try karo.
@@ -46,7 +46,15 @@ Use Python 3.11 or newer from the Compose project directory. Choose an initializ
 2. Run `python -m scripts.backup.online check` for a full repository read. This can incur traffic charges on hosted storage.
 3. Run `python -m scripts.backup.online recover --snapshot SNAPSHOT_ID --destination NEW_DIRECTORY` using a new directory on a trusted disk. Check the extracted copy before any switchover.
 
-A host scheduler can run step one nightly and step two weekly. Avoid overlapping jobs. The export includes a logical database dump with account and settings data and the file versions listed at snapshot time. In-flight uploads and host configuration are outside this export. Extraction does not replace live data or start a new server. Keep the cold backup until you have rehearsed full recovery. In-app scheduling and selective restore remain pending. Real R2 and B2 destinations are Untested.
+A Linux host scheduler can run an interval-based job with a private report directory and the same local Restic environment:
+
+```sh
+python -m scripts.backup.schedule --report /private/reports/backup.json --mount /mnt/backup --now
+```
+
+For an S3-compatible or rclone repository omit `--mount`. For a local repository, the selected mount must be present. After a manual restore drill, schedule the same command without `--now` each hour using your local scheduler and private environment. The wrapper runs a backup when the last success is at least 24 hours old, checks the repository weekly, avoids concurrent runs and records the last attempt, last success, next due time and outcome. Failure is retried on the next scheduler invocation. Mount the report directory read-only using the existing health overlay to see those dates in the admin dashboard. The first weekly read may take a long time or incur provider charges.
+
+ The export includes a logical database dump with account and settings data and the file versions listed at snapshot time. In-flight uploads and host configuration are outside this export. Extraction does not replace live data or start a new server. Keep the cold backup until you have rehearsed full recovery. In-app scheduling and selective restore remain pending. Real R2 and B2 destinations are Untested.
 
 **हिन्दी** — बैकअप अलग ड्राइव पर रखें और नई जगह पर वापस लाकर जाँचें।
 
