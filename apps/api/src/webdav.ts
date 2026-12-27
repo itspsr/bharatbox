@@ -1,5 +1,5 @@
 import {recordVaultRequest} from './vault-audit';
-import {DavLengthError,streamDavParts} from './dav-parts';
+import {DavLengthError,DavSpoolError,streamDavParts,withDavSpool} from './dav-parts';
 import {BadRequestException,ConflictException,HttpException} from '@nestjs/common';
 import type {Request,Response} from 'express';
 import {accountTransaction} from './auth';
@@ -175,20 +175,30 @@ async function resolve(owner:string,folder:Item,path:string[],database:PoolClien
 }
 async function upload(req:Request,owner:string,parent:Item,name:string,item:Item|undefined,root:Item,path:string[]){
   const declared=req.get('Content-Length');
-  const size=Number(declared);
-  if(!declared||!/^\d+$/.test(declared)||!Number.isSafeInteger(size)||size>storage.partBytes*10000)throw new DavError(411);
+  const encoding=req.get('Transfer-Encoding');
   if(item?.kind==='folder')throw new DavError(405);
-  const session=await storage.startUpload(db,owner,parent.id,name,size,item?.id??null);
-  try{
-    await streamDavParts(req,size,storage.partBytes,(part,buffer)=>storage.putPart(db,owner,session.id,part,buffer));
-    await storage.finishUpload(db,owner,session.id,false,async tx=>{
-      await confirm(tx,owner,root,path.slice(0,-1),parent);
-      await confirm(tx,owner,root,path,item);
-    });
-    // The immutable object key is the upload id. A fresh read could race a later PUT.
-    return '"'+digest(session.id)+'"';
-  }catch(error){await storage.cancelUpload(db,owner,session.id).catch(()=>{});throw error instanceof DavLengthError?new DavError(400):error;}
+  const commit=async(source:AsyncIterable<Uint8Array>,size:number)=>{
+    const session=await storage.startUpload(db,owner,parent.id,name,size,item?.id??null);
+    try{
+      await streamDavParts(source,size,storage.partBytes,(part,buffer)=>storage.putPart(db,owner,session.id,part,buffer));
+      await storage.finishUpload(db,owner,session.id,false,async tx=>{
+        await confirm(tx,owner,root,path.slice(0,-1),parent);
+        await confirm(tx,owner,root,path,item);
+      });
+      return '"'+digest(session.id)+'"';
+    }catch(error){await storage.cancelUpload(db,owner,session.id).catch(()=>{});throw error instanceof DavLengthError?new DavError(400):error;}
+  };
+  if(encoding){
+    if(declared!==undefined||encoding.toLowerCase()!=='chunked')throw new DavError(400);
+    const account=await db.query('SELECT greatest(0,quota_bytes-used_bytes) AS remaining FROM users WHERE id=$1',[owner]);
+    try{return await withDavSpool(req.iterator({destroyOnReturn:false}),Number(account.rows[0]?.remaining??0),commit);}
+    catch(error){if(error instanceof DavSpoolError)throw new DavError(error.status);throw error;}
+  }
+  const size=Number(declared??'0');
+  if((declared!==undefined&&!/^\d+$/.test(declared))||!Number.isSafeInteger(size)||size>storage.partBytes*10000)throw new DavError(400);
+  return commit(req.iterator({destroyOnReturn:false}),size);
 }
+
 async function smallBody(req:Request){
   const parts:Buffer[]=[];
   let read=0;for await(const chunk of req){read+=chunk.length;if(read>16384)throw new DavError(413);parts.push(chunk);}
@@ -262,7 +272,7 @@ export async function webdav(req:Request,res:Response){
     if(!parent||parent.kind!=='folder')throw new DavError(409);
     const name=path.at(-1)!;
     if(req.method==='MKCOL'){
-      await smallBody(req);
+      if((await smallBody(req)).trim())throw new DavError(415);
       if(item)throw new DavError(405);
       await drive.createFolder(db,owner,parent.id,name);res.status(201).end();return;
     }
@@ -272,6 +282,7 @@ export async function webdav(req:Request,res:Response){
     if(res.headersSent){res.destroy();return;}
     res.removeHeader('Content-Length');
     const status=error instanceof DavError?error.status:error instanceof HttpException?error.getStatus():503;
+    if(req.method==='PUT'&&!req.complete)res.set('Connection','close');
     if(status===401)res.set('WWW-Authenticate','Basic realm="BharatBox photo upload"');
     res.status(status).end();
   }

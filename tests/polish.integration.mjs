@@ -35,6 +35,14 @@ test('share target, scoped WebDAV, queue completion and account isolation',async
   const listing=await dav('','PROPFIND',undefined,{Depth:'1'});
   assert.equal(listing.status,207);assert.doesNotMatch(await listing.text(),/Shared.txt/);
   assert.equal((await dav('Camera','MKCOL')).status,201);
+  assert.equal((await dav('Unsupported','MKCOL','<xml/>',{'Content-Type':'application/xml'})).status,415);
+  const chunked=await fetch(base+'/api/webdav/Camera/chunked.txt',{method:'PUT',headers:{Authorization:authorization,'Content-Type':'application/octet-stream'},duplex:'half',body:new ReadableStream({start(controller){controller.enqueue(Buffer.from('chunk '));controller.enqueue(Buffer.from('upload'));controller.close();}})});
+  assert.equal(chunked.status,201);
+  assert.equal(await (await dav('Camera/chunked.txt','GET')).text(),'chunk upload');
+  assert.equal((await dav('Camera/chunked.txt','DELETE')).status,204);
+  assert.equal((await dav('Camera/empty.txt','PUT')).status,201);
+  assert.equal((await (await dav('Camera/empty.txt','GET')).arrayBuffer()).byteLength,0);
+  assert.equal((await dav('Camera/empty.txt','DELETE')).status,204);
   assert.equal((await dav('audit.bbvault','PUT',Buffer.from('synthetic envelope fixture'),{'Content-Type':'application/octet-stream'})).status,201);
   assert.equal((await dav('audit.bbvault','GET')).status,200);
   const activity=await (await request('auth/activity')).json();

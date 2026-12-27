@@ -13,7 +13,7 @@ The full workspace has a dedicated **Photos auto-upload** folder with a separate
 | --- | --- |
 | OPTIONS, PROPFIND | Current item or its immediate children (Depth 0 or 1). Up to 5,000 entries per listing. |
 | MKCOL, DELETE | Create a subfolder or move an item to Trash. The upload root is protected. |
-| PUT | Known length, streamed in bounded parts. For overwrite protection use If-Match with the current ETag or If-None-Match with an asterisk when creating. |
+| PUT | Known length, streamed in bounded parts; unknown-length HTTP chunked transfers use a single bounded temporary upload (up to 512 MiB, subject to quota and temporary disk space). Larger files should use a known length. For overwrite protection use If-Match with the current ETag or If-None-Match with an asterisk when creating. |
 | GET, HEAD | Whole file or a single byte range. |
 | COPY | Files within the same upload folder tree. Folder copies require Depth 0 and create an empty collection. |
 | MOVE | Files and folders inside the same tree. A replaced file goes to Trash. Moving a folder over a different folder is refused. |
@@ -25,7 +25,7 @@ Names preserve their spelling, with Unicode normalization and case-insensitive l
 | --- | --- |
 | rclone | Tested: actual CI client round trip with a Unicode filename, move, download and delete. |
 | Scoped HTTP API fixtures | Tested: listing, byte ranges, conditional overwrite, file copy/move, timestamp and deletion. |
-| litmus | Untested: full Class 1 suite has not passed; arbitrary properties and chunked PUT remain unsupported. |
+| litmus | Untested: full Class 1 suite has not passed; arbitrary properties and recursive collection COPY remain unsupported. Chunked PUT has new unit and HTTP fixtures pending CI. |
 | FolderSync | Untested (needs real Android hardware). |
 | PhotoSync | Untested (needs real phone hardware). |
 | Cyberduck | Untested (needs actual client). |

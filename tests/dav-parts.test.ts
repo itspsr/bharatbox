@@ -19,3 +19,18 @@ test('WebDAV rejects truncated and oversized streams and stops when part storage
   let count=0;await assert.rejects(streamDavParts(source('abcdefgh'),8,4,async()=>{count++;throw new Error('offline');}),/offline/);
   assert.equal(count,1);
 });
+
+test('bounded temporary WebDAV upload stages exact bytes and releases its slot on error',async()=>{
+  const {withDavSpool,DavSpoolError}=await import('../apps/api/src/dav-parts');
+  await assert.rejects(withDavSpool(source('12345'),4,async()=>{}),e=>e instanceof DavSpoolError&&e.status===413);
+  await assert.rejects(withDavSpool(source('abcd'),10,async()=>{throw new Error('storage offline')}),/storage offline/);
+  const result=await withDavSpool(source('abc','defgh'),10,async(stream,size)=>{
+    assert.equal(size,8);
+    await assert.rejects(withDavSpool(source('a'),10,async()=>{}),e=>e instanceof DavSpoolError&&e.status===503);
+    const parts:string[]=[];
+    await streamDavParts(stream,size,3,async(_,part)=>{parts.push(part.toString());});
+    return parts;
+  });
+  assert.deepEqual(result,['abc','def','gh']);
+  assert.equal(await withDavSpool(source(),0,async(_,size)=>size),0);
+});
