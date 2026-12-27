@@ -42,3 +42,7 @@ do not promise a resumable restore on platforms where it restarts from the begin
 - Search Drive / ड्राइव में खोजें / Drive mein khojo.
 - Rename selection / चुनी हुई फ़ाइल का नाम बदलें / Selection ka naam badlo.
 - Review the new export acknowledgment, archive limits and backup schedule status labels.
+
+- Note change rejected. Previous view restored; your draft is saved locally.
+- Retry saved change / Discard saved change.
+- Review scheduled alert status messages in the host guide.
