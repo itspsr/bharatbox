@@ -30,11 +30,21 @@ class SafeUpdate(unittest.TestCase):
         self.log = self.home / 'events'
         self.log.touch()
         (scripts / 'snapshot.sh').write_text('''set -eu
-test "$1" = backup
-test ! -e "$2"
-echo backup >> "$HOME/events"
-if [ "$CASE" = backup ]; then exit 9; fi
-cp "$HOME/untouched" "$2"
+case "$1" in
+backup)
+  test ! -e "$2"
+  echo backup >> "$HOME/events"
+  if [ "$CASE" = backup ]; then exit 9; fi
+  cp "$HOME/untouched" "$2"
+  ;;
+restore)
+  case "$COMPOSE_PROJECT_NAME" in fixture-recovered-*) ;; *) exit 8;; esac
+  echo "restore $COMPOSE_PROJECT_NAME" >> "$HOME/events"
+  if [ "$CASE" = restorefail ]; then exit 9; fi
+  cp "$2" "$HOME/recovered"
+  ;;
+*) exit 7;;
+esac
 ''')
         self.command('docker', '''echo "$*" >> "$HOME/events"
 case "$*" in
@@ -43,14 +53,20 @@ case "$*" in
   *'ps -q '*) echo existing ;;
   'inspect '*) echo sha256:cache ;;
   'compose up --build --wait') test "$CASE" != build ;;
-  *'--no-build'*) cp "$5" "$HOME/cache"; test "$CASE" != rollback ;;
+  *'--no-build'*)
+    file=
+    while [ "$#" -gt 0 ]; do
+      if [ "$1" = -f ]; then shift; file=$1; fi
+      shift
+    done
+    cp "$file" "$HOME/cache"; test "$CASE" != rollback ;;
 esac
 ''')
         self.command('gpg', 'exit 1')
         self.command('curl', '''echo health >> "$HOME/events"
 call=$(grep -c '^health$' "$HOME/events")
 case "$CASE:$call" in
-  unhealthy:1|broken:2|rollback:2|dead:2|dead:3) echo 503 ;;
+  unhealthy:1|broken:2|rollback:2|dead:2|dead:3|restorefail:2) echo 503 ;;
   redirect:2) echo 302 ;;
   *) echo 200 ;;
 esac
@@ -61,13 +77,13 @@ esac
         path.write_text('#!/bin/sh\nset -eu\n'+body+'\n')
         path.chmod(0o700)
 
-    def invoke(self, case, *args):
+    def invoke(self, case, *args, allow_restore=False):
         result = subprocess.run(args, cwd=self.repo, capture_output=True, text=True,
                                 env={'HOME':str(self.home),'CASE':case,'TMPDIR':str(self.home),
                                      'PATH':str(self.home)+':/usr/bin:/bin'})
         self.assertEqual(hashlib.sha256(self.volume.read_bytes()).digest(), self.before)
         events = self.log.read_text()
-        self.assertNotRegex(events, r'\b(down|rm|prune|restore)\b')
+        self.assertNotRegex(events, r'\b(down|rm|prune)\b' if allow_restore else r'\b(down|rm|prune|restore)\b')
         self.assertNotIn(self.key.read_text(),result.stdout+result.stderr+events)
         return result, events
 
@@ -132,6 +148,27 @@ esac
         result,events=self.update('good')
         self.assertEqual(result.returncode,2)
         self.assertEqual(events,'')
+
+    def snapshot_update(self, case):
+        return self.invoke(case,'sh','scripts/safe-update.sh','--snapshot-rollback',
+                           str(self.archive),str(self.key),allow_restore=True)
+
+    def test_snapshot_rollback_recovers_into_separate_project(self):
+        result,events=self.snapshot_update('broken')
+        self.assertEqual(result.returncode,1)
+        self.assertIn('Snapshot rollback healthy in recovery project: fixture-recovered-',result.stderr)
+        restored=[line.split()[1] for line in events.splitlines() if line.startswith('restore ')]
+        self.assertEqual(len(restored),1)
+        self.assertIn('compose -p '+restored[0]+' -f compose.yaml',events)
+        self.assertEqual(hashlib.sha256((self.home/'recovered').read_bytes()).digest(),self.before)
+        self.assertTrue(Path(str(self.archive)+'.rollback.compose.yaml').is_file())
+
+    def test_snapshot_restore_failure_never_reopens_candidate(self):
+        result,events=self.snapshot_update('restorefail')
+        self.assertEqual(result.returncode,1)
+        self.assertIn('Snapshot rollback failed',result.stderr)
+        self.assertNotIn('--no-build',events)
+        self.assertFalse((self.home/'recovered').exists())
 
     def test_installer_volume_query_failure_keeps_configuration_absent(self):
         result,events=self.invoke('inventory','sh','install.sh','--yes')

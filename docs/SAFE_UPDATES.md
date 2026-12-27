@@ -9,3 +9,27 @@ For the standard Compose source checkout only, `./scripts/safe-update.sh --dry-r
 ```
 
 This stops the workspace briefly, verifies a cold snapshot, builds the checkout, checks health, and attempts to restart cached compatible images if startup fails. It does not roll back an incompatible database migration, replace data volumes, or manage custom Compose overlays. For incompatible migrations, follow [Backup](BACKUP.md) and restore into a separate project first. Full live-server update/rollback is Untested. Watchtower is not enabled by default.
+
+## Recovery from a failed update
+
+The candidate also offers an explicit snapshot rollback option for a standard
+named-volume installation:
+
+```sh
+./scripts/safe-update.sh --snapshot-rollback NEW_ARCHIVE LOCAL_KEY_FILE
+```
+
+If the update cannot become healthy, this mode attempts to recover the verified
+pre-update snapshot in a **separate Compose project** using cached images. The
+failed project remains stopped with its original volumes intact. Keep both the
+backup and the local configuration. The command exits nonzero even when recovery
+succeeds, because the attempted update failed. Record the recovered project
+name shown in the result. Retain the saved archive's adjacent
+`.rollback.compose.yaml` file and include it when managing the recovered
+workspace, so Docker does not replace the cached images with current builds.
+Do not start both projects on the same port.
+
+The controller has disposable fixtures for successful recovery and restore
+failure. A real Docker test with synthetic healthy and failed image variants is
+included in CI; verify its outcome before depending on this mode. Actual
+household/server recovery is **Untested (needs real hardware)**.
