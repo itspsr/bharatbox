@@ -70,6 +70,7 @@ def benchmark(count, throttle):
         track=page.locator('.bb-gallery-window')
         names=sorted((row['id'] for row in rows))
         mounted=[initial]
+        nodes=[track.locator("*").count()]
         memory.append(rss())
         for fraction in (0.25,0.5,0.75,1,0,1):
             started=perf_counter()
@@ -81,6 +82,8 @@ def benchmark(count, throttle):
                 expect(page.get_by_role('button',name=f'Synthetic photo {target}',exact=True)).to_be_in_viewport()
             mounted.append(page.locator('.bb-mosaic button').count())
             assert 0<mounted[-1]<=120,mounted
+            nodes.append(track.locator("*").count())
+            assert nodes[-1]<=1000,nodes
             timing.append((perf_counter()-started)*1000)
             memory.append(rss())
         frames=page.evaluate("""async () => {
@@ -89,8 +92,12 @@ def benchmark(count, throttle):
           return d;
         }""")
         memory.append(rss())
+        nodes.append(track.locator("*").count())
+        assert max(nodes)<=1000,nodes
+        # Bound the measured Linux browser-process RSS (shared pages may be counted twice).
+        assert 0<max(memory)<=1024,memory
         print(json.dumps({'cpu_slowdown':throttle,'peak_sampled_process_rss_mib':round(max(memory),1) or None,
-            'synthetic_photos':len(rows),'peak_sampled_tiles':max(mounted),'initial_tiles':initial,'initial_render_ms':round(first_ms,1),'complete_catalog_ms':round(complete_ms,1),
+            'synthetic_photos':len(rows),'peak_sampled_tiles':max(mounted),'peak_sampled_gallery_nodes':max(nodes),'initial_tiles':initial,'initial_render_ms':round(first_ms,1),'complete_catalog_ms':round(complete_ms,1),
             'jump_median_ms':round(median(timing),1),'frame_median_ms':round(median(frames),2),
             'frame_p95_ms':round(sorted(frames)[int(len(frames)*.95)-1],2)}))
         if count==5000:
