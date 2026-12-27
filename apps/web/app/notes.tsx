@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { DriveDialog } from './drive-dialog';
-import { visibleNotes, type Note, type NoteBlock, type NoteInput, type PendingNote } from './notes-store';
+import { visibleNotes, syncable, type Note, type NoteBlock, type NoteInput, type PendingNote } from './notes-store';
 import { Skeleton } from './workspace-loading';
 import { useNotes } from './use-notes';
 
@@ -145,18 +145,18 @@ function NoteConflict({ item, choose }: { item: PendingNote; choose: (keepLocal:
   const server = item.conflict;
   return (
     <li className="panel grid gap-2 rounded-lg p-3">
-      <p className="font-medium">Another device changed this note</p>
+      <p className="font-medium">{item.rejected?'Note change rejected. Previous view restored; your draft is saved locally.':'Another device changed this note'}</p>
       <dl className="grid gap-2 sm:grid-cols-2">
         <div><dt>Your version</dt><dd className="break-all">{item.input?.title ?? 'Deleted'}</dd>
           {item.input?.blocks.map((block, index) => <dd key={index} className="max-h-32 overflow-auto whitespace-pre-wrap break-all text-sm"><NoteText block={block} /></dd>)}
         </div>
-        <div><dt>Server version</dt><dd className="break-all">{server?.title ?? 'Deleted'}</dd>
+        <div><dt>Server version</dt><dd className="break-all">{item.rejected?'See confirmed notes below':server?.title ?? 'Deleted'}</dd>
           {server?.blocks.map((block, index) => <dd key={index} className="max-h-32 overflow-auto whitespace-pre-wrap break-all text-sm"><NoteText block={block} /></dd>)}
         </div>
       </dl>
       <div className="flex flex-wrap gap-2">
-        <button className="primary" onClick={() => choose(true)}>Keep my version</button>
-        <button onClick={() => choose(false)}>Use server version</button>
+        <button className="primary" onClick={() => choose(true)}>{item.rejected?'Retry saved change':'Keep my version'}</button>
+        <button onClick={() => choose(false)}>{item.rejected?'Discard saved change':'Use server version'}</button>
       </div>
     </li>
   );
@@ -184,8 +184,8 @@ export function Notes({ accountId,command }: { accountId: string; command?:{id:s
     });
     return ()=>cancelAnimationFrame(frame);
   },[command,workspace]);
-  const conflicts = workspace?.pending.filter(note => note.conflict !== undefined) ?? [];
-  const queued = workspace?.pending.some(note => note.conflict === undefined);
+  const conflicts = workspace?.pending.filter(note => note.conflict !== undefined||note.rejected) ?? [];
+  const queued = workspace?.pending.some(syncable);
 
   return (
     <section className="panel rounded-2xl p-5 md:p-8" aria-labelledby="notes-heading">

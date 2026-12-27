@@ -55,6 +55,20 @@ def verify_drive_tree_and_versions(browser, base):
     rename.get_by_role("button", name="Save name").click()
     expect(page.get_by_role("link", name="Meeting notes.txt")).to_be_visible()
 
+    def reject_move(route):
+        if route.request.method=="PATCH":
+            route.fulfill(status=409,json={"message":"Synthetic move conflict"})
+        else:
+            route.fallback()
+    page.route("**/api/drive/items/*",reject_move)
+    failed_move=action(page,"Meeting notes.txt","Move")
+    failed_move.get_by_role("button",name="Archive",exact=True).click()
+    failed_move.get_by_role("button",name="Move here",exact=True).click()
+    expect(failed_move.get_by_role("alert")).to_have_text("Synthetic move conflict")
+    failed_move.get_by_role("button",name="Close",exact=True).click()
+    expect(page.get_by_role("link",name="Meeting notes.txt")).to_be_visible()
+    page.unroute("**/api/drive/items/*",reject_move)
+
     move = action(page, "Meeting notes.txt", "Move")
     move.get_by_role("button", name="Archive", exact=True).click()
     move.get_by_role("button", name="Move here", exact=True).click()

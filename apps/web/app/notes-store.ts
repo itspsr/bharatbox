@@ -9,6 +9,7 @@ export type PendingNote = {
   editedAt: string;
   input: NoteInput | null;
   conflict?: Note | null;
+  rejected?: boolean;
 };
 
 export type NotesWorkspace = { saved: Note[]; pending: PendingNote[] };
@@ -70,9 +71,27 @@ export function finishPending(workspace: NotesWorkspace, operation: PendingNote,
   return { ...updated, pending: updated.pending.filter(candidate => candidate.id !== operation.id) };
 }
 
+export function syncable(note:PendingNote){
+  return note.conflict===undefined&&!note.rejected;
+}
+
+export function rejectPending(workspace:NotesWorkspace,operation:PendingNote){
+  const current=workspace.pending.find(note=>note.operation===operation.operation);
+  return current?savePending(workspace,{...current,rejected:true}):workspace;
+}
+
+export function resolveRejected(workspace:NotesWorkspace,operation:PendingNote,retry:boolean){
+  const current=workspace.pending.find(note=>note.operation===operation.operation&&note.rejected);
+  if(!current)return workspace;
+  // Never silently rebase a rejected edit onto a newer server revision.
+  return retry?savePending(workspace,{...current,rejected:false}):
+    {...workspace,pending:workspace.pending.filter(note=>note.operation!==operation.operation)};
+}
+
 export function visibleNotes(workspace: NotesWorkspace) {
-  const pendingIds = new Set(workspace.pending.map(note => note.id));
-  const changes = workspace.pending.flatMap(({ id, revision, editedAt, input }) => input
+  const optimistic=workspace.pending.filter(syncable);
+  const pendingIds = new Set(optimistic.map(note => note.id));
+  const changes = optimistic.flatMap(({ id, revision, editedAt, input }) => input
     ? [{ ...input, id, revision, updatedAt: editedAt }] : []);
   return [...workspace.saved.filter(note => !pendingIds.has(note.id)), ...changes]
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));

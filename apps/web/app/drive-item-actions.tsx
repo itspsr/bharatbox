@@ -15,13 +15,13 @@ export function ChangeItemDialog({ item, operation, onClose, onChange, onOptimis
   operation: ChangeOperation;
   onClose: () => void;
   onChange: () => void;
-  onOptimistic?: (item: Item, operation: 'rename'|'trash', name?:string) => () => void;
+  onOptimistic?: (item: Item, operation: 'rename'|'trash'|'move'|'restore', name?:string) => () => void;
 }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [chooseDestination, setChooseDestination] = useState(false);
 
-  async function change(work: () => Promise<unknown>, optimistic?: {operation:'rename'|'trash';name?:string}) {
+  async function change(work: () => Promise<unknown>, optimistic?: {operation:'rename'|'trash'|'move'|'restore';name?:string}) {
     setError('');
     setBusy(true);
     const rollback = optimistic ? onOptimistic?.(item,optimistic.operation,optimistic.name) : undefined;
@@ -46,7 +46,7 @@ export function ChangeItemDialog({ item, operation, onClose, onChange, onOptimis
     const body = parent === undefined ? {} : { parent };
     void change(() => operation === 'move'
       ? request(driveItemPath(item), 'PATCH', body)
-      : request(driveItemPath(item) + '/restore', 'POST', body));
+      : request(driveItemPath(item) + '/restore', 'POST', body),operation==='restore'?{operation:'restore'}:parent!==item.parent_id?{operation:'move'}:undefined);
   }
 
   return (

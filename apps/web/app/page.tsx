@@ -252,11 +252,11 @@ export default function Home() {
 
   // Apply a display-only edit immediately; reconcile on success and restore the
   // individual item on failure without discarding unrelated list updates.
-  function optimisticItem(item:Item,operation:'rename'|'trash',name?:string){
+  function optimisticItem(item:Item,operation:'rename'|'trash'|'move'|'restore',name?:string){
     const position=items.findIndex(row=>row.id===item.id);
     if(position<0)return ()=>{};
     const original=items[position];
-    setItems(current=>operation==='trash'?current.filter(row=>row.id!==item.id):current.map(row=>row.id===item.id?{...row,name:name??row.name}:row));
+    setItems(current=>operation!=='rename'?current.filter(row=>row.id!==item.id):current.map(row=>row.id===item.id?{...row,name:name??row.name}:row));
     return ()=>{
       setItems(current=>{
         if(operation==='rename')return current.map(row=>row.id===item.id&&row.name===name?{...row,name:original.name}:row);
