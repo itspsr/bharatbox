@@ -24,6 +24,8 @@ Back up family photos and files to a spare laptop and hard drive over home Wi-Fi
 
 Use an SSD for the operating system/database, a larger HDD for file storage, Tailscale for private family access and an independent Restic backup with a restore drill. The existing published download remains the development preview; the 3.1 source candidate is not a published release.
 
+[Video previews](docs/VIDEO_PROCESSING.md) and [health alerts](docs/HEALTH_ALERTS.md) are in testing. Check the [candidate status](docs/POLISH_RELEASE_STATUS.md) before upgrading.
+
 | Setup | Status | Guide |
 | --- | --- | --- |
 | Linux/macOS guided Compose installer | Beta | [Install](docs/INSTALL.md) |

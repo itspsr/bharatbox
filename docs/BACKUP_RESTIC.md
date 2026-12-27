@@ -37,3 +37,17 @@ Optional offsite storage such as R2 or B2 requires your account, private credent
 
 **हिन्दी:** पहले दूसरी ड्राइव पर बैकअप लें, फिर अलग जगह एक फ़ाइल वापस लाकर जाँचें।
 **Hinglish:** Backup banane ke baad restore zaroor try karo.
+
+## Online workspace export (Beta)
+
+Use Python 3.11 or newer from the Compose project directory. Choose an initialized Restic repository on a separate mounted drive or an S3 or rclone destination. Keep access details in the local service environment. Verify the mount first and allow private temporary space for a full copy.
+
+1. Run `python -m scripts.backup.online backup` and keep the returned snapshot ID.
+2. Run `python -m scripts.backup.online check` for a full repository read. This can incur traffic charges on hosted storage.
+3. Run `python -m scripts.backup.online recover --snapshot SNAPSHOT_ID --destination NEW_DIRECTORY` using a new directory on a trusted disk. Check the extracted copy before any switchover.
+
+A host scheduler can run step one nightly and step two weekly. Avoid overlapping jobs. The export includes a logical database dump with account and settings data and the file versions listed at snapshot time. In-flight uploads and host configuration are outside this export. Extraction does not replace live data or start a new server. Keep the cold backup until you have rehearsed full recovery. In-app scheduling and selective restore remain pending. Real R2 and B2 destinations are Untested.
+
+**हिन्दी** — बैकअप अलग ड्राइव पर रखें और नई जगह पर वापस लाकर जाँचें।
+
+**Hinglish** — Backup alag drive par rakhein aur naye folder mein restore karke dekhein.

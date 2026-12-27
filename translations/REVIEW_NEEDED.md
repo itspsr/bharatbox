@@ -25,3 +25,5 @@ Proposed wording for a consistent restore flow (native review pending):
 
 Use these terms only where the underlying action has that behavior. In particular,
 do not promise a resumable restore on platforms where it restarts from the beginning.
+
+- Review the Hindi and Hinglish candidate notes in both localized READMEs and the health and online recovery summaries in HEALTH_ALERTS and BACKUP_RESTIC.

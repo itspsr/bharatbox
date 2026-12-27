@@ -1,5 +1,7 @@
 # 3.1 Smart Family Cloud Beta · engineering checkpoint
 
+Historical #128 checkpoint. See [current status](POLISH_RELEASE_STATUS.md) for the combined candidate.
+
 Target tag: `v3.1.0-beta.1`. The source branch is a candidate, not a released binary set. The published download links still refer to the previous beta. Stable promotion and its existing human gates are not authorized by this checkpoint.
 
 ## Feature status

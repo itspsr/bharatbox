@@ -1,5 +1,6 @@
 # v3.1.0-beta.1 (unreleased polish candidate)
 
+- Added background video previews, a windowed gallery, activity archiving and an experimental online Restic export. See the status table for recovery and performance limits.
 - Added browser installation controls, bounded authenticated share-target handling, offline shell and update prompt.
 - Added command palette, owner-scoped search, loading states and rollback on failed folder creation.
 - Added durable upload completion receipts, persistent thumbnail jobs and progressive WebP previews.

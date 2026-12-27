@@ -34,6 +34,8 @@ Purane laptop aur hard drive ko ghar ka photo cloud aur family locker banayein. 
 
 SSD par OS/database, HDD par files, family ke liye private Tailscale access aur ek separate Restic backup rakho. Published download abhi purana development preview hai; 3.1 source candidate nayi public release nahi hai.
 
+[Video previews](docs/VIDEO_PROCESSING.md) aur [health alerts](docs/HEALTH_ALERTS.md) ki testing chal rahi hai. Update se pehle [status](docs/POLISH_RELEASE_STATUS.md) dekhein.
+
 | Feature | Status | Guide |
 | --- | --- | --- |
 | Installer aur browser app | Beta | [Install](docs/INSTALL.md), [PWA](docs/PWA_INSTALL.md) |

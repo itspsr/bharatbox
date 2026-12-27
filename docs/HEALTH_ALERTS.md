@@ -1,0 +1,13 @@
+# Health alerts
+
+Open the administrator health view and refresh it. Check the report time before acting. Missing drive information is not a clean bill of health.
+
+- Low space or a drive warning? Pause large imports and verify an independent copy before moving files.
+- Overdue backup? Check the destination, run a backup and restore a sample into a new folder.
+- Stuck processing? Check free space and worker availability before retrying.
+
+Retention moves older events into an archive in the same database. Export the JSON before changing the policy. Archiving does not recover disk space. Automatic forwarding to desktop notification providers is pending.
+
+**हिन्दी** — चेतावनी मिलने पर रिपोर्ट का समय देखें। फ़ाइलें हटाने से पहले दूसरे ड्राइव से एक कॉपी वापस लाकर जाँचें।
+
+**Hinglish** — Warning aaye to report ka time dekhein. Delete karne se pehle doosri drive se ek file restore karke dekhein.
