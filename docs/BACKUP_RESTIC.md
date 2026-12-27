@@ -83,3 +83,9 @@ Check the recovered files before importing anything manually. The helper
 does not replace live data, configure provider accounts, or import a restored
 workspace automatically. New controls are beta; actual hardware and live
 provider testing remain pending.
+
+## Fresh workspace recovery (Beta source candidate)
+
+After extracting a verified **full** snapshot, a Linux Compose operator can import it into a new loopback-only project. Keep the independent cold backup and original recovery material locally. The new importer refuses existing project names and volumes, validates every original, restores the database, and starts only the interactive workspace; old sessions are signed out, and background workers and host automation are not started. It does not overwrite the source workspace.
+
+The operator needs the original private server recovery material from the independent backup. Use a new project name beginning with `bb-recovery-`, a free local port other than 8080, and the recovered export directory. See `python -m scripts.backup.online_restore --help` locally. Never send private credentials through support messages. Sign in locally, compare sample files with the originals, and review settings before any switchover. The new end-to-end import check is pending current-head CI; actual server recovery and R2/B2 remain Untested.

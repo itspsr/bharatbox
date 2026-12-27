@@ -51,3 +51,5 @@ do not promise a resumable restore on platforms where it restarts from the begin
 
 - Review progressive gallery loading, Undo note/reminder/workbook change, conflict and restore-expiry messages, health threshold labels and integrity report status.
 - Review the Hindi/Hinglish README and website candidate summaries for this follow-up.
+
+- Review the expanded common workspace label dictionary (Drive, Photos, Notes, Reminders, Vault, health, backup and workbook toolbar). Vendor spreadsheet grid and some explanatory/error messages remain in English. Review the updated localized candidate homepages and READMEs.

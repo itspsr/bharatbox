@@ -1,5 +1,7 @@
 # v3.1.0-beta.1 (unreleased polish candidate)
 
+- Added server-side Drive copies, persistent stars, guarded Undo and optimistic share actions; expanded common workspace and workbook translations, Windows installer guards, notify-only update checks, weekly integrity checks and optional exact-case WebDAV lookup. Added isolated full-workspace online import with checksum verification and expanded Chromium acceptance. Local build, lint and 70 Node tests passed; current Docker/Windows/browser gates pending. Synthetic gallery reduces mounted tiles but still misses the strict frame-p95 target.
+
 - Added revision-guarded Undo for Notes, Reminders and workbook metadata, progressive initial gallery results, configurable health thresholds and optional database integrity reports. Expanded real host-bridge backup/recovery and update rollback CI fixtures and representative WebDAV requests; fresh CI confirmation pending. The preceding checkpoint passed all seven workflows.
 
 - Added scoped WebDAV custom properties and bounded recursive collection copies (real rclone and litmus Class 1 passed on the preceding head); optimized gallery scrolling. Added opt-in host-connected administrator actions for backup, checks, selective recovery, alert testing and prepared updates. Fresh integration verification is pending.
