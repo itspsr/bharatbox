@@ -29,7 +29,9 @@ export function backupSummary(value:unknown,now=Date.now()){
   const state=row.state==='success'||row.state==='failed'||row.state==='running'?row.state:null;
   const lastSuccess=date('lastSuccess');
   if(!lastSuccess&&!state)return null;
-  return {lastSuccess,lastAttempt:date('lastAttempt'),lastCheck:date('lastCheck'),nextRun:date('nextRun',true),state};
+  const retention=typeof row.retentionPolicy==='string'&&/^\d{1,3},\d{1,3},\d{1,3}$/.test(row.retentionPolicy)?row.retentionPolicy.split(',').map(Number):[];
+  const retentionStatus=retention.length===3&&retention.every(n=>n>=1&&n<=365)?{retentionPolicy:retention,lastRetention:date('lastRetention')}:{};
+  return {lastSuccess,lastAttempt:date('lastAttempt'),lastCheck:date('lastCheck'),nextRun:date('nextRun',true),state,...retentionStatus};
 }
 async function report(path:string|undefined,kind:'smart'|'backup'){
   if(!path)return null;

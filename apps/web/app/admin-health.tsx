@@ -7,7 +7,7 @@ import {request} from './api';
 import {activityCsv,type ActivityRecord} from './activity-export';
 type Volume={totalBytes:string;freeBytes:string;low:boolean};
 type Thresholds={freePercent:number;backupDays:number;queueMinutes:number;smartTemperature:number};
-type Report={update?:{state:string;installed:string|null;latest:string|null;stale:boolean;checkedAt:string}|null;policy:Thresholds;alerts?:string[];videos:{ready:number;queued:number;failed:number;missing:number;active:number[]|null};version:string;uptimeSeconds:number;database:{reachable:boolean;bytes:string;integrity:{status:string;checkedAt:string;stale:boolean}|null};containerVolume:Volume|null;dataVolume:Volume|null;media:Record<string,number>;pendingUploads:number;smart:{status:string;temperatureC:number|null}|null;backup:{lastSuccess:string|null;lastAttempt:string|null;lastCheck:string|null;nextRun:string|null;state:string|null}|null};
+type Report={update?:{state:string;installed:string|null;latest:string|null;stale:boolean;checkedAt:string}|null;policy:Thresholds;alerts?:string[];videos:{ready:number;queued:number;failed:number;missing:number;active:number[]|null};version:string;uptimeSeconds:number;database:{reachable:boolean;bytes:string;integrity:{status:string;checkedAt:string;stale:boolean}|null};containerVolume:Volume|null;dataVolume:Volume|null;media:Record<string,number>;pendingUploads:number;smart:{status:string;temperatureC:number|null}|null;backup:{retentionPolicy?:number[];lastRetention?:string|null;lastSuccess:string|null;lastAttempt:string|null;lastCheck:string|null;nextRun:string|null;state:string|null}|null};
 const gib=(bytes:string)=>Number(bytes)/1073741824;
 function VolumeStatus({name,volume}:{name:string;volume:Volume|null}){
  return <div><strong>{name}</strong><p>{volume?`${gib(volume.freeBytes).toFixed(1)} GiB free of ${gib(volume.totalBytes).toFixed(1)} GiB`:'Not available on this installation'}</p>{volume?.low&&<p role="alert">Low disk space. Check storage before uploading more files.</p>}</div>;
@@ -67,6 +67,7 @@ export function AdminHealth(){
         {data.backup?.lastAttempt&&<p>Last attempt: {new Date(data.backup.lastAttempt).toLocaleString()}</p>}
         {data.backup?.nextRun&&<p>Next due: {new Date(data.backup.nextRun).toLocaleString()}</p>}
         {data.backup?.lastCheck&&<p>Repository checked: {new Date(data.backup.lastCheck).toLocaleString()}</p>}
+        {data.backup?.retentionPolicy&&<p>Retention: {data.backup.retentionPolicy.join(' / ')} daily / weekly / monthly snapshots{data.backup.lastRetention?' · '+new Date(data.backup.lastRetention).toLocaleDateString():''}</p>}
        </div>
        <div><strong>{tr("Version and uptime")}</strong><p>{data.version} · {Math.floor(data.uptimeSeconds/60)} min</p></div>
       </div>
