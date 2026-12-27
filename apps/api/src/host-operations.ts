@@ -59,7 +59,7 @@ export async function claimHost(db:Pool,flags:{backup:boolean;recover:boolean;up
       (status='queued' AND requested_at<now()-interval '15 minutes') OR (status='running' AND started_at<now()-interval '24 hours')`);
     const job=(await tx.query(`UPDATE host_operations SET status='running',started_at=now() WHERE id=(
       SELECT id FROM host_operations WHERE status='queued' AND
-      CASE WHEN action='update' THEN $3 WHEN action='recover' THEN $2 WHEN action='test-alerts' THEN $4 ELSE $1 END
+      CASE WHEN action='update' THEN $3::boolean WHEN action='recover' THEN $2::boolean WHEN action='test-alerts' THEN $4::boolean ELSE $1::boolean END
       ORDER BY requested_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id,action,snapshot,object_ids AS objects`,[flags.backup,flags.recover,flags.update,flags.alerts])).rows[0]??null;
     const active=(await tx.query("SELECT EXISTS(SELECT 1 FROM host_operations WHERE status IN ('queued','running')) AS active")).rows[0].active;
     await tx.query('COMMIT');return {scheduled:state?.scheduled===true,job,active};
