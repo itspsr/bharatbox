@@ -145,7 +145,13 @@ with sync_playwright() as playwright:
         page.get_by_role("button",name="♡ Favourite").click()
         expect(page.get_by_role("button",name="♥ Favourite")).to_be_visible()
         expect(page.get_by_role("button", name="Share original")).to_be_visible()
+        # The label is optimistic; wait for the confirmed mutation before
+        # dismissing a busy dialog, rather than masking the race with sleeps.
+        viewer=page.get_by_role("dialog")
+        expect(viewer.get_by_role("status").filter(has_text="Photo updated.")).to_be_visible()
+        expect(viewer.get_by_role("button",name="Close")).to_be_enabled()
         page.keyboard.press("Escape")
+        expect(viewer).to_have_count(0)
         tile.click()
         page.get_by_role("button", name="Archive", exact=True).click()
         expect(tile).to_have_count(0)
