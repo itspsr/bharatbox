@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {encode} from 'blurhash';
-import {PlaceholderCache,placeholderEdge,placeholderLimit,scrollWindowY} from '../apps/web/app/gallery-render';
+import {PlaceholderCache,placeholderEdge,placeholderLimit,scrollWindowY,galleryStep} from '../apps/web/app/gallery-render';
 
 test('gallery window quantizes scroll positions with bounded error',()=>{
-  for(let y=-1000;y<100000;y+=17){
-    const origin=scrollWindowY(y);
-    assert.ok(y>=origin&&y-origin<64);
-    assert.ok(origin%64===0);
+  for(const height of [0,390,800,1080,3000]){
+    const step=galleryStep(height);
+    assert.ok(step>=128&&step<=768);
+    for(let y=-1000;y<100000;y+=17){
+      const origin=scrollWindowY(y,step);
+      assert.ok(y>=origin&&y-origin<step);
+      assert.ok(origin%step===0);
+    }
   }
 });
 test('decoded BlurHash cache has a fixed bound, reuses recent pixels and rejects invalid hashes',()=>{

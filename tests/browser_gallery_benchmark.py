@@ -59,7 +59,8 @@ def benchmark(count, throttle):
         first_ms=(perf_counter()-started)*1000
         initial=page.locator('.bb-mosaic button').count()
         assert 1<=initial<=120, initial
-        expect(page.locator('.bb-mosaic canvas').first).to_be_visible()
+        expect(page.locator('.bb-mosaic [data-blurhash=true]').first).to_be_visible()
+        page.wait_for_function("""() => document.querySelector('.bb-mosaic [data-blurhash=true]')?.style.backgroundImage.includes('data:image/png')""")
         timing=[]
         # The full scrollbar is available immediately. Tiles behind the window
         # must unmount, including when jumping directly back to the beginning.

@@ -2,12 +2,12 @@
 
 import Image from 'next/image';
 import {VideoControls} from './video-controls';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo,useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Readers, Incoming, readPeople } from './photo-tools';
 import { Thumbnail } from './file-preview';
 import { ShareDialog } from './share-dialog';
 import { request } from './api';
-import {scrollWindowY} from './gallery-render';
+import {scrollWindowY,galleryStep} from './gallery-render';
 import {changePhoto,withoutPhotos,type PhotoChange} from './photo-optimistic';
 import { DriveDialog } from './drive-dialog';
 
@@ -50,23 +50,33 @@ function GalleryWindow({sections,gridSize,render,timeline,restoreOffset}:{
   useEffect(()=>{
     const node=root.current;
     if(!node)return;
-    let frame=0;
+    let frame=0,absoluteTop=0;
+    let measured={width:0,height:0,y:Number.NaN};
+    const publish=(width:number,height:number)=>{
+      const y=scrollWindowY(window.scrollY-absoluteTop,galleryStep(height));
+      if(measured.width===width&&measured.height===height&&measured.y===y)return;
+      measured={width,height,y};
+      setViewport(measured);
+    };
     const measure=()=>{
       frame=0;
       const rect=node.getBoundingClientRect();
-      const y=scrollWindowY(-rect.top),height=window.innerHeight,width=Math.floor(rect.width);
-      setViewport(old=>old.width===width&&old.y===y&&old.height===height?old:{width,height,y});
+      absoluteTop=window.scrollY+rect.top;
+      publish(Math.floor(rect.width),window.innerHeight);
     };
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};
+    // The window moves lazily in large steps. Scrolling no longer performs a
+    // forced layout read or React state update on each frame.
+    const scroll=()=>publish(measured.width,measured.height);
     const observer=new ResizeObserver(schedule);
     observer.observe(node);
     if(node.parentElement)observer.observe(node.parentElement);
-    window.addEventListener('scroll',schedule,true);
+    window.addEventListener('scroll',scroll,{passive:true});
     window.addEventListener('resize',schedule);
     measure();
     return ()=>{
       observer.disconnect();
-      window.removeEventListener('scroll',schedule,true);
+      window.removeEventListener('scroll',scroll);
       window.removeEventListener('resize',schedule);
       cancelAnimationFrame(frame);
     };
@@ -95,7 +105,7 @@ function GalleryWindow({sections,gridSize,render,timeline,restoreOffset}:{
     window.scrollTo(0,window.scrollY+node.getBoundingClientRect().top+offset);
   },[layout.total,width,height,timeline,restoreOffset]);
   const start=Math.max(0,y-2*stride);
-  const end=Math.max(0,y)+height+2*stride+64;
+  const end=Math.max(0,y)+height+2*stride+galleryStep(height);
   const mounted=[];
   // Binary search also bounds work for thousands of one-photo days.
   let first=0,last=layout.groups.length;
@@ -116,6 +126,20 @@ function GalleryWindow({sections,gridSize,render,timeline,restoreOffset}:{
     {width>0&&mounted}
   </div>;
 }
+
+const GalleryTile=memo(function GalleryTile({photo,selectionMode,selected,duplicates,copies,activate}:{
+  photo:Photo;selectionMode:boolean;selected:boolean;duplicates:boolean;copies:number;activate:(photo:Photo)=>void;
+}){
+  if(photo.media==='video')return <button className="bb-asset" aria-pressed={selectionMode?selected:undefined} onClick={()=>activate(photo)}><strong>{selectionMode?(selected?'✓ Selected':'○ Select'):'▶ Play video'}</strong><span>{photo.name}</span></button>;
+  if(photo.media!=='photo')return <a className="bb-asset" download href={'/api/drive/files/'+photo.id}><strong>▤ Document</strong><span>{photo.name}</span><small>Download ↓</small></a>;
+  return <button aria-label={photo.name} title={photo.name} aria-pressed={selectionMode?selected:undefined} onClick={()=>activate(photo)}>
+    <Thumbnail src={thumbnail(photo.id)} blurhash={photo.blurhash} color={photo.color}/>
+    {selectionMode&&<span className="bb-select-mark" aria-hidden="true">{selected?'✓':'○'}</span>}
+    {duplicates&&<span className="bb-copy-name">{photo.name}</span>}
+    {photo.labels.includes('favourites')&&<span className="bb-heart">♥</span>}
+    {copies>1&&<small>{copies} copies</small>}
+  </button>;
+});
 
 export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
   const [{ photos, albums }, setLibrary] = useState<{ photos: Photo[]; albums: Album[] }>({ photos: [], albums: [] });
@@ -218,9 +242,14 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
       setMessage(error instanceof Error ? error.message : 'Could not update photos.');
     } finally { setBusy(false); }
   }
-  function toggleSelection(id:string){
+  const toggleSelection=useCallback((id:string)=>{
     setSelectedIds(old=>{const next=new Set(old);if(next.has(id))next.delete(id);else next.add(id);return next;});
-  }
+  },[]);
+  const activateTile=useCallback((photo:Photo)=>{
+    if(selectionMode)toggleSelection(photo.id);
+    else if(photo.media==='video')setMovie(photo);
+    else {setSelected(photo.id);setZoom(false);}
+  },[selectionMode,toggleSelection]);
   async function optimistic(change:PhotoChange,isUndo=false){
     if(busy||pendingMutation.current)return;
     pendingMutation.current=true;setBusy(true);setMessage('');
@@ -434,13 +463,8 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
           if(next && buttons.length){e.preventDefault();next.focus();}
         }
       }}>
-        {list.map(p=>p.media==="video" ? <button key={p.id} className="bb-asset" aria-pressed={selectionMode?selectedIds.has(p.id):undefined} onClick={()=>selectionMode?toggleSelection(p.id):setMovie(p)}><strong>{selectionMode?(selectedIds.has(p.id)?'✓ Selected':'○ Select'):'▶ Play video'}</strong><span>{p.name}</span></button> : p.media!=="photo" ? <a key={p.id} className="bb-asset" download href={"/api/drive/files/"+p.id}><strong>▤ Document</strong><span>{p.name}</span><small>Download ↓</small></a> : <button key={p.id} aria-label={p.name} title={p.name} aria-pressed={selectionMode?selectedIds.has(p.id):undefined} onClick={()=>{if(selectionMode)toggleSelection(p.id);else{setSelected(p.id);setZoom(false);}}}>
-          <Thumbnail src={thumbnail(p.id)} blurhash={p.blurhash} color={p.color}/>
-          {selectionMode&&<span className="bb-select-mark" aria-hidden="true">{selectedIds.has(p.id)?'✓':'○'}</span>}
-          {filter==='duplicates'&&<span className="bb-copy-name">{p.name}</span>}
-          {p.labels.includes("favourites") && <span className="bb-heart">♥</span>}
-          {p.digest && Number(counts.get(p.digest))>1 && <small>{counts.get(p.digest)} copies</small>}
-        </button>)}
+        {list.map(p=><GalleryTile key={p.id} photo={p} selectionMode={selectionMode} selected={selectedIds.has(p.id)}
+          duplicates={filter==='duplicates'} copies={p.digest?Number(counts.get(p.digest)??0):0} activate={activateTile}/>)}
       </div></>}/>
     {movie && <DriveDialog title={movie.name} onClose={()=>setMovie(null)} busy={false}>
       <VideoControls key={movie.id} id={movie.id}/>

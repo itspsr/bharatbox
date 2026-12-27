@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { memo,useEffect, useRef, useState } from 'react';
-import {PlaceholderCache,placeholderEdge} from './gallery-render';
+import {PlaceholderCache,placeholderEdge,placeholderLimit} from './gallery-render';
 import { DriveDialog } from './drive-dialog';
 import { driveFilePath, type Item } from './drive-model';
 
@@ -56,24 +56,37 @@ export function isPicture(item: Item) {
 }
 
 const placeholders=new PlaceholderCache();
+const placeholderUrls=new Map<string,string>();
+function placeholderUrl(hash:string){
+  const existing=placeholderUrls.get(hash);
+  if(existing){placeholderUrls.delete(hash);placeholderUrls.set(hash,existing);return existing;}
+  const pixels=placeholders.get(hash);
+  if(!pixels)return '';
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=placeholderEdge;
+  const context=canvas.getContext('2d');
+  if(!context)return '';
+  context.putImageData(new ImageData(pixels,placeholderEdge,placeholderEdge),0,0);
+  const url=canvas.toDataURL('image/png');
+  placeholderUrls.set(hash,url);
+  if(placeholderUrls.size>placeholderLimit)placeholderUrls.delete(placeholderUrls.keys().next().value!);
+  return url;
+}
 export const Thumbnail=memo(function Thumbnail({ src, blurhash, color }: { src: string; blurhash?:string|null; color?:string|null }) {
   const [failed,setFailed] = useState(false);
   const [loaded,setLoaded] = useState(false);
-  const canvas=useRef<HTMLCanvasElement>(null);
+  const background=useRef<HTMLSpanElement>(null);
   useEffect(()=>{
-    if(!canvas.current||!blurhash)return;
-    const pixels=placeholders.get(blurhash);
-    if(!pixels)return;
-    const context=canvas.current.getContext('2d');
-    if(!context)return;
-    context.putImageData(new ImageData(pixels,placeholderEdge,placeholderEdge),0,0);
+    const node=background.current;
+    if(!node)return;
+    const url=blurhash?placeholderUrl(blurhash):'';
+    node.style.backgroundImage=url?'url("'+url+'")':'none';
   },[blurhash]);
   if(failed)return <span className="block p-3 text-xs">Preview unavailable</span>;
   const image=<Image unoptimized src={src} alt="" width={480} height={360} loading="lazy"
     onLoad={()=>setLoaded(true)} onError={()=>setFailed(true)}/>;
   if(!blurhash&&!color)return image;
-  return <span className="bb-progressive" data-loaded={loaded} style={{backgroundColor:color&&/^#[0-9a-f]{6}$/i.test(color)?color:undefined}}>
-    {blurhash&&<canvas ref={canvas} width={placeholderEdge} height={placeholderEdge} aria-hidden="true"/>}{image}
+  return <span ref={background} className="bb-progressive" data-loaded={loaded} data-blurhash={!!blurhash} style={{backgroundColor:color&&/^#[0-9a-f]{6}$/i.test(color)?color:undefined}}>
+    {image}
   </span>;
 });
 
