@@ -5,7 +5,8 @@ import {useState} from 'react';
 import {request} from './api';
 import {activityCsv,type ActivityRecord} from './activity-export';
 type Volume={totalBytes:string;freeBytes:string;low:boolean};
-type Report={alerts?:string[];videos:{ready:number;queued:number;failed:number;missing:number;active:number[]|null};version:string;uptimeSeconds:number;database:{reachable:boolean;bytes:string};containerVolume:Volume|null;dataVolume:Volume|null;media:Record<string,number>;pendingUploads:number;smart:{status:string;temperatureC:number|null}|null;backup:{lastSuccess:string|null;lastAttempt:string|null;lastCheck:string|null;nextRun:string|null;state:string|null}|null};
+type Thresholds={freePercent:number;backupDays:number;queueMinutes:number;smartTemperature:number};
+type Report={policy:Thresholds;alerts?:string[];videos:{ready:number;queued:number;failed:number;missing:number;active:number[]|null};version:string;uptimeSeconds:number;database:{reachable:boolean;bytes:string;integrity:{status:string;checkedAt:string;stale:boolean}|null};containerVolume:Volume|null;dataVolume:Volume|null;media:Record<string,number>;pendingUploads:number;smart:{status:string;temperatureC:number|null}|null;backup:{lastSuccess:string|null;lastAttempt:string|null;lastCheck:string|null;nextRun:string|null;state:string|null}|null};
 const gib=(bytes:string)=>Number(bytes)/1073741824;
 function VolumeStatus({name,volume}:{name:string;volume:Volume|null}){
  return <div><strong>{name}</strong><p>{volume?`${gib(volume.freeBytes).toFixed(1)} GiB free of ${gib(volume.totalBytes).toFixed(1)} GiB`:'Not available on this installation'}</p>{volume?.low&&<p role="alert">Low disk space. Check storage before uploading more files.</p>}</div>;
@@ -30,9 +31,21 @@ export function AdminHealth(){
    <button className="primary justify-self-start" disabled={busy} onClick={()=>void refresh()}>{data?'Refresh health':'Load health'}</button>
    {error&&<p role="alert">{error}</p>}
    {data&&<>
-    <HealthWarnings alerts={data.alerts??[]}></HealthWarnings><ActivityPolicy/><HostOperations/>
+    <HealthWarnings alerts={data.alerts??[]} freePercent={data.policy.freePercent}/><details><summary>Alert thresholds</summary>
+      <form key={JSON.stringify(data.policy)} className="grid gap-2" onSubmit={async event=>{
+        event.preventDefault();const fields=new FormData(event.currentTarget);
+        setBusy(true);setError('');
+        try{await request('admin/health-policy','PUT',Object.fromEntries(['freePercent','backupDays','queueMinutes','smartTemperature'].map(key=>[key,Number(fields.get(key))])));await refresh();}
+        catch{setError('Could not save thresholds.');}finally{setBusy(false);}
+      }}>
+       <label>Low disk space (% free) <input required type="number" name="freePercent" min="1" max="50" defaultValue={data.policy.freePercent}/></label>
+       <label>Backup overdue (days) <input required type="number" name="backupDays" min="1" max="90" defaultValue={data.policy.backupDays}/></label>
+       <label>Queued job overdue (minutes) <input required type="number" name="queueMinutes" min="5" max="1440" defaultValue={data.policy.queueMinutes}/></label>
+       <label>Drive temperature warning (°C) <input required type="number" name="smartTemperature" min="35" max="80" defaultValue={data.policy.smartTemperature}/></label>
+       <button disabled={busy}>Save thresholds</button>
+      </form></details><ActivityPolicy/><HostOperations/>
       <div className="grid gap-3 sm:grid-cols-2"><VolumeStatus name="App container filesystem" volume={data.containerVolume}/><VolumeStatus name="Data volume" volume={data.dataVolume}/>
-       <div><strong>Database</strong><p>{data.database.reachable?'Reachable':'Unavailable'} · {(Number(data.database.bytes)/1048576).toFixed(1)} MiB</p></div>
+       <div><strong>Database</strong><p>{data.database.reachable?'Reachable':'Unavailable'} · {(Number(data.database.bytes)/1048576).toFixed(1)} MiB</p><p>Integrity check: {data.database.integrity?data.database.integrity.status+' · '+new Date(data.database.integrity.checkedAt).toLocaleString()+(data.database.integrity.stale?' (stale)':''):'Not configured or no report'}</p></div>
        <div><strong>Background jobs</strong><p>{data.media.queued??0} queued · {data.media.running??0} active · {data.media.failed??0} failed</p><p>{data.pendingUploads} pending uploads</p></div>
        <div><strong>Video previews</strong>
         <p>{data.videos.ready} ready · {data.videos.queued} waiting · {data.videos.failed} failed</p>

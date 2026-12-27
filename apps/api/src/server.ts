@@ -13,6 +13,7 @@ import * as auth from './auth';
 import * as admin from './admin';
 import {deviceLabel,healthReport} from './health-report';
 import {hostState,setSchedule,enqueueHost,parseHostRequest} from './host-operations';
+import {healthPolicy,saveHealthPolicy} from './health-policy';
 import {createDavCredential,davCredentials,webdav,webdavRateLimit} from './webdav';
 import * as drive from './drive';
 import { parentId, requiredId } from './drive';
@@ -223,6 +224,18 @@ class BharatBoxController {
     return healthReport(db);
   }
 
+  @Get('admin/health-policy')
+  async getHealthPolicy(@Req() req:Request){
+    if(!(await account(req)).is_admin)throw new ForbiddenException();
+    return healthPolicy(db);
+  }
+
+  @Put('admin/health-policy')
+  async putHealthPolicy(@Req() req:Request,@Body() body:unknown){
+    if(!(await account(req)).is_admin)throw new ForbiddenException();
+    return saveHealthPolicy(db,body);
+  }
+
   @Get('admin/host-operations')
   async hostOperations(@Req() req:Request){
     if(!(await account(req)).is_admin)throw new ForbiddenException();
@@ -308,7 +321,7 @@ class BharatBoxController {
     const [files,notes,sheets] = await Promise.all([
       drive.search(db,id,term,null),
       db.query('SELECT id,title FROM notes WHERE owner_id=$1 AND deleted_at IS NULL AND strpos(lower(title),lower($2))>0 ORDER BY updated_at DESC LIMIT 10',[id,term]),
-      db.query('SELECT id,title FROM workbooks WHERE owner_id=$1 AND strpos(lower(title),lower($2))>0 ORDER BY updated_at DESC LIMIT 10',[id,term]),
+      db.query('SELECT id,title FROM workbooks WHERE owner_id=$1 AND deleted_at IS NULL AND strpos(lower(title),lower($2))>0 ORDER BY updated_at DESC LIMIT 10',[id,term]),
     ]);
     return [...files.items.slice(0,10).map(item=>({kind:'file',item})),
       ...notes.rows.map(row=>({kind:'note',...row})),...sheets.rows.map(row=>({kind:'sheet',...row}))];
@@ -461,7 +474,7 @@ async function bootstrap() {
   admin.signupQuota(process.env.DEFAULT_QUOTA_GIB);
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   dummyHash = await hashPassword(token());
-  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push', 'sheets', 'photos', 'video', 'activity', 'host-operations'].map(name =>
+  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push', 'sheets', 'photos', 'video', 'activity', 'host-operations', 'health-policy'].map(name =>
     readFile('apps/api/src/' + name + '.sql', 'utf8'),
   ));
   await db.query(schemas.join('\n'));

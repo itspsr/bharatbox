@@ -71,6 +71,10 @@ test('Notes isolate owners, preserve formatting, search literal text, and detect
   await api(endpoint + '?revision=' + changed.revision, { method: 'DELETE', cookie: owner, status: 204 });
   await api(endpoint + '?revision=' + changed.revision, { method: 'DELETE', cookie: owner, status: 204 });
   assert.deepEqual(await (await api('notes', { cookie: owner })).json(), []);
+  await api(endpoint+'/restore',{method:'POST',cookie:stranger,body:{...note,revision:changed.revision+1},status:404});
+  const restored=await (await api(endpoint+'/restore',{method:'POST',cookie:owner,body:{...note,revision:changed.revision+1},status:201})).json();
+  assert.equal(restored.id,id);assert.equal(restored.title,note.title);
+  await api(endpoint+'/restore',{method:'POST',cookie:owner,body:{...note,revision:changed.revision+1},status:409});
 });
 
 test('Reminders deliver one inbox occurrence per due time and advance recurring reminders', async () => {
@@ -113,7 +117,15 @@ test('Reminders deliver one inbox occurrence per due time and advance recurring 
   const complete = await api('reminders/' + once.id, { method: 'PATCH', cookie: owner, body: { completed: true } });
   assert.ok((await complete.json()).completedAt);
   const reopen = await api('reminders/' + once.id, { method: 'PATCH', cookie: owner, body: { completed: false } });
-  assert.equal((await reopen.json()).completedAt, null);
-  await api('reminders/' + once.id, { method: 'DELETE', cookie: owner, status: 204 });
+  const reopened=await reopen.json();
+  assert.equal(reopened.completedAt, null);
+  await api('reminders/' + once.id, {method:'PATCH',cookie:owner,body:{title:'stale',revision:reopened.revision-1},status:409});
+  await api('reminders/' + once.id+'?revision='+reopened.revision, { method: 'DELETE', cookie: owner, status: 204 });
   assert.ok((await (await api('reminders', { cookie: owner })).json()).every(item => item.id !== once.id));
+  assert.ok((await occurrences()).every(item=>item.reminderId!==once.id));
+  await api('reminders/'+once.id+'/restore',{method:'POST',cookie:stranger,body:{revision:reopened.revision+1},status:404});
+  const recovered=await (await api('reminders/'+once.id+'/restore',{method:'POST',cookie:owner,body:{revision:reopened.revision+1},status:201})).json();
+  assert.equal(recovered.id,once.id);
+  assert.ok((await occurrences()).find(item=>item.id===notice.id).readAt);
+  await api('reminders/'+once.id+'/restore',{method:'POST',cookie:owner,body:{revision:reopened.revision+1},status:409});
 });

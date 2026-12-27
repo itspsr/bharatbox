@@ -35,6 +35,8 @@ async function main() {
       'SELECT id, owner_id FROM upload_sessions WHERE completed_item IS NULL AND expires_at <= now() ORDER BY expires_at, id LIMIT $1',
       [batchSize],
     );
+    // Undoable workbook deletes expire without reviving or touching live rows.
+    await db.query(`DELETE FROM workbooks WHERE (owner_id,id) IN (SELECT owner_id,id FROM workbooks WHERE deleted_at<now()-interval '24 hours' ORDER BY deleted_at LIMIT 100 FOR UPDATE SKIP LOCKED)`);
     let failed = 0;
     for (const row of result.rows) {
       if (stopping) return;

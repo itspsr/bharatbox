@@ -10,6 +10,9 @@ CREATE TABLE IF NOT EXISTS reminders (
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (owner_id, id)
 );
+ALTER TABLE reminders ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+ALTER TABLE reminders ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 1;
+CREATE INDEX IF NOT EXISTS reminders_deleted ON reminders(deleted_at) WHERE deleted_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS reminders_by_owner ON reminders(owner_id, completed_at, due_at);
 CREATE INDEX IF NOT EXISTS reminders_due ON reminders(due_at) WHERE completed_at IS NULL AND dispatched_at IS NULL;
 

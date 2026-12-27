@@ -28,7 +28,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: npm test
       - run: npm ci --prefix portable && node --test portable/test.mjs tests/portable-restart.mjs
-      - run: sudo apt-get update -qq && sudo apt-get install -y restic shellcheck && python -m unittest scripts.test_media scripts.test_mirror scripts.test_backup_retention scripts.test_safe_update scripts.test_online scripts.test_backup_schedule scripts.test_health_alerts scripts.test_host_operations
+      - run: sudo apt-get update -qq && sudo apt-get install -y restic shellcheck && python -m unittest scripts.test_media scripts.test_mirror scripts.test_backup_retention scripts.test_safe_update scripts.test_online scripts.test_backup_schedule scripts.test_health_alerts scripts.test_host_operations scripts.test_database_integrity
       - run: python -m unittest scripts.test_install_env scripts.test_smart_alert
       - run: sh -n install.sh scripts/safe-update.sh scripts/smart-alert.sh scripts/backup/*.sh
       - run: shellcheck install.sh scripts/safe-update.sh scripts/smart-alert.sh scripts/backup/*.sh
@@ -41,6 +41,11 @@ jobs:
       - run: docker build -t bharatbox-mcp:ci mcp
       - id: api
         run: node --test tests/*.integration.mjs
+      - name: Verify opt-in physical database integrity check
+        run: |
+          docker compose exec -T db psql -U bharatbox -d bharatbox -c 'CREATE EXTENSION IF NOT EXISTS amcheck' >/dev/null
+          python -m scripts.database_integrity --report "$RUNNER_TEMP/database-integrity.json"
+          python -c 'import json,sys; assert json.load(open(sys.argv[1]))["status"] == "passed"' "$RUNNER_TEMP/database-integrity.json"
       - name: Verify export-gated retention against disposable PostgreSQL
         run: docker compose exec -T api bharatbox-api node --input-type=module < tests/archive-retention.mjs
       # Independent CI suites create many disposable users within a minute.

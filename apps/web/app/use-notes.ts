@@ -151,5 +151,15 @@ export function useNotes(account: string) {
     }
   }
 
-  return { workspace, busy, online, error, sync, persist, resolve };
+  async function restoreDeleted(id:string,input:NoteInput,revision:number){
+    try{
+      if(!navigator.onLine||running.current)throw new Error('Wait for notes to sync before restoring.');
+      const saved=await request<Note>('notes/'+encodeURIComponent(id)+'/restore','POST',{...input,revision});
+      const local=await notesWorkspace(account,current=>replaceSaved(current,id,saved));
+      if(mounted.current)setWorkspace(local);
+      void sync();return true;
+    }catch(failure){if(mounted.current)setError(issue(failure));return false;}
+  }
+
+  return { workspace, busy, online, error, sync, persist, resolve, restoreDeleted };
 }

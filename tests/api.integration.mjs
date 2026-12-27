@@ -198,6 +198,16 @@ test('quota administration requires explicit operator access and honours reserve
   assert.equal((await request('admin/archive/confirm',{method:'POST',cookie:user.cookie,body:{sequences:['1']}})).status,403);
   assert.equal((await request('admin/archive/confirm',{method:'POST',cookie:admin.cookie,body:{sequences:['bad']}})).status,400);
   assert.equal((await request('admin/retention',{method:'PUT',cookie:admin.cookie,body:{disabled:true}})).status,200);
+  const healthPolicy={freePercent:15,backupDays:3,queueMinutes:30,smartTemperature:50};
+  assert.equal((await request('admin/health-policy',{cookie:user.cookie})).status,403);
+  assert.equal((await request('admin/health-policy',{method:'PUT',cookie:user.cookie,body:healthPolicy})).status,403);
+  assert.equal((await request('admin/health-policy',{method:'PUT',cookie:admin.cookie,body:{...healthPolicy,queueMinutes:0}})).status,400);
+  const policySaved=await request('admin/health-policy',{method:'PUT',cookie:admin.cookie,body:healthPolicy});
+  assert.equal(policySaved.status,200);
+  assert.deepEqual(await policySaved.json(),healthPolicy);
+  const health=await request('admin/health',{cookie:admin.cookie});
+  assert.equal(health.status,200);
+  assert.deepEqual((await health.json()).policy,healthPolicy);
   const hostCli=(args,receipt=null)=>{
     const command=process.env.DATABASE_URL?[process.execPath,['dist/host-operations-cli.js',...args]]:
       ['docker',['compose','exec','-T','api','bharatbox-api','node','dist/host-operations-cli.js',...args]];

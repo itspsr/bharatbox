@@ -9,7 +9,7 @@ import Chart from 'chart.js/auto'
 const el=id=>document.getElementById(id)
 const title=el('title'), files=el('files')
 const message=text=>{el('status').textContent=text}
-let id, revision, chart, book, busy=false
+let id, revision, chart, book, confirmedTitle, undo, busy=false
 const {univerAPI:api}=createUniver({
  locale:LocaleType.EN_US, locales:{[LocaleType.EN_US]:en},
  presets:[UniverSheetsCorePreset({container:'grid'})]
@@ -32,12 +32,15 @@ function clearChart(){
  chart=null
  el('chart').hidden=true
 }
+function setUndo(value){undo=value;el('undo').disabled=!value}
 function open(row={}){
+ setUndo(null)
  clearChart()
  if(book)api.disposeUnit(book.getId())
  id=row.id||crypto.randomUUID()
  revision=row.revision||0
  title.value=row.title||'Untitled'
+ confirmedTitle=title.value
  files.value=revision?id:''
  book=api.createWorkbook(row.snapshot||{id,name:title.value})
  el('remove').disabled=!revision
@@ -80,18 +83,41 @@ async function updateMetadata(nextTitle,write){
 action('save',async()=>{
  const name=title.value.trim()
  if(!name)throw Error('Enter a workbook title.')
- const snapshot=book.save()
+ const snapshot=book.save(),oldRevision=revision,oldTitle=confirmedTitle
  const row=await updateMetadata(name,()=>call('/'+id,'PUT',{title:name,revision,snapshot}))
  revision=row.revision
+ confirmedTitle=row.title
+ setUndo(oldRevision===0?{kind:'create',id,revision}:oldTitle!==row.title?{kind:'rename',id,revision,title:oldTitle}:null)
  el('remove').disabled=false
  message('Updating workbook list…')
  try{await list();message('Saved revision '+revision)}catch{message('Saved revision '+revision+'. Refresh to update the workbook list.')}
 })
 action('remove',async()=>{
- if(!revision||!confirm('Delete '+title.value+' permanently?'))return
+ if(!revision||!confirm('Delete '+title.value+'? Undo is available for up to 24 hours.'))return
+ const deleted={kind:'delete',id,revision:revision+1}
  await updateMetadata(null,()=>call('/'+id+'?revision='+revision,'DELETE'))
- open()
- try{await list()}catch{message('Deleted. Refresh to update the workbook list.')}
+ open();setUndo(deleted)
+ try{await list();message('Deleted. Undo available.')}catch{message('Deleted. Refresh to update the workbook list.')}
+})
+action('undo',async()=>{
+ if(!undo)return
+ const change=undo
+ if(change.kind==='delete'){
+  if(!discard())return
+  const row=await call('/'+change.id+'/restore','POST',{revision:change.revision})
+  open(row)
+ }else if(change.id!==id||change.revision!==revision){
+  throw Error('Workbook changed. Undo is no longer available.')
+ }else if(change.kind==='create'){
+  if(!confirm('Undo creation of this workbook?'))return
+  await updateMetadata(null,()=>call('/'+id+'?revision='+revision,'DELETE'))
+  open()
+ }else{
+  const row=await updateMetadata(change.title,()=>call('/'+id+'/title','PATCH',{title:change.title,revision}))
+  revision=row.revision;confirmedTitle=row.title;title.value=row.title
+ }
+ setUndo(null)
+ try{await list();message('Workbook change undone.')}catch{message('Undone. Refresh to update the workbook list.')}
 })
 function download(data,ext){
  const a=document.createElement('a')

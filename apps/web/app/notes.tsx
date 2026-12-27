@@ -163,9 +163,29 @@ function NoteConflict({ item, choose }: { item: PendingNote; choose: (keepLocal:
 }
 
 export function Notes({ accountId,command }: { accountId: string; command?:{id:string;serial:number} }) {
-  const { workspace, busy, online, error, sync, persist, resolve } = useNotes(accountId);
+  const { workspace, busy, online, error, sync, persist, resolve,restoreDeleted } = useNotes(accountId);
   const [query, setQuery] = useState('');
   const [editor, setEditor] = useState<EditorTarget>();
+  const [undo,setUndo]=useState<{id:string;revision:number;previous?:Note;deleted:boolean}>();
+  const [undoBusy,setUndoBusy]=useState(false);
+  async function saveWithUndo(target:EditorTarget,input:NoteInput|null){
+    const ok=await persist(target.id,input,target.revision);
+    if(ok)setUndo({id:target.id,revision:target.revision+1,previous:target.note,deleted:input===null});
+    return ok;
+  }
+  const undoPending=undo&&workspace?.pending.some(row=>row.id===undo.id);
+  const undoSaved=undo&&workspace?.saved.find(row=>row.id===undo.id);
+  const undoAvailable=!!undo&&!undoPending&&(undo.deleted?!undoSaved:undoSaved?.revision===undo.revision);
+  async function undoChange(){
+    if(!undo||!undoAvailable||busy||!online)return;
+    setUndoBusy(true);
+    try{
+      const previous=undo.previous;
+      const content=previous?{title:previous.title,blocks:previous.blocks,tags:previous.tags,pinned:previous.pinned}:null;
+      const restored=undo.deleted&&content?await restoreDeleted(undo.id,content,undo.revision):await persist(undo.id,content,undo.revision);
+      if(restored)setUndo(undefined);
+    }finally{setUndoBusy(false);}
+  }
   const notes = useMemo(() => {
     if (!workspace) return [];
     const needle = query.normalize('NFC').trim().toLocaleLowerCase();
@@ -198,6 +218,7 @@ export function Notes({ accountId,command }: { accountId: string; command?:{id:s
         <button onClick={() => void sync()} disabled={busy || !online}>Sync notes</button>
       </div>
       {error && <p role="alert" className="mb-3">{error}</p>}
+      {undo&&<div role="status" className="mb-3">{undoPending||busy?'Waiting for confirmation before Undo.':undoAvailable?'Last note change confirmed.':'Undo is unavailable for this version.'} <button disabled={!undoAvailable||busy||undoBusy||!online} onClick={()=>void undoChange()}>Undo note change</button><button onClick={()=>setUndo(undefined)}>Dismiss</button></div>}
       {queued && <p role="status" className="mb-3">{busy ? 'Syncing notes…' : 'Saved on this device. Waiting to sync.'}</p>}
       {!queued && !online && <p role="status" className="mb-3">Offline. Changes are saved on this device.</p>}
       {conflicts.length > 0 && <ul aria-label="Note conflicts" className="mb-4 grid gap-2">
@@ -208,8 +229,8 @@ export function Notes({ accountId,command }: { accountId: string; command?:{id:s
           open={() => setEditor({ id: note.id, revision: note.revision, note })} />)}</ul>
       ) : <p>{query.trim() ? 'No matching notes.' : 'No notes yet.'}</p>}
       {editor && <NoteEditor key={editor.id} target={editor} onClose={() => setEditor(undefined)}
-        onSave={input => persist(editor.id, input, editor.revision)}
-        onDelete={() => persist(editor.id, null, editor.revision)} />}
+        onSave={input => saveWithUndo(editor,input)}
+        onDelete={() => saveWithUndo(editor,null)} />}
     </section>
   );
 }

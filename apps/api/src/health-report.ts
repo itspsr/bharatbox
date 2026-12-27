@@ -1,14 +1,15 @@
 import {warnings} from './maintenance';
 import {statfs,readFile} from 'node:fs/promises';
 import type {Pool} from 'pg';
+import {healthPolicy} from './health-policy';
 
-export function volumeNumbers(info:{blocks:bigint;bavail:bigint;bsize:bigint}){
+export function volumeNumbers(info:{blocks:bigint;bavail:bigint;bsize:bigint},minFree=10){
   const total=info.blocks*info.bsize,free=info.bavail*info.bsize;
-  return {totalBytes:total.toString(),freeBytes:free.toString(),low:total>0n&&free*100n<total*10n};
+  return {totalBytes:total.toString(),freeBytes:free.toString(),low:total>0n&&free*100n<total*BigInt(minFree)};
 }
-export async function volume(path:string|undefined){
+export async function volume(path:string|undefined,minFree=10){
   if(!path)return null;
-  try{return volumeNumbers(await statfs(path,{bigint:true}));}catch{return null;}
+  try{return volumeNumbers(await statfs(path,{bigint:true}),minFree);}catch{return null;}
 }
 export function smartSummary(value:unknown){
   if(!value||typeof value!=='object')return null;
@@ -38,8 +39,21 @@ async function report(path:string|undefined,kind:'smart'|'backup'){
     return backupSummary(value);
   }catch{return null;}
 }
+export function integritySummary(value:unknown,now=Date.now()){
+  if(!value||typeof value!=='object')return null;
+  const row=value as Record<string,unknown>;
+  const date=typeof row.checkedAt==='string'?Date.parse(row.checkedAt):NaN;
+  if(!Number.isFinite(date)||date>now||!['passed','failed','unavailable'].includes(String(row.status)))return null;
+  const status=row.status as 'passed'|'failed'|'unavailable';
+  return {status,checkedAt:new Date(date).toISOString(),stale:now-date>8*86400000};
+}
+async function integrityReport(path:string|undefined){
+  if(!path)return null;
+  try{return integritySummary(JSON.parse(await readFile(path,'utf8')));}catch{return null;}
+}
 export async function healthReport(db:Pool){
-  const [database,jobs,videos,pending,os,data,smart,backup]=await Promise.all([
+  const policy=await healthPolicy(db);
+  const [database,jobs,videos,pending,os,data,smart,backup,integrity]=await Promise.all([
     db.query<{bytes:string}>('SELECT pg_database_size(current_database())::text AS bytes'),
     db.query<{status:string;count:string}>('SELECT status,count(*) FROM media_jobs GROUP BY status'),
     db.query(`SELECT count(*) FILTER(WHERE status='ready')::int AS ready,
@@ -49,14 +63,13 @@ export async function healthReport(db:Pool){
       array_agg(progress ORDER BY available_at) FILTER(WHERE status='running') AS active
       FROM media_jobs WHERE is_video`),
     db.query<{count:string}>('SELECT count(*) FROM upload_sessions WHERE completed_item IS NULL'),
-    volume('/'),volume(process.env.BB_HEALTH_DATA_PATH),
-    report(process.env.BB_SMART_REPORT,'smart'),report(process.env.BB_BACKUP_REPORT,'backup'),
+    volume('/',policy.freePercent),volume(process.env.BB_HEALTH_DATA_PATH,policy.freePercent),
+    report(process.env.BB_SMART_REPORT,'smart'),report(process.env.BB_BACKUP_REPORT,'backup'),integrityReport(process.env.BB_INTEGRITY_REPORT),
   ]);
-  const stale=await db.query("SELECT EXISTS(SELECT FROM media_jobs WHERE (status='running' AND lease_until<now()) OR (status='queued' AND available_at<now()-interval '1 hour')) AS stuck");
-  const days=Number(process.env.BB_BACKUP_MAX_DAYS);
+  const stale=await db.query("SELECT EXISTS(SELECT FROM media_jobs WHERE (status='running' AND lease_until<now()) OR (status='queued' AND available_at<now()-($1::int*interval '1 minute'))) AS stuck",[policy.queueMinutes]);
   const alerts=warnings({containerVolume:os,dataVolume:data,smart:smart&&'status' in smart?smart:null,backup:backup&&'lastSuccess' in backup?backup:null},stale.rows[0].stuck,Date.now(),
-    Number.isInteger(days)&&days>0?days:7,process.env.BB_UPDATE_AVAILABLE==='1',process.env.BB_DB_INTEGRITY_FAILED!=='1');
-  return {alerts,database:{reachable:true,bytes:database.rows[0].bytes},containerVolume:os,dataVolume:data,smart,backup,
+    policy.backupDays,process.env.BB_UPDATE_AVAILABLE==='1',process.env.BB_DB_INTEGRITY_FAILED!=='1'&&integrity?.status!=='failed',policy.smartTemperature);
+  return {alerts,policy,database:{reachable:true,bytes:database.rows[0].bytes,integrity},containerVolume:os,dataVolume:data,smart,backup,
     videos:videos.rows[0],media:Object.fromEntries(jobs.rows.map(row=>[row.status,Number(row.count)])),pendingUploads:Number(pending.rows[0].count),
     uptimeSeconds:Math.floor(process.uptime()),version:process.env.npm_package_version??'3.1.0-beta.1'};
 }

@@ -5,15 +5,15 @@ import {activityCsv,type ActivityRecord} from './activity-export';
 
 type Policy={disabled?:boolean;days?:number;count?:number;prune?:{days:number;count:number}|null};
 const labels:Record<string,string>={
-  space:'Storage below 10% free. Check the destination before uploading.',
+  space:'Storage below configured free-space threshold. Check the destination before uploading.',
   disk:'Drive warning. Make an independent backup now.',
   backup:'Backup is overdue. Check the drive and last successful run.',
   queue:'Media processing is overdue. Check your worker.',
   available:'An update is available. Check your backup first.',
   database:'The database check reported a problem. Stop changes and check your recovery copy.'
 };
-export function HealthWarnings({alerts}:{alerts:string[]}){
-  return alerts.map(code=><p role="alert" key={code}>{labels[code]??'Check server health.'}</p>);
+export function HealthWarnings({alerts,freePercent=10}:{alerts:string[];freePercent?:number}){
+  return alerts.map(code=><p role="alert" key={code}>{code==='space'?`Storage below ${freePercent}% free. Check the destination before uploading.`:labels[code]??'Check server health.'}</p>);
 }
 export function ActivityPolicy(){
   const [policy,setPolicy]=useState<Policy>();

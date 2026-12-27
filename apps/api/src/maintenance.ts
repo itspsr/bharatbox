@@ -54,10 +54,10 @@ type Health={
   smart:{status?:string;temperatureC?:number|null}|null;
   backup:{lastSuccess?:string|null;state?:string|null;lastAttempt?:string|null}|null;
 };
-export function warnings(report:Health,stuck:boolean,now=Date.now(),days=7,update=false,integrity=true){
+export function warnings(report:Health,stuck:boolean,now=Date.now(),days=7,update=false,integrity=true,smartTemperature=55){
   const alerts:string[]=[];
   if(report.containerVolume?.low||report.dataVolume?.low)alerts.push('space');
-  if(report.smart?.status==='failed'||report.smart?.status==='warning'||(report.smart?.temperatureC??0)>=55)alerts.push('disk');
+  if(report.smart?.status==='failed'||report.smart?.status==='warning'||(report.smart?.temperatureC??0)>=smartTemperature)alerts.push('disk');
   if(report.backup?.state==='failed'||(report.backup?.lastSuccess && now-Date.parse(report.backup.lastSuccess)>days*86400000)||
     (report.backup?.state==='running'&&report.backup.lastAttempt&&now-Date.parse(report.backup.lastAttempt)>days*86400000))alerts.push('backup');
   if(stuck)alerts.push('queue');

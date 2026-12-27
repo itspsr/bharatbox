@@ -8,3 +8,6 @@ CREATE TABLE IF NOT EXISTS workbooks (
   PRIMARY KEY (owner_id, id)
 );
 CREATE INDEX IF NOT EXISTS workbook_recent ON workbooks (owner_id, updated_at DESC, id);
+
+ALTER TABLE workbooks ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+CREATE INDEX IF NOT EXISTS workbook_deleted ON workbooks(deleted_at) WHERE deleted_at IS NOT NULL;
