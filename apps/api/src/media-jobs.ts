@@ -13,7 +13,7 @@ export async function claimMedia(db:Pool):Promise<Job|undefined>{
      (j.status='queued' OR (j.status='running' AND j.lease_until<=now())) AND
      (j.priority=0 OR NOT COALESCE(p.backfill_paused,false))
     ORDER BY j.priority,j.available_at,j.object_key LIMIT 1 FOR UPDATE OF j SKIP LOCKED
-  ) UPDATE media_jobs j SET status='running',progress=0,failure_code=NULL,attempts=j.attempts+1,claim_id=$1,lease_until=now()+interval '5 minutes'
+  ) UPDATE media_jobs j SET status='running',progress=0,failure_code=NULL,attempts=j.attempts+1,claim_id=$1,lease_until=now()+CASE WHEN j.is_video THEN interval '45 seconds' ELSE interval '5 minutes' END
     FROM picked,drive_file_versions v WHERE j.object_key=picked.object_key AND v.object_key=j.object_key
     RETURNING j.object_key,j.owner_id,j.item_id,j.attempts,j.claim_id,v.bytes,j.is_video`,[randomUUID()]);
   return result.rows[0];
@@ -23,19 +23,19 @@ async function processVideo(db:Pool,job:Job){
   if(bytes<1||bytes>maxVideoBytes)throw new Error('Video length');
   const prefs=await db.query('SELECT space_saver FROM media_preferences WHERE owner_id=$1',[job.owner_id]);
   const saver=prefs.rows[0]?.space_saver===true;
-  const object=await readObject(job.object_key);
-  if(!object.Body||object.ContentLength!==bytes)throw new Error('Object unavailable');
   const stop=new AbortController();
   let progress=0,checking=false;
   const poll=setInterval(async()=>{
     if(checking)return;
     checking=true;
     try{
-      const active=await db.query("UPDATE media_jobs SET progress=$3 WHERE object_key=$1 AND claim_id=$2 AND status='running' AND lease_until>now()",[job.object_key,job.claim_id,progress]);
+      const active=await db.query("UPDATE media_jobs SET progress=$3,lease_until=now()+interval '45 seconds' WHERE object_key=$1 AND claim_id=$2 AND status='running' AND lease_until>now()",[job.object_key,job.claim_id,progress]);
       if(!active.rowCount)stop.abort();
     }catch{stop.abort();}finally{checking=false;}
   },2000);
   try{
+    const object=await readObject(job.object_key);
+    if(!object.Body||object.ContentLength!==bytes)throw new Error('Object unavailable');
     const video=await deriveVideo(object.Body as AsyncIterable<Uint8Array>,bytes,saver,
       AbortSignal.any([stop.signal,AbortSignal.timeout(240000)]),percent=>{progress=percent;});
     // Commit the preview and the job transition together, only for the current lease.

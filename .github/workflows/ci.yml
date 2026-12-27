@@ -109,3 +109,22 @@ jobs:
           curl -fsS http://localhost:8080/api/health
           ./install.sh --yes
           ./install.sh --uninstall
+
+  resumable-http:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: bharatbox-http-restart-ci
+      # This isolated user's quota is deliberately large enough for the 2 GiB fixture.
+      DEFAULT_QUOTA_GIB: "3"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: docker compose up --build --wait
+      - run: node --test tests/http-resume.mjs
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: node --test tests/media-restart.mjs
+      - if: always()
+        run: docker compose down --volumes --remove-orphans
