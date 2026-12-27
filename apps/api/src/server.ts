@@ -211,7 +211,7 @@ class BharatBoxController {
   @Get('auth/webdav')
   async webdavKeys(@Req() req:Request){return davCredentials((await account(req)).id);}
   @Post('auth/webdav')
-  async webdavCreate(@Req() req:Request,@Body() body:{label?:string}){return createDavCredential((await account(req)).id,body?.label);}
+  async webdavCreate(@Req() req:Request,@Body() body:{label?:string;strictCase?:boolean}){return createDavCredential((await account(req)).id,body?.label,body?.strictCase);}
   @Delete('auth/webdav/:id')
   @HttpCode(204)
   async webdavRevoke(@Req() req:Request,@Param('id') id:string){

@@ -276,16 +276,17 @@ async function copyProperties(tx:PoolClient,owner:string,source:string,target:st
     SELECT owner_id,$3,namespace,local_name,value FROM webdav_properties WHERE owner_id=$1 AND item_id=$2`,[owner,source,target]);
 }
 export async function davCredentials(owner:string){
-  return (await db.query('SELECT id,label,expires_at AS "expiresAt" FROM webdav_credentials WHERE owner_id=$1 AND expires_at>now() ORDER BY expires_at',[owner])).rows;
+  return (await db.query('SELECT id,label,strict_case AS "strictCase",expires_at AS "expiresAt" FROM webdav_credentials WHERE owner_id=$1 AND expires_at>now() ORDER BY expires_at',[owner])).rows;
 }
-export async function createDavCredential(owner:string,label:unknown){
+export async function createDavCredential(owner:string,label:unknown,strictCase:unknown=false){
+  if(typeof strictCase!=='boolean')throw new BadRequestException('Choose a valid filename matching mode.');
   if(typeof label!=='string'||!label.trim()||label.length>80||/[\u0000-\u001f]/.test(label))throw new BadRequestException('Enter a device label.');
   const existing=(await drive.listItems(db,owner,null)).find(row=>row.name.toLowerCase()==='photos auto-upload');
   let folder=existing;
   if(!folder)folder=await drive.createFolder(db,owner,null,'Photos auto-upload');
   if(folder.kind!=='folder')throw new ConflictException('Rename the existing Photos auto-upload file first.');
   const raw=token();
-  const row=await db.query('INSERT INTO webdav_credentials(token_hash,owner_id,folder_id,label,expires_at) VALUES($1,$2,$3,$4,now()+interval \'90 days\') RETURNING id,expires_at AS "expiresAt"',[digest(raw),owner,folder.id,label.trim()]);
+  const row=await db.query('INSERT INTO webdav_credentials(token_hash,owner_id,folder_id,label,strict_case,expires_at) VALUES($1,$2,$3,$4,$5,now()+interval \'90 days\') RETURNING id,strict_case AS "strictCase",expires_at AS "expiresAt"',[digest(raw),owner,folder.id,label.trim(),strictCase]);
   return {...row.rows[0],appPassword:raw};
 }
 async function authenticate(req:Request){
@@ -295,16 +296,16 @@ async function authenticate(req:Request){
   const colon=decoded.indexOf(':');
   const user=decoded.slice(0,colon).toLowerCase(),secret=decoded.slice(colon+1);
   if(colon<1||!/^[-_A-Za-z0-9]{43}$/.test(secret))throw new DavError(401);
-  const found=await db.query<{owner_id:string;folder_id:string}>(`SELECT c.owner_id,c.folder_id FROM webdav_credentials c
+  const found=await db.query<{owner_id:string;folder_id:string;strict_case:boolean}>(`SELECT c.owner_id,c.folder_id,c.strict_case FROM webdav_credentials c
     JOIN users u ON u.id=c.owner_id WHERE u.email=$1 AND c.token_hash=$2 AND c.expires_at>now()`,[user,digest(secret)]);
   if(!found.rowCount)throw new DavError(401);
   return found.rows[0];
 }
-async function resolve(owner:string,folder:Item,path:string[],database:PoolClient|typeof db=db):Promise<Item|undefined>{
+async function resolve(owner:string,folder:Item&{davCaseSensitive?:boolean},path:string[],database:PoolClient|typeof db=db):Promise<Item|undefined>{
   let current:Item|undefined=folder;
   for(const name of path){
     if(!current||current.kind!=='folder')return undefined;
-    const child:QueryResult<{id:string}>=await database.query<{id:string}>('SELECT id FROM drive_items WHERE owner_id=$1 AND parent_id=$2 AND lower(name)=lower($3) AND trashed_at IS NULL',[owner,current.id,name]);
+    const child:QueryResult<{id:string}>=await database.query<{id:string}>('SELECT id FROM drive_items WHERE owner_id=$1 AND parent_id=$2 AND lower(name)=lower($3) AND (NOT $4::boolean OR name=$3) AND trashed_at IS NULL',[owner,current.id,name,folder.davCaseSensitive??false]);
     if(!child.rows[0])return undefined;
     current=await drive.liveItem(database,owner,child.rows[0].id)??undefined;
   }
@@ -349,8 +350,9 @@ export async function webdav(req:Request,res:Response){
     if(req.method==='OPTIONS'){res.status(204).end();return;}
     const identity=await authenticate(req);
     const owner=identity.owner_id;
-    const folder=await drive.liveItem(db,owner,identity.folder_id);
-    if(!folder||folder.kind!=='folder')throw new DavError(404);
+    const root=await drive.liveItem(db,owner,identity.folder_id);
+    if(!root||root.kind!=='folder')throw new DavError(404);
+    const folder={...root,davCaseSensitive:identity.strict_case};
     const path=segments(req.path),item=await resolve(owner,folder,path);
     if(req.method==='PROPFIND'){
       const search=parseFind(await smallBody(req));

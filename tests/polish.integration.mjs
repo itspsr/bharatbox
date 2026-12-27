@@ -132,6 +132,20 @@ test('share target, scoped WebDAV, queue completion and account isolation',async
   assert.equal((await dav('Camera/'+compat,'LOCK',undefined,{'User-Agent':'Finder fixture'})).status,405);
   const windows=await dav('camera/'+compat,'PROPFIND',undefined,{Depth:'0',Translate:'f','User-Agent':'Microsoft-WebDAV-MiniRedir fixture'});
   assert.equal(windows.status,207);
+  // Existing credentials keep Windows-friendly folded lookup. Opt-in exact
+  // matching never overwrites the differently-cased existing resource.
+  const strictResponse=await request('auth/webdav','POST',{label:'exact-case fixture',strictCase:true});
+  assert.equal(strictResponse.status,201);
+  const strict=await strictResponse.json();
+  assert.equal(strict.strictCase,true);
+  const exact=(path,method='GET',body)=>dav(path,method,body,{Authorization:'Basic '+Buffer.from(email+':'+strict.appPassword).toString('base64')});
+  assert.equal((await exact('camera/'+compat)).status,404);
+  assert.equal((await exact('Camera/'+compat)).status,200);
+  const upper=encodeURIComponent('हिन्दी & # TEST.TXT');
+  assert.equal((await exact('Camera/'+upper)).status,404);
+  assert.equal((await exact('Camera/'+upper,'PUT',Buffer.from('must not replace'))).status,409);
+  assert.equal(await (await exact('Camera/'+compat)).text(),'sync fixture');
+  assert.equal((await request('auth/webdav/'+strict.id,'DELETE')).status,204);
   assert.equal((await dav('Camera/'+compat,'DELETE')).status,204);
   assert.equal((await dav('Camera/frame.png','DELETE')).status,204);
   assert.equal((await dav('Camera/frame.png','GET')).status,404);

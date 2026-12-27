@@ -127,6 +127,7 @@ CREATE TABLE IF NOT EXISTS webdav_credentials (
   expires_at timestamptz NOT NULL,
   FOREIGN KEY(owner_id,folder_id) REFERENCES drive_items(owner_id,id)
 );
+ALTER TABLE webdav_credentials ADD COLUMN IF NOT EXISTS strict_case boolean NOT NULL DEFAULT false;
 CREATE INDEX IF NOT EXISTS webdav_owner ON webdav_credentials(owner_id);
 
 -- Namespace-qualified DAV metadata belongs to the account and resource, not its path.
