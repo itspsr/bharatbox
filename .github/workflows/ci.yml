@@ -28,7 +28,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: npm test
       - run: npm ci --prefix portable && node --test portable/test.mjs tests/portable-restart.mjs
-      - run: sudo apt-get update -qq && sudo apt-get install -y restic shellcheck && python -m unittest scripts.test_media scripts.test_mirror scripts.test_backup_retention scripts.test_safe_update scripts.test_online
+      - run: sudo apt-get update -qq && sudo apt-get install -y restic shellcheck && python -m unittest scripts.test_media scripts.test_mirror scripts.test_backup_retention scripts.test_safe_update scripts.test_online scripts.test_backup_schedule
       - run: python -m unittest scripts.test_install_env scripts.test_smart_alert
       - run: sh -n install.sh scripts/safe-update.sh scripts/smart-alert.sh scripts/backup/*.sh
       - run: shellcheck install.sh scripts/safe-update.sh scripts/smart-alert.sh scripts/backup/*.sh
@@ -41,6 +41,8 @@ jobs:
       - run: docker build -t bharatbox-mcp:ci mcp
       - id: api
         run: node --test tests/*.integration.mjs
+      - name: Verify export-gated retention against disposable PostgreSQL
+        run: docker compose exec -T api bharatbox-api node --input-type=module < tests/archive-retention.mjs
       # Independent CI suites create many disposable users within a minute.
       # Start a fresh API process after the full rate-limited API suite without
       # changing the production limit or clearing any data volumes.
@@ -105,6 +107,19 @@ jobs:
       - name: Verify guarded installer on an isolated Compose project
         run: |
           ./install.sh --dry-run
+          python - <<'PYTHON'
+          import os, pathlib, shutil, socket, subprocess, tempfile
+          with tempfile.TemporaryDirectory() as d:
+              pathlib.Path(d,'dirname').symlink_to(shutil.which('dirname'))
+              missing=subprocess.run(['/bin/sh','./install.sh','--yes'],env={**os.environ,'PATH':d},capture_output=True,text=True)
+              assert missing.returncode and 'Install Docker' in missing.stderr
+          with socket.socket() as port:
+              port.bind(('127.0.0.1',8080))
+              port.listen()
+              conflict=subprocess.run(['./install.sh','--yes'],capture_output=True,text=True)
+              assert conflict.returncode and 'Port 8080 is in use' in conflict.stderr
+          assert not pathlib.Path('.env').exists()
+          PYTHON
           ./install.sh --yes
           test "$(stat -c %a .env)" = 600
           curl -fsS http://localhost:8080/api/health

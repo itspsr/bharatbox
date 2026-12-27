@@ -57,6 +57,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 26
+      - if: runner.os == 'Windows'
+        name: Verify PowerShell installer dry run on Windows
+        shell: pwsh
+        run: |
+          $before = Test-Path .env
+          $result = & pwsh -NoProfile -File ./install.ps1 -DryRun
+          if ($LASTEXITCODE -ne 0 -or $result -notmatch 'no configuration or data changed') { throw 'Dry run failed' }
+          if ((Test-Path .env) -ne $before) { throw 'Dry run changed configuration' }
       - run: npm ci && npm ci --prefix portable && bash portable/build.sh
       - if: runner.os == 'macOS'
         run: mv "dist/Start BharatBox" dist/arm64

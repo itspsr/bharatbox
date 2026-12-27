@@ -36,3 +36,9 @@ do not promise a resumable restore on platforms where it restarts from the begin
 - Restart export
 - Preview unavailable: the server needs FFmpeg and FFprobe. Download the original or ask your administrator to check the worker.
 - Updated Hindi and Hinglish README summaries for HTTP/video recovery and snapshot rollback.
+
+- Command palette: Navigate results / नतीजे चुनें / Results select karo.
+- Open selected result / चुना हुआ नतीजा खोलें / Selected result kholo.
+- Search Drive / ड्राइव में खोजें / Drive mein khojo.
+- Rename selection / चुनी हुई फ़ाइल का नाम बदलें / Selection ka naam badlo.
+- Review the new export acknowledgment, archive limits and backup schedule status labels.
