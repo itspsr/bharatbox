@@ -40,11 +40,12 @@ function sizeText(bytes:bigint) {
 
 // The scroll track keeps the full height, but only nearby rows mount thumbnails.
 // Recalculate on changes to the viewport, collection, grid density or header.
-function GalleryWindow({sections,gridSize,render}:{
-  sections:Map<string,Photo[]>;gridSize:string;
+function GalleryWindow({sections,gridSize,render,timeline,restoreOffset}:{
+  sections:Map<string,Photo[]>;gridSize:string;timeline:boolean;restoreOffset:number;
   render:(key:string,list:Photo[],columns:number,rowHeight:number)=>React.ReactNode;
 }){
   const root=useRef<HTMLDivElement>(null);
+  const restored=useRef(false);
   const [viewport,setViewport]=useState({width:0,height:0,y:0});
   useEffect(()=>{
     const node=root.current;
@@ -85,6 +86,14 @@ function GalleryWindow({sections,gridSize,render}:{
     }
     return {groups,total};
   },[sections,columns,stride]);
+  useEffect(()=>{
+    const node=root.current;
+    if(restored.current||!node||!width||!layout.total)return;
+    restored.current=true;
+    if(!timeline||restoreOffset<=0)return;
+    const offset=Math.min(restoreOffset,Math.max(0,layout.total-height));
+    window.scrollTo(0,window.scrollY+node.getBoundingClientRect().top+offset);
+  },[layout.total,width,height,timeline,restoreOffset]);
   const start=Math.max(0,y-2*stride);
   const end=Math.max(0,y)+height+2*stride+64;
   const mounted=[];
@@ -103,12 +112,12 @@ function GalleryWindow({sections,gridSize,render}:{
       {render(key,list.slice(offset*columns,(offset+count)*columns),columns,rowHeight)}
     </section>);
   }
-  return <div className="bb-gallery-window" ref={root} style={{height:layout.total}}>
+  return <div className="bb-gallery-window" ref={root} style={{height:layout.total}} data-photo-timeline={timeline}>
     {width>0&&mounted}
   </div>;
 }
 
-export function Photos() {
+export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
   const [{ photos, albums }, setLibrary] = useState<{ photos: Photo[]; albums: Album[] }>({ photos: [], albums: [] });
   const [busy, setBusy] = useState(true);
   const [jobs,setJobs]=useState<{counts:Record<string,number>;paused:boolean}>();
@@ -410,7 +419,7 @@ export function Photos() {
     {busy&&photos.length===0&&<div role="status" aria-label="Loading photo library" className="bb-mosaic">{Array.from({length:8},(_,i)=><span key={i} className="bb-photo-skeleton"/>)}</div>}
     {!busy && filter!=="collections" && !visible.length && <p>No items in this collection.</p>}
     {!pictures.length && !busy && <p>Upload JPEG, PNG, GIF or WebP files in Drive. Previews support up to 32 MiB and 50 megapixels.</p>}
-    <GalleryWindow sections={sections} gridSize={gridSize} render={(date,list,columns,rowHeight)=> <>
+    <GalleryWindow sections={sections} gridSize={gridSize} timeline={!filter&&!query&&gridSize==='comfortable'&&grouping==='day'} restoreOffset={restoreOffset} render={(date,list,columns,rowHeight)=> <>
       <h3>{filter==='duplicates'?'Exact match · '+(counts.get(date)??list.length)+' copies':date}</h3>
       <div className={'bb-mosaic bb-grid-'+gridSize}
         style={{gridTemplateColumns:'repeat('+columns+',minmax(0,1fr))',gridAutoRows:rowHeight}}

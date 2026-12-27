@@ -75,6 +75,7 @@ export default function Home() {
   const [needsCode, setNeedsCode] = useState(false);
   const [security, setSecurity] = useState(false);
   const [view, setView] = useState<WorkspaceView>('drive');
+  const [photoScroll,setPhotoScroll]=useState<{accountId:string;offset:number}>();
   const [notesOpened, setNotesOpened] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -272,6 +273,10 @@ export default function Home() {
   }
 
   function activateView(destination: WorkspaceView) {
+    if(view==='photos'&&destination!=='photos'&&account&&!security){
+      const timeline=document.querySelector('[data-photo-timeline="true"]');
+      setPhotoScroll(timeline?{accountId:account.id,offset:Math.max(0,-timeline.getBoundingClientRect().top)}:undefined);
+    }
     setError('');
     setSecurity(false);
     setDrawer(false);
@@ -282,7 +287,7 @@ export default function Home() {
   function returnToSignIn() {
     transfers.clear();setUploads([]);setMenu(undefined);setInfo(undefined);setConfirm(false);notify('');
     setPalette(undefined);setNoteCommand(undefined);setSheetCommand(undefined);
-    setAccount(undefined);
+    setAccount(undefined);setPhotoScroll(undefined);
     setSecurity(false);
     setView('drive');
     setNotesOpened(false);
@@ -425,7 +430,7 @@ export default function Home() {
       {error && <p role="alert" className="mb-4 font-medium">{error}</p>}
       {account && !security && view === 'sheets' && <WorkspaceBoundary key="sheets" lang={lang}><Sheets command={sheetCommand}/></WorkspaceBoundary>}
       {account && !security && view === 'vault' && <Vault key={account.id} onChange={refresh} />}
-      {account && !security && view === 'photos' && <WorkspaceBoundary key="photos" lang={lang}><Photos key={account.id}/></WorkspaceBoundary>}
+      {account && !security && view === 'photos' && <WorkspaceBoundary key="photos" lang={lang}><Photos key={account.id} restoreOffset={photoScroll?.accountId===account.id?photoScroll.offset:0}/></WorkspaceBoundary>}
       {account && !security && view==='study' && <Study key={account.id}/>}
       {account && notesOpened && <div hidden={security || (view !== 'notes' && view !== 'study')}><WorkspaceBoundary key="notes" lang={lang}><Notes key={account.id} accountId={account.id} command={noteCommand}/></WorkspaceBoundary></div>}
       {account && security ? <SecuritySettings account={account} onAccountChange={updated => setAccount(current => current?.email === updated.email ? updated : current)} onSignOut={returnToSignIn} /> : account && (view === 'reminders'||view==='study') ? <WorkspaceBoundary key="reminders" lang={lang}><Reminders key={account.id}/></WorkspaceBoundary> : account && view === 'drive' ? (

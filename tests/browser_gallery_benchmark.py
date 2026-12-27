@@ -89,6 +89,18 @@ def benchmark(count, throttle):
             'synthetic_photos':len(rows),'peak_sampled_tiles':max(mounted),'initial_tiles':initial,'initial_render_ms':round(first_ms,1),
             'jump_median_ms':round(median(timing),1),'frame_median_ms':round(median(frames),2),
             'frame_p95_ms':round(sorted(frames)[int(len(frames)*.95)-1],2)}))
+        if count==5000:
+            # Default timeline, same signed-in account. Sidebar navigation
+            # unmounts the gallery; return must restore its relative scroll.
+            track.evaluate('(el)=>window.scrollTo(0,scrollY+el.getBoundingClientRect().top+el.offsetHeight*.45)')
+            page.wait_for_function("() => -document.querySelector('.bb-gallery-window').getBoundingClientRect().top > 1000")
+            before=track.evaluate('el=>-el.getBoundingClientRect().top')
+            page.get_by_role('button',name='Files',exact=True).click()
+            expect(track).to_have_count(0)
+            page.get_by_role('button',name='Photos',exact=True).click()
+            expect(track).to_be_visible(timeout=60000)
+            page.wait_for_function("target => Math.abs(-document.querySelector('.bb-gallery-window').getBoundingClientRect().top-target) <= 128",arg=before,timeout=60000)
+            print('PASS default gallery scroll restoration after workspace navigation')
         context.close();browser.close()
 
 for count,throttle in ((5000,4),(10000,1),(20000,4)):
