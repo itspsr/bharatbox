@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess as sp
 import tempfile
 from uuid import UUID
@@ -123,6 +124,35 @@ def recover(snapshot,destination):
         if destination.exists() or destination.is_symlink():
             raise FileExistsError()
         Path(tmp).rename(destination)
+
+
+def recover_selected(snapshot,destination,sources):
+    """Verify the complete snapshot, then export only named immutable versions."""
+    ids=[str(UUID(value)) for value in sources]
+    if not ids or len(ids)>100 or len(set(ids))!=len(ids):
+        raise ValueError('Choose unique file version IDs')
+    if destination.exists() or destination.is_symlink():
+        raise ValueError('Choose a fresh folder')
+    with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
+        root=Path(tmp)
+        source=root/'workspace'
+        recover(snapshot,source)
+        selected=root/'selected'
+        selected.mkdir()
+        with (selected/'manifest.jsonl').open('x') as manifest:
+            for uid in ids:
+                original=source/'objects'/uid
+                if not original.is_file():
+                    raise ValueError('Snapshot does not contain the selected version')
+                target=selected/uid
+                shutil.copyfile(original,target)
+                checksum=digest(original)
+                if digest(target)!=checksum:
+                    raise ValueError('Selected file checksum mismatch')
+                print(json.dumps([uid,checksum]),file=manifest)
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError()
+        selected.rename(destination)
 
 
 def main():

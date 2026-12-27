@@ -198,6 +198,29 @@ test('quota administration requires explicit operator access and honours reserve
   assert.equal((await request('admin/archive/confirm',{method:'POST',cookie:user.cookie,body:{sequences:['1']}})).status,403);
   assert.equal((await request('admin/archive/confirm',{method:'POST',cookie:admin.cookie,body:{sequences:['bad']}})).status,400);
   assert.equal((await request('admin/retention',{method:'PUT',cookie:admin.cookie,body:{disabled:true}})).status,200);
+  const hostCli=(...args)=>{
+    const command=process.env.DATABASE_URL?[process.execPath,['dist/host-operations-cli.js',...args]]:
+      ['docker',['compose','exec','-T','api','bharatbox-api','node','dist/host-operations-cli.js',...args]];
+    return JSON.parse(execFileSync(command[0],command[1],{encoding:'utf8',input:'null'}));
+  };
+  const host=(method='GET',body,cookie=admin.cookie)=>request('admin/host-operations',{method,body,cookie});
+  assert.equal((await host('GET',undefined,user.cookie)).status,403);
+  assert.equal((await host('POST',{action:'backup'},user.cookie)).status,403);
+  assert.equal((await host('POST',{action:'backup'})).status,409);
+  hostCli('claim','1','1','1','0');
+  assert.equal((await request('admin/backup-schedule',{method:'PUT',cookie:admin.cookie,body:{enabled:true}})).status,200);
+  const queued=await host('POST',{action:'backup'});
+  assert.equal(queued.status,201);const job=await queued.json();
+  assert.equal((await host('POST',{action:'backup'})).status,409);
+  const claimed=hostCli('claim','1','1','1','0');
+  assert.equal(claimed.job.id,job.id);assert.equal(claimed.scheduled,true);
+  assert.equal(hostCli('claim','1','1','1','0').job,null);
+  hostCli('finish',job.id,'success');
+  assert.ok((await (await host()).json()).operations.some(row=>row.id===job.id&&row.status==='success'));
+  assert.equal((await host('POST',{action:'update'})).status,400);
+  assert.equal((await host('POST',{action:'recover',snapshot:'../path',confirm:true})).status,400);
+  assert.equal((await request('admin/backup-schedule',{method:'PUT',cookie:admin.cookie,body:{enabled:false}})).status,200);
+  hostCli('claim','0','0','0','0');
   operator('revoke', admin.email);
   assert.equal((await update(1000)).status, 403);
 });

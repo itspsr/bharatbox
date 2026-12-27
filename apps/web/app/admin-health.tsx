@@ -1,4 +1,5 @@
 'use client';
+import {HostOperations} from './host-operations';
 import {HealthWarnings,ActivityPolicy} from './activity-policy';
 import {useState} from 'react';
 import {request} from './api';
@@ -29,7 +30,7 @@ export function AdminHealth(){
    <button className="primary justify-self-start" disabled={busy} onClick={()=>void refresh()}>{data?'Refresh health':'Load health'}</button>
    {error&&<p role="alert">{error}</p>}
    {data&&<>
-    <HealthWarnings alerts={data.alerts??[]}></HealthWarnings><ActivityPolicy/>
+    <HealthWarnings alerts={data.alerts??[]}></HealthWarnings><ActivityPolicy/><HostOperations/>
       <div className="grid gap-3 sm:grid-cols-2"><VolumeStatus name="App container filesystem" volume={data.containerVolume}/><VolumeStatus name="Data volume" volume={data.dataVolume}/>
        <div><strong>Database</strong><p>{data.database.reachable?'Reachable':'Unavailable'} · {(Number(data.database.bytes)/1048576).toFixed(1)} MiB</p></div>
        <div><strong>Background jobs</strong><p>{data.media.queued??0} queued · {data.media.running??0} active · {data.media.failed??0} failed</p><p>{data.pendingUploads} pending uploads</p></div>

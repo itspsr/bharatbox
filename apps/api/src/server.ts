@@ -12,6 +12,7 @@ import type { Pool, PoolClient } from 'pg';
 import * as auth from './auth';
 import * as admin from './admin';
 import {deviceLabel,healthReport} from './health-report';
+import {hostState,setSchedule,enqueueHost,parseHostRequest} from './host-operations';
 import {createDavCredential,davCredentials,webdav,webdavRateLimit} from './webdav';
 import * as drive from './drive';
 import { parentId, requiredId } from './drive';
@@ -220,6 +221,24 @@ class BharatBoxController {
   async adminHealth(@Req() req:Request){
     if(!(await account(req)).is_admin)throw new ForbiddenException();
     return healthReport(db);
+  }
+
+  @Get('admin/host-operations')
+  async hostOperations(@Req() req:Request){
+    if(!(await account(req)).is_admin)throw new ForbiddenException();
+    return hostState(db);
+  }
+
+  @Put('admin/backup-schedule')
+  async backupSchedule(@Req() req:Request,@Body() body:unknown){
+    if(!(await account(req)).is_admin)throw new ForbiddenException();
+    return setSchedule(db,body);
+  }
+
+  @Post('admin/host-operations')
+  async startHostOperation(@Req() req:Request,@Body() body:unknown){
+    if(!(await account(req)).is_admin)throw new ForbiddenException();
+    return enqueueHost(db,parseHostRequest(body));
   }
 
   @Get('admin/retention')
@@ -442,7 +461,7 @@ async function bootstrap() {
   admin.signupQuota(process.env.DEFAULT_QUOTA_GIB);
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   dummyHash = await hashPassword(token());
-  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push', 'sheets', 'photos', 'video', 'activity'].map(name =>
+  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push', 'sheets', 'photos', 'video', 'activity', 'host-operations'].map(name =>
     readFile('apps/api/src/' + name + '.sql', 'utf8'),
   ));
   await db.query(schemas.join('\n'));

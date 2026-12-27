@@ -39,6 +39,10 @@ class Online(unittest.TestCase):
             online.recover(receipt,dest)
             with self.assertRaises(ValueError):
                 online.recover(receipt,dest)
+            chosen=self.base/'selected'
+            online.recover_selected(receipt,chosen,[self.uid])
+            self.assertEqual((chosen/self.uid).read_bytes(),b'image')
+            self.assertTrue((chosen/'manifest.jsonl').is_file())
             file=dest/'objects'/self.uid
             self.assertEqual(file.read_bytes(),b'image')
             file.write_bytes(b'wrong')
