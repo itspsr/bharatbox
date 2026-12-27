@@ -12,11 +12,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
       - run: |
-          python -m pip install beautifulsoup4 Pillow
+          python -m pip install --disable-pip-version-check beautifulsoup4 Pillow
           python scripts/site_checks.py
           python -m unittest scripts.test_visual_assets
-          npx --yes markdownlint-cli README*.md ASSETS_LICENSES.md CHANGELOG.md docs/FAMILY.md docs/HTTPS.md docs/TAILSCALE.md docs/CLOUDFLARE_TUNNEL.md docs/STORAGE_LAYOUT.md docs/POWER_RECOVERY.md docs/SMART_ALERTS.md docs/BACKUP_RESTIC.md docs/SAFE_UPDATES.md docs/MOBILE_SYNC.md docs/PWA_INSTALL.md docs/POLISH_RELEASE_STATUS.md translations/REVIEW_NEEDED.md
+          npx --yes markdownlint-cli README*.md ASSETS_LICENSES.md CHANGELOG.md docs/FAMILY.md docs/HTTPS.md docs/TAILSCALE.md docs/CLOUDFLARE_TUNNEL.md docs/STORAGE_LAYOUT.md docs/POWER_RECOVERY.md docs/SMART_ALERTS.md docs/BACKUP_RESTIC.md docs/SAFE_UPDATES.md docs/MOBILE_SYNC.md docs/PWA_INSTALL.md docs/HEALTH_ALERTS.md docs/VIDEO_PROCESSING.md docs/POLISH_RELEASE_STATUS.md translations/REVIEW_NEEDED.md
       - name: Test mobile and desktop on each homepage
         run: |
           npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/qa" lighthouse@13.9.1 @sparticuz/chromium@158.0.1

@@ -5,16 +5,16 @@ The branch prepares a minor-version candidate, not a new published download. Kee
 | Item | Status | Evidence and remaining scope |
 | --- | --- | --- |
 | A1 PWA | Partial | Manifest, maskable icon, offline shell, install/update controls, authenticated bounded share target. Native Android share and iOS installation Untested. |
-| A2 Optimistic UI | Partial | Loading skeletons, error boundaries and rollback for folder edits, Sheets metadata and Reminders. Cross-app Undo and offline retry coverage pending. |
+| A2 Optimistic UI | Partial | Loading skeletons, error boundaries and rollback for folder edits, Sheets metadata and Reminders. Photos favourite and album membership update optimistically with Undo; bulk Trash restores unconfirmed items. Cross-app Undo and failure coverage pending. |
 | A3 Command palette | Partial | Real owner-scoped search, navigation, shortcut help and actions; full accessibility/device regression pending. |
 | A4 Localization | Partial | New palette/loading strings have EN/HI/Hinglish key parity; broader copy and native review pending. |
-| A5 Media queue | Partial | Persistent leased jobs, retries, backfill/pause and WebP processing; FFmpeg poster and preview jobs with cancellation. Interrupted jobs restart from source. See item 1. |
-| A6 Progressive gallery | Partial | Two WebP sizes, real BlurHash placeholders and a windowed grid. Metadata still accumulates. See item 2. |
-| A7 Resumable upload | Partial | Existing chunk protocol and new durable completion receipts; synthetic 2 GiB simulation passed, real restart/network transfer pending. |
+| A5 Media queue | Partial | Persistent leased jobs, retries, backfill/pause and WebP processing; FFmpeg poster and preview jobs with cancellation. Interrupted jobs restart from source; video jobs renew a short recovery period while active. See item 1. |
+| A6 Progressive gallery | Partial | Two WebP sizes, real BlurHash placeholders and a windowed grid. Bounded decoded-placeholder cache and fewer scroll updates. Metadata still accumulates. See item 2. |
+| A7 Resumable upload | Partial | Existing chunk protocol and new durable completion receipts; synthetic 2 GiB simulation passed, Real 2 GiB HTTP interruption/restart test added to disposable CI; result pending. |
 | A8 WebDAV | Partial | Dedicated scoped upload folder, expiring app passwords, listing, PUT/GET/HEAD, single range, Trash. File MOVE and COPY, ETags. No locks or full property support. Third-party apps Untested. |
 | A9 Installer | Partial | POSIX guided local/Caddy/Tailscale modes, dry run and safe stop; basic PowerShell setup. Actual Docker/Windows tests, QR and Windows storage selection pending. |
 | A10 Health | Partial | Admin-only health summaries, optional drive and backup reports; no actual host SMART or alert delivery, full database integrity check pending. |
-| A11 Sessions | Partial | Coarse device label, last seen, revoke others and activity export. Authenticated Vault-envelope download requests logged without filenames or contents; local decryption cannot be observed. Opt-in archive and retention. Physical size limits and CSV pending. |
+| A11 Sessions | Partial | Coarse device label, last seen, revoke others and activity export. Authenticated Vault-envelope download requests logged without filenames or contents; local decryption cannot be observed. Opt-in archive and retention. Fixed-schema CSV and JSON exports for recent and archived activity; physical archive size limits pending. |
 | A12 E2E | Partial | New integration/browser fixtures added to CI; full end-to-end migration and real Docker checks pending. |
 | B1 HTTPS | Untested | Caddy overlay and setup guide; certificate issuance needs a real domain. |
 | B2 Tailscale | Untested | Host-client workflow documented; account and network test required. |
@@ -27,20 +27,21 @@ The branch prepares a minor-version candidate, not a new published download. Kee
 | C1 Guides | Complete | All requested guide topics included in English, selected Hindi/Hinglish summaries; no real hardware screenshots supplied. |
 | C2 README | Complete | Three READMEs and changelog updated; public downloads unchanged. |
 | C3 Website | Partial | Existing server, FAQ and localized guides updated; live deployment requires merge. |
+
 ## Additional acceptance criteria
 
 | Item | Status | Evidence and open work |
 | --- | --- | --- |
-| 1 Video | Partial | Three local tests including corrupt input and cancellation. Synthetic 1080p clip, 1,003,179 bytes to 19,291 bytes in 531 ms on one run. Forced process death and full recovery drill pending. |
-| 2 Gallery | Partial | Synthetic browser scroll with 4× CPU throttling, 50 mounted tiles peak. 5k and 20k p95 frame intervals 59.1 and 66.3 ms, browser RSS 473.7 and 493.1 MiB. Misses 60 fps. |
-| 3 Optimistic changes | Partial | Browser fixtures for Sheets and Reminders. Full Photos, Notes and Drive failure matrix pending. |
+| 1 Video | Partial | Three local tests including corrupt input and cancellation. Synthetic 1080p clip, 1,003,179 bytes to 19,291 bytes in 531 ms on one run. Repeat local encodes: 291 and 318 ms. A real worker-kill/retry test added to disposable CI, result pending. |
+| 2 Gallery | Partial | Synthetic browser scroll with 4× CPU throttling, 50 mounted tiles peak. 5k and 20k p95 frame intervals 59.1 and 66.3 ms, browser RSS 473.7 and 493.1 MiB. Misses 60 fps. Repeat synthetic Chromium benchmark after render changes: 5k/20k at 4× CPU throttle, p95 28.4/23.4 ms, peak 50 tiles, sampled summed browser RSS 516.9/548.7 MiB. Improved frame interval but still below 60 fps; memory increased and metadata remains accumulated. |
+| 3 Optimistic changes | Partial | Browser fixtures for Sheets and Reminders. Photos favourite/album/Trash rollback and favourite/album Undo pass a local Chromium fixture test and two unit tests. Full Notes and Drive failure matrix and reconnect behavior pending. |
 | 4 WebDAV | Partial | Seven local tests. Real rclone CI added. Full litmus suite and client compatibility outstanding. |
-| 5 Alerts and retention | Partial | Admin banners, hourly archive batches and JSON export. External delivery retries, cooldown and CSV pending. |
+| 5 Alerts and retention | Partial | Admin banners, hourly archive batches and JSON export. Added fixed-schema CSV for recent/archived activity (2 unit tests). External providers, cooldown and physical archival limits pending. |
 | 6 Workspace recovery | Partial | Two local tests using synthetic data and real Restic, including corruption rejection. Disposable MinIO and fresh database check added to CI. Scheduling UI, selective import and real providers outstanding. |
 | 7 Update rollback | Partial | Eleven installer and controller checks using simulated commands. Cached image rollback cannot reverse a schema change. Real Docker rollback and data comparison pending. |
 | 8 Acceptance | Partial | Browser flows and artifact collection in CI. Full interruption, collaboration, PWA and recovery coverage still pending. |
 
-Local checks on the combined source included a production build, lint, 49 Node tests, ShellCheck and four production npm audits with no findings. The 2 GiB upload simulation resumed after 230 of 256 chunks. A real restart during HTTP transfer still needs verification. Check the current commit's Actions results separately.
+Latest local checks: production build and ESLint pass, 55 Node tests passed (0 failed, 0 skipped), four production npm audits reported zero vulnerabilities. Prior ShellCheck passed; new source still needs Actions verification. Static website checks verified 1,600 local destinations and 70 canonical pages, two visual-asset tests and Markdown lint passed. All six local Lighthouse homepage runs (English, Hindi, Hinglish; mobile and desktop) scored 100 performance, 100 accessibility, 100 best practices, 100 SEO and CLS 0; this is not live-site evidence. The 2 GiB upload simulation resumed after 230 of 256 chunks. A new disposable CI test interrupts a request after 230 acknowledged parts, restarts the API, resumes and verifies the full download digest. Real test result pending. Check the current commit's Actions results separately. Prior head c9c6853: six of seven PR workflows succeeded; Website checks stopped at Python dependency installation, before Lighthouse. The #128 head 6df9148 is an ancestor (33 commits ahead, zero behind at that checkpoint).
 
 ## Review and recovery
 

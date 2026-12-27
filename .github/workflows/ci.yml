@@ -75,6 +75,7 @@ jobs:
             python /tests/browser.py
             python /tests/browser_polish.py
             python /tests/browser_gallery_benchmark.py
+            python /tests/browser_photo_optimistic.py
 
             TEST_ORIGIN=http://localhost:8080 python /tests/browser_smart_photos.py
             exec python /tests/browser_setup.py'
