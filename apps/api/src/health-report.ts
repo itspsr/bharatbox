@@ -1,3 +1,4 @@
+import {warnings} from './maintenance';
 import {statfs,readFile} from 'node:fs/promises';
 import type {Pool} from 'pg';
 
@@ -13,7 +14,7 @@ export function smartSummary(value:unknown){
   if(!value||typeof value!=='object')return null;
   const row=value as Record<string,unknown>;
   const status=row.status;
-  if(status!=='passed'&&status!=='failed'&&status!=='unavailable')return null;
+  if(status!=='passed'&&status!=='warning'&&status!=='failed'&&status!=='unavailable')return null;
   const temp=row.temperatureC;
   return {status,temperatureC:typeof temp==='number'&&Number.isFinite(temp)&&temp>=0&&temp<=150?temp:null};
 }
@@ -27,15 +28,25 @@ async function report(path:string|undefined,kind:'smart'|'backup'){
   }catch{return null;}
 }
 export async function healthReport(db:Pool){
-  const [database,jobs,pending,os,data,smart,backup]=await Promise.all([
+  const [database,jobs,videos,pending,os,data,smart,backup]=await Promise.all([
     db.query<{bytes:string}>('SELECT pg_database_size(current_database())::text AS bytes'),
     db.query<{status:string;count:string}>('SELECT status,count(*) FROM media_jobs GROUP BY status'),
+    db.query(`SELECT count(*) FILTER(WHERE status='ready')::int AS ready,
+      count(*) FILTER(WHERE status='queued')::int AS queued,
+      count(*) FILTER(WHERE status='failed')::int AS failed,
+      count(*) FILTER(WHERE failure_code='missing_tool')::int AS missing,
+      array_agg(progress ORDER BY available_at) FILTER(WHERE status='running') AS active
+      FROM media_jobs WHERE is_video`),
     db.query<{count:string}>('SELECT count(*) FROM upload_sessions WHERE completed_item IS NULL'),
     volume('/'),volume(process.env.BB_HEALTH_DATA_PATH),
     report(process.env.BB_SMART_REPORT,'smart'),report(process.env.BB_BACKUP_REPORT,'backup'),
   ]);
-  return {database:{reachable:true,bytes:database.rows[0].bytes},containerVolume:os,dataVolume:data,smart,backup,
-    media:Object.fromEntries(jobs.rows.map(row=>[row.status,Number(row.count)])),pendingUploads:Number(pending.rows[0].count),
+  const stale=await db.query("SELECT EXISTS(SELECT FROM media_jobs WHERE (status='running' AND lease_until<now()) OR (status='queued' AND available_at<now()-interval '1 hour')) AS stuck");
+  const days=Number(process.env.BB_BACKUP_MAX_DAYS);
+  const alerts=warnings({containerVolume:os,dataVolume:data,smart:smart&&'status' in smart?smart:null,backup:backup&&'lastSuccess' in backup?backup:null},stale.rows[0].stuck,Date.now(),
+    Number.isInteger(days)&&days>0?days:7,process.env.BB_UPDATE_AVAILABLE==='1',process.env.BB_DB_INTEGRITY_FAILED!=='1');
+  return {alerts,database:{reachable:true,bytes:database.rows[0].bytes},containerVolume:os,dataVolume:data,smart,backup,
+    videos:videos.rows[0],media:Object.fromEntries(jobs.rows.map(row=>[row.status,Number(row.count)])),pendingUploads:Number(pending.rows[0].count),
     uptimeSeconds:Math.floor(process.uptime()),version:process.env.npm_package_version??'3.1.0-beta.1'};
 }
 export function deviceLabel(agent:unknown){

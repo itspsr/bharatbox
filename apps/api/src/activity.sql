@@ -32,3 +32,15 @@ BEGIN
   END LOOP;
 END;
 $$;
+
+-- Disabled until the administrator chooses limits. Move only complete batches.
+CREATE TABLE IF NOT EXISTS activity_policy (
+  singleton boolean PRIMARY KEY CHECK (singleton),
+  days integer NOT NULL CHECK (days BETWEEN 1 AND 3650),
+  keep_count integer NOT NULL CHECK (keep_count BETWEEN 100 AND 10000000)
+);
+CREATE TABLE IF NOT EXISTS activity_archive (
+  sequence bigint PRIMARY KEY,
+  owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  entry jsonb NOT NULL
+);

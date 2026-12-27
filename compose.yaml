@@ -174,9 +174,12 @@ services:
     restart: unless-stopped
     build:
       context: .
-      target: app
+      target: app-media
+    cpus: 1.0
+    mem_limit: 768m
+    pids_limit: 96
     entrypoint: ["bharatbox-api"]
-    command: [node, dist/media-worker.js]
+    command: [nice, -n, "10", node, dist/media-worker.js]
     environment:
       S3_ENDPOINT: http://storage:9000
       S3_PATH_STYLE: "true"

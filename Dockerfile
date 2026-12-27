@@ -40,3 +40,12 @@ exec "$@"
 ENTRYPOINT
 ENV NODE_ENV=production
 USER node
+
+FROM app AS app-media
+ENV TMPDIR=/home/node/bb-media-work
+USER root
+RUN install -d -m 700 -o node -g node /home/node/bb-media-work && apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+USER node
+
+FROM app AS default-app

@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import {VideoControls} from './video-controls';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Readers, Incoming, readPeople } from './photo-tools';
 import { Thumbnail } from './file-preview';
@@ -410,9 +411,8 @@ export function Photos() {
         </button>)}
       </div></>}/>
     {movie && <DriveDialog title={movie.name} onClose={()=>setMovie(null)} busy={false}>
-      <video controls playsInline poster={'/api/videos/'+movie.id+'/poster'} preload="metadata" style={{width:'100%',maxHeight:'65vh'}} src={'/api/drive/files/'+movie.id+'/video'}/>
+      <VideoControls key={movie.id} id={movie.id}/>
       <div className="bb-collections">
-        <a href={'/api/videos/'+movie.id+'/preview'} target="_blank" rel="noopener noreferrer">Open video preview</a>
         <a download href={'/api/drive/files/'+movie.id}>Download original</a>
         <button disabled={busy} onClick={()=>{const id=movie.id;setMovie(null);void trashItems([id]);}}>Move to Trash</button>
         <button disabled={busy} onClick={()=>void run(async()=>{await request('collections/'+movie.id+'/archived','PUT',{enabled:!movie.archived});setMovie(null);setMessage(movie.archived?'Removed from archive.':'Archived.');})}>{movie.archived?'Unarchive':'Archive'}</button>
