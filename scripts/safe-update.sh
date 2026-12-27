@@ -11,21 +11,35 @@ if [ "$#" != 3 ] || [ "$1" != "--compatible-rollback" ]; then
 fi
 archive=$2
 key=$3
-if [ -e "$archive" ] || [ ! -f "$key" ]; then
+if [ -e "$archive" ] || [ -L "$archive" ] || [ ! -f "$key" ] || [ -L "$key" ]; then
   echo 'Choose a new backup archive and an existing local key.' >&2; exit 2
 fi
-command -v docker >/dev/null || exit 1
+for command_name in docker curl bash gpg; do
+  command -v "$command_name" >/dev/null || exit 1
+done
+# The cold snapshot helper targets only the standard named-volume layout.
+if [ -n "${COMPOSE_FILE:-}${BB_DB_PATH:-}${BB_DATA_PATH:-}" ] ||
+   { [ -f .env ] && grep -Eq '^[[:space:]]*(export[[:space:]]+)?(COMPOSE_FILE|BB_DB_PATH|BB_DATA_PATH)[[:space:]]*=' .env; } ||
+   [ -e compose.override.yaml ] || [ -e compose.override.yml ]; then
+  echo 'Custom storage or Compose files require a layout-specific backup and update.' >&2; exit 2
+fi
+export COMPOSE_FILE=compose.yaml
+healthy() {
+  code=$(curl -fsS --max-time 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/health) && [ "$code" = 200 ]
+}
+healthy || { echo 'Existing service is not healthy. No update attempted.' >&2; exit 1; }
 # Require an initialized project and a cached image for each existing service.
 rollback=$(mktemp)
-trap 'rm -f "$rollback"' EXIT HUP INT TERM
+trap 'rm -f "$rollback"' EXIT
+trap 'exit 1' HUP INT TERM
 printf 'services:\n' >"$rollback"
 services=
 for service in api web worker media storage db redis; do
-  container=$(docker compose ps -a -q "$service" 2>/dev/null || :)
-  [ -n "$container" ] || continue
+  container=$(docker compose ps -q "$service")
+  [ -n "$container" ] || { echo "Missing running service: $service. No update attempted." >&2; exit 1; }
   image=$(docker inspect --format '{{.Image}}' "$container")
   case "$image" in sha256:*) ;; *) echo 'Cannot identify the existing image.' >&2; exit 1;; esac
-  tag="bharatbox-local/rollback-$service:$(date +%s)"
+  tag="bharatbox-local/rollback-$service:${rollback##*/}"
   docker image tag "$image" "$tag"
   printf '  %s:\n    image: %s\n' "$service" "$tag" >>"$rollback"
   services="$services $service"
@@ -38,13 +52,13 @@ if ! bash scripts/snapshot.sh backup "$archive" "$key"; then
   docker compose start || :
   echo 'Backup failed; update cancelled.' >&2; exit 1
 fi
-if docker compose up --build --wait && curl -fsS --max-time 10 http://127.0.0.1:8080/api/health >/dev/null; then
+if docker compose up --build --wait && healthy; then
   echo 'Update healthy. Retain the verified backup and rollback images.'
   exit 0
 fi
 docker compose stop
 # shellcheck disable=SC2086 # services is a fixed allowlist assembled above.
-if docker compose -f compose.yaml -f "$rollback" up --no-build --wait $services; then
+if docker compose -f compose.yaml -f "$rollback" up --no-build --pull never --wait $services && healthy; then
   echo 'Cached compatible images restored; verify your data before reopening access.' >&2
 else
   docker compose stop || :

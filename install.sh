@@ -85,7 +85,10 @@ fi
 existing=0
 project=$(docker compose -f compose.yaml config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])')
 if [ -z "$project" ]; then echo 'Cannot determine Compose project.' >&2; exit 1; fi
-if docker volume ls --filter "label=com.docker.compose.project=$project" --format '{{.Name}}' | grep -Eq '(^|_)(db-credentials|storage-credentials|auth-credentials)$'; then existing=1; fi
+volumes=$(docker volume ls --filter "label=com.docker.compose.project=$project" --format '{{.Name}}') || {
+  echo 'Cannot inspect existing storage. Setup cancelled.' >&2; exit 1
+}
+if printf '%s\n' "$volumes" | grep -Eq '(^|_)(db-credentials|storage-credentials|auth-credentials)$'; then existing=1; fi
 python3 scripts/install_env.py "$origin" "$mode" "$domain" "$existing" "$db_path" "$data_path"
 docker compose "$@" config -q
 docker compose "$@" up --build --wait

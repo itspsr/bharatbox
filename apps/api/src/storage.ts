@@ -190,9 +190,10 @@ export async function putPart(db: Pool, owner: string, id: string, part: number,
   });
 }
 
-export function finishUpload(db: Pool, owner: string, id: string, backup = false) {
+export function finishUpload(db: Pool, owner: string, id: string, backup = false, guard?: (tx: PoolClient) => Promise<void>) {
   return accountTransaction(db, owner, async tx => {
     const upload = await lockedUpload(tx, owner, id);
+    if (guard) await guard(tx);
     if (upload.completed_item) return upload.backup_duplicate
       ? { id: upload.completed_item, duplicate: true }
       : { id: upload.completed_item };

@@ -7,7 +7,21 @@ The full workspace has a dedicated **Photos auto-upload** folder with a separate
 3. Choose one test camera folder, upload-only direction (no two-way deletion), and optionally Wi-Fi only. Upload a disposable photo manually before scheduling more.
 4. Confirm that the file is in the Photos auto-upload folder and opens. Set background permissions and schedules according to the phone OS and app. Rotate the credential before expiry or revoke it when the phone is lost.
 
-Supported operations include listing, upload with known length, downloading and Trash. Move/copy, locking, arbitrary folders and uploads without a known length are not supported. Actual FolderSync and PhotoSync phone workflows are Untested; app availability or pricing is independent of BharatBox. No fabricated screenshots are included.
+## Compatibility in the candidate
+
+| Operation | Scope |
+| --- | --- |
+| OPTIONS, PROPFIND | Current item or its immediate children (Depth 0 or 1). Up to 5,000 entries per listing. |
+| MKCOL, DELETE | Create a subfolder or move an item to Trash. The upload root is protected. |
+| PUT | Known length, streamed in bounded parts. For overwrite protection use If-Match with the current ETag or If-None-Match with an asterisk when creating. |
+| GET, HEAD | Whole file or a single byte range. |
+| COPY | Files within the same upload folder tree. Folder copies require Depth 0 and create an empty collection. |
+| MOVE | Files and folders inside the same tree. A replaced file goes to Trash. Moving a folder over a different folder is refused. |
+| PROPPATCH | Single DAV getlastmodified assignment in HTTP date format. Arbitrary properties and locks are unsupported. |
+
+Names preserve their spelling, with Unicode normalization and case-insensitive lookup. Use distinct names for distinct photos. Replacing a file also consumes space for its previous version. If an app reports a conflict, refresh and compare the files before trying again.
+
+FolderSync and PhotoSync on physical phones are **Untested**. App availability and pricing are independent of BharatBox. Full WebDAV interoperability remains unverified.
 
 **हिन्दी:** पहले एक फ़ोटो भेजकर जाँचें; फिर सिर्फ़ अपलोड वाला सिंक चुनें।
 **Hinglish:** App password private rakho, pehle ek test photo bhejo.
