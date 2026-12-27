@@ -53,6 +53,7 @@ def verify_drive_tree_and_versions(browser, base):
     rename = action(page, "Draft.txt", "Rename")
     rename.get_by_label("New name").fill("Meeting notes.txt")
     rename.get_by_role("button", name="Save name").click()
+    expect(rename).to_have_count(0)
     expect(page.get_by_role("link", name="Meeting notes.txt")).to_be_visible()
 
     def reject_move(route):
@@ -72,6 +73,7 @@ def verify_drive_tree_and_versions(browser, base):
     move = action(page, "Meeting notes.txt", "Move")
     move.get_by_role("button", name="Archive", exact=True).click()
     move.get_by_role("button", name="Move here", exact=True).click()
+    expect(move).to_have_count(0)
     expect(page.get_by_role("link", name="Meeting notes.txt")).to_have_count(0)
     find(page, "meeting")
     expect(page.get_by_role("link", name="Meeting notes.txt")).to_be_visible()
@@ -100,6 +102,7 @@ def verify_drive_tree_and_versions(browser, base):
     expect(page.get_by_role("heading", name="Trash", exact=True)).to_be_visible()
     page.get_by_role("listitem", name="Archive").get_by_role("button", name="Restore").click()
     page.get_by_role("dialog").get_by_role("button", name="Restore to original folder").click()
+    expect(page.get_by_role("dialog")).to_have_count(0)
     expect(page.get_by_text("Trash is empty.")).to_be_visible()
     find(page, "notes")
     expect(page.get_by_role("link", name="Meeting notes.txt")).to_be_visible()
