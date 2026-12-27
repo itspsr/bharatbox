@@ -1,5 +1,6 @@
 'use client';
 
+import {useWorkspaceText} from './workspace-language';
 import { useEffect, useState, type FormEvent } from 'react';
 import { request } from './api';
 import { DriveDialog } from './drive-dialog';
@@ -8,6 +9,7 @@ import { driveItemPath, type Item } from './drive-model';
 type Share = { downloadLimit?: number; downloads: number; id: string; expiresAt: string | null; createdAt: string; passwordProtected: boolean };
 
 export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void }) {
+  const tr=useWorkspaceText();
   const endpoint = driveItemPath(item) + '/shares';
   const [shares, setShares] = useState<Share[]>();
   const [created, setCreated] = useState<{ id: string; link: string }>();
@@ -78,33 +80,33 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
       {error && <p role="alert" className="mb-3">{error}</p>}
       <p className="mb-3">Anyone with an unprotected share link may open it if the server is reachable. Prefer a password and expiry for public links.</p>
       <form className="mb-4 grid gap-3" onSubmit={create}>
-        <label className="grid gap-1">Optional share password
+        <label className="grid gap-1">{tr("Optional share password")}
           <input type="password" name="password" minLength={12} maxLength={128} autoComplete="new-password" />
         </label>
-        <label className="grid gap-1">Optional expiration
+        <label className="grid gap-1">{tr("Optional expiration")}
           <input type="datetime-local" name="expiresAt" />
         </label>
-        <label className="grid gap-1">Download limit (optional)
-          <input type="number" min="1" max="10000" name="limit" placeholder="Unlimited" />
+        <label className="grid gap-1">{tr("Download limit (optional)")}
+          <input type="number" min="1" max="10000" name="limit" placeholder={tr("Unlimited")} />
           <small>Counts started downloads, including interrupted transfers. Limited links disable previews.</small>
         </label>
         <label><input type="checkbox" name="credit" /> Show Powered by BharatBox on this link</label>
-        <button className="primary justify-self-start" disabled={busy || !shares}>Create share link</button>
+        <button className="primary justify-self-start" disabled={busy || !shares}>{tr("Create share link")}</button>
       </form>
       {created && <div className="mb-4 grid gap-2">
-        <label className="grid gap-1">Share link
+        <label className="grid gap-1">{tr("Share link")}
           <input readOnly value={created.link} onFocus={event => event.currentTarget.select()} />
         </label>
         <p className="text-sm">Save the link now. BharatBox displays it once.</p>
-        <button disabled={busy} onClick={()=>{const row=shares?.find(share=>share.id===created.id);if(row)revoke(row);}}>Undo share creation</button>
+        <button disabled={busy} onClick={()=>{const row=shares?.find(share=>share.id===created.id);if(row)revoke(row);}}>{tr("Undo share creation")}</button>
         {typeof navigator !== 'undefined' && navigator.clipboard && (
           <button type="button" className="justify-self-start underline" onClick={() => void navigator.clipboard.writeText(created.link)
             .then(() => setMessage('Link copied.'))
-            .catch(() => setMessage('Select and copy the link above.'))}>Copy link</button>
+            .catch(() => setMessage('Select and copy the link above.'))}>{tr("Copy link")}</button>
         )}
       </div>}
       {message && <p role="status" className="mb-3">{message}</p>}
-      <h4 className="mb-2 font-semibold">Share links</h4>
+      <h4 className="mb-2 font-semibold">{tr("Share links")}</h4>
       {creating&&<p role="status">Creating share… Link available after confirmation.</p>}
       {shares ? shares.length ? (
         <ul className="grid gap-2">
@@ -115,7 +117,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
                 {share.downloadLimit && <p>{share.downloads} / {share.downloadLimit} downloads</p>}
                 <p>{share.expiresAt ? 'Expires ' + new Date(share.expiresAt).toLocaleString() : 'No expiration'}</p>
               </div>
-              <button disabled={busy} onClick={()=>revoke(share)}>Revoke link</button>
+              <button disabled={busy} onClick={()=>revoke(share)}>{tr("Revoke link")}</button>
             </li>
           ))}
         </ul>

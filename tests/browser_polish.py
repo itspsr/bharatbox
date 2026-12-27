@@ -76,6 +76,13 @@ with sync_playwright() as playwright:
     expect(page.get_by_role('button',name='झटपट काम और खोज')).to_be_visible()
     page.get_by_role('button',name='Hinglish',exact=True).click()
     expect(page.get_by_role('button',name='Quick kaam aur search')).to_be_visible()
+    expect(page.get_by_role('button',name='Khojo',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Notes',exact=True).click()
+    expect(page.get_by_role('button',name='Naya note',exact=True)).to_be_visible()
+    page.get_by_role('button',name='हिन्दी',exact=True).click()
+    expect(page.get_by_role('button',name='नया नोट',exact=True)).to_be_visible()
+    page.get_by_role('button',name='English',exact=True).click()
+    expect(page.get_by_role('button',name='New note',exact=True)).to_be_visible()
     artifact=os.getenv('POLISH_ARTIFACT_DIR')
     if artifact:
         Path(artifact).mkdir(parents=True,exist_ok=True)

@@ -1,5 +1,6 @@
 'use client';
 
+import {useWorkspaceText} from './workspace-language';
 import { useEffect, useState, type FormEvent } from 'react';
 import { request } from './api';
 import { DriveDialog } from './drive-dialog';
@@ -17,6 +18,7 @@ export function ChangeItemDialog({ item, operation, onClose, onChange, onOptimis
   onChange: (result:Item|undefined) => void;
   onOptimistic?: (item: Item, operation: 'rename'|'trash'|'move'|'restore', name?:string) => () => void;
 }) {
+  const tr=useWorkspaceText();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [chooseDestination, setChooseDestination] = useState(false);
@@ -55,20 +57,20 @@ export function ChangeItemDialog({ item, operation, onClose, onChange, onOptimis
       <fieldset disabled={busy}>
         {operation === 'rename' && (
           <form className="grid gap-3" onSubmit={rename}>
-            <label className="grid gap-1">New name<input name="name" required maxLength={255} defaultValue={item.name} /></label>
-            <button className="primary justify-self-start">Save name</button>
+            <label className="grid gap-1">{tr("New name")}<input name="name" required maxLength={255} defaultValue={item.name} /></label>
+            <button className="primary justify-self-start">{tr("Save name")}</button>
           </form>
         )}
         {operation === 'trash' && (
           <div className="grid gap-3">
             <p>{item.kind === 'folder' ? 'This folder and its contents will move to Trash.' : 'This file will move to Trash.'}</p>
-            <button className="primary justify-self-start" onClick={() => void change(() => request<undefined>(driveItemPath(item) + '/trash', 'POST',{revision:item.revision}),{operation:'trash'})}>Move to trash</button>
+            <button className="primary justify-self-start" onClick={() => void change(() => request<undefined>(driveItemPath(item) + '/trash', 'POST',{revision:item.revision}),{operation:'trash'})}>{tr("Move to trash")}</button>
           </div>
         )}
         {operation === 'restore' && !chooseDestination && (
           <div className="flex flex-wrap gap-3">
-            <button className="primary" onClick={() => place()}>Restore to original folder</button>
-            <button onClick={() => setChooseDestination(true)}>Choose another folder</button>
+            <button className="primary" onClick={() => place()}>{tr("Restore to original folder")}</button>
+            <button onClick={() => setChooseDestination(true)}>{tr("Choose another folder")}</button>
           </div>
         )}
         {(operation === 'move' || chooseDestination) && (
@@ -91,6 +93,7 @@ export function VersionsDialog({ item, onClose, onChange, onUpload, uploading, p
   revision: number;
   uploadError: string;
 }) {
+  const tr=useWorkspaceText();
   const [versions, setVersions] = useState<Version[]>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -120,7 +123,7 @@ export function VersionsDialog({ item, onClose, onChange, onUpload, uploading, p
   return (
     <DriveDialog title={'Version history for ' + item.name} onClose={onClose} busy={busy || uploading}>
       {(error || uploadError) && <p role="alert" className="mb-3">{error || uploadError}</p>}
-      <label className="mb-4 grid gap-1">Upload new version
+      <label className="mb-4 grid gap-1">{tr("Upload new version")}
         <input type="file" disabled={busy || uploading} onChange={event => {
           const file = event.target.files?.[0];
           event.target.value = '';
@@ -135,8 +138,8 @@ export function VersionsDialog({ item, onClose, onChange, onUpload, uploading, p
               <p className="font-medium">{version.current ? 'Current version' : 'Previous version'}</p>
               <p className="text-sm">{new Date(version.created_at).toLocaleString()} · {BigInt(version.bytes).toLocaleString()} bytes</p>
               <div className="flex flex-wrap items-center gap-2">
-                <a download className="p-2 underline" href={'/api/' + endpoint + '/' + encodeURIComponent(version.id)}>Download version</a>
-                {!version.current && <button disabled={busy || uploading} onClick={() => void restore(version.id)}>Restore version</button>}
+                <a download className="p-2 underline" href={'/api/' + endpoint + '/' + encodeURIComponent(version.id)}>{tr("Download version")}</a>
+                {!version.current && <button disabled={busy || uploading} onClick={() => void restore(version.id)}>{tr("Restore version")}</button>}
               </div>
             </li>
           ))}

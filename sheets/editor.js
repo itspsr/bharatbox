@@ -5,9 +5,29 @@ import '@univerjs/preset-sheets-core/lib/index.css'
 import Excel from 'exceljs'
 import Papa from 'papaparse'
 import Chart from 'chart.js/auto'
+import {workspaceText} from '../apps/web/app/workspace-copy'
+import {language} from '../apps/web/app/polish-copy'
 
 const el=id=>document.getElementById(id)
 const title=el('title'), files=el('files')
+let lang='en'
+try{lang=language(localStorage.getItem('bharatbox-language'))}catch{/* storage unavailable */}
+const tr=text=>workspaceText(lang,text)
+function localize(){
+ document.documentElement.lang=lang==='hinglish'?'hi-Latn':lang
+ for(const [id,label] of Object.entries({save:'Save',new:'New',plot:'Chart A/B',remove:'Delete',undo:'Undo workbook change'}))el(id).textContent=tr(label)
+ files.setAttribute('aria-label',tr('Saved workbooks'))
+ title.setAttribute('aria-label',tr('Workbook title'))
+ el('import-label').textContent=tr('Import')+' '
+ const option=Array.from(files.options).find(option=>!option.value)
+ if(option)option.text=tr('New workbook')
+}
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin||event.source!==parent||event.data?.type!=='bharatbox-language')return
+ lang=language(event.data.lang);localize()
+})
+localize()
+
 const message=text=>{el('status').textContent=text}
 let id, revision, chart, book, confirmedTitle, undo, busy=false
 const {univerAPI:api}=createUniver({
@@ -24,7 +44,7 @@ async function list(){
  const version=++listVersion
  const rows=await call()
  if(version!==listVersion)return
- files.replaceChildren(new Option('New workbook',''),...rows.map(row=>new Option(row.title,row.id)))
+ files.replaceChildren(new Option(tr('New workbook'),''),...rows.map(row=>new Option(row.title,row.id)))
  files.value=revision?id:''
 }
 function clearChart(){

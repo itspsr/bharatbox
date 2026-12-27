@@ -1,5 +1,6 @@
 'use client';
 
+import {useWorkspaceText} from './workspace-language';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { DriveDialog } from './drive-dialog';
 import { visibleNotes, syncable, type Note, type NoteBlock, type NoteInput, type PendingNote } from './notes-store';
@@ -14,11 +15,12 @@ function NoteText({ block }: { block: NoteBlock }) {
 }
 
 function NoteCard({ note, open }: { note: Note; open: () => void }) {
+  const tr=useWorkspaceText();
   return (
     <li className="panel grid content-start gap-3 rounded-xl p-4">
       <div className="flex items-start justify-between gap-2">
         <button className="break-all px-0 text-left text-lg font-semibold underline" onClick={open}>{note.title}</button>
-        {note.pinned && <span className="p-2 text-sm">Pinned</span>}
+        {note.pinned && <span className="p-2 text-sm">{tr("Pinned")}</span>}
       </div>
       {note.blocks.slice(0, 4).map((block, index) => (
         <p className="flex min-w-0 items-start gap-2" key={index}>
@@ -26,7 +28,7 @@ function NoteCard({ note, open }: { note: Note; open: () => void }) {
           <span className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]"><NoteText block={block} /></span>
         </p>
       ))}
-      {note.tags.length > 0 && <ul aria-label="Tags" className="flex flex-wrap gap-2 text-sm">
+      {note.tags.length > 0 && <ul aria-label={tr("Tags")} className="flex flex-wrap gap-2 text-sm">
         {note.tags.map(tag => <li className="max-w-full break-words rounded-full border px-2 py-1" key={tag}>{tag}</li>)}
       </ul>}
     </li>
@@ -42,6 +44,7 @@ function NoteEditor({ target, onClose, onSave, onDelete }: {
   onSave: (input: NoteInput) => Promise<boolean>;
   onDelete: () => Promise<boolean>;
 }) {
+  const tr=useWorkspaceText();
   const [title, setTitle] = useState(target.note?.title ?? '');
   const [tags, setTags] = useState(target.note?.tags.join(', ') ?? '');
   const [pinned, setPinned] = useState(target.note?.pinned ?? false);
@@ -95,13 +98,13 @@ function NoteEditor({ target, onClose, onSave, onDelete }: {
         <div className="grid gap-3">
           <p>Delete “{target.note?.title}”?</p>
           <div className="flex gap-3">
-            <button className="primary" disabled={saving} onClick={() => void perform(onDelete)}>Confirm delete</button>
-            <button disabled={saving} onClick={() => setDeleting(false)}>Cancel</button>
+            <button className="primary" disabled={saving} onClick={() => void perform(onDelete)}>{tr("Confirm delete")}</button>
+            <button disabled={saving} onClick={() => setDeleting(false)}>{tr("Cancel")}</button>
           </div>
         </div>
       ) : (
         <form className="grid gap-4" onSubmit={save}>
-          <label className="grid gap-1">Note title
+          <label className="grid gap-1">{tr("Note title")}
             <input value={title} onChange={event => setTitle(event.target.value)} maxLength={200} required />
           </label>
           {blocks.map((block, index) => (
@@ -112,28 +115,28 @@ function NoteEditor({ target, onClose, onSave, onDelete }: {
                   onChange={event => changeBlock(block.key, { text: event.target.value })} />
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" className={block.bold ? 'primary' : undefined} aria-pressed={!!block.bold} onClick={() => changeBlock(block.key, { bold: !block.bold })}>Bold</button>
-                <button type="button" className={block.italic ? 'primary' : undefined} aria-pressed={!!block.italic} onClick={() => changeBlock(block.key, { italic: !block.italic })}>Italic</button>
+                <button type="button" className={block.bold ? 'primary' : undefined} aria-pressed={!!block.bold} onClick={() => changeBlock(block.key, { bold: !block.bold })}>{tr("Bold")}</button>
+                <button type="button" className={block.italic ? 'primary' : undefined} aria-pressed={!!block.italic} onClick={() => changeBlock(block.key, { italic: !block.italic })}>{tr("Italic")}</button>
                 <button type="button" className={block.type === 'check' ? 'primary' : undefined} aria-pressed={block.type === 'check'}
-                  onClick={() => changeBlock(block.key, { type: block.type === 'check' ? 'paragraph' : 'check', checked: false })}>Checklist item</button>
+                  onClick={() => changeBlock(block.key, { type: block.type === 'check' ? 'paragraph' : 'check', checked: false })}>{tr("Checklist item")}</button>
                 {block.type === 'check' && <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={!!block.checked} onChange={event => changeBlock(block.key, { checked: event.target.checked })} />Completed
+                  <input type="checkbox" checked={!!block.checked} onChange={event => changeBlock(block.key, { checked: event.target.checked })} />{tr("Completed")}
                 </label>}
-                {blocks.length > 1 && <button type="button" onClick={() => setBlocks(current => current.filter(candidate => candidate.key !== block.key))}>Remove block</button>}
+                {blocks.length > 1 && <button type="button" onClick={() => setBlocks(current => current.filter(candidate => candidate.key !== block.key))}>{tr("Remove block")}</button>}
               </div>
             </fieldset>
           ))}
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={blocks.length >= 100} onClick={() => append('paragraph')}>Add paragraph</button>
-            <button type="button" disabled={blocks.length >= 100} onClick={() => append('check')}>Add checklist item</button>
+            <button type="button" disabled={blocks.length >= 100} onClick={() => append('paragraph')}>{tr("Add paragraph")}</button>
+            <button type="button" disabled={blocks.length >= 100} onClick={() => append('check')}>{tr("Add checklist item")}</button>
           </div>
-          <label className="grid gap-1">Tags
+          <label className="grid gap-1">{tr("Tags")}
             <input value={tags} onChange={event => setTags(event.target.value)} placeholder="Separate tags with commas" maxLength={820} />
           </label>
-          <label className="flex gap-2"><input type="checkbox" checked={pinned} onChange={event => setPinned(event.target.checked)} />Pin note</label>
+          <label className="flex gap-2"><input type="checkbox" checked={pinned} onChange={event => setPinned(event.target.checked)} />{tr("Pin note")}</label>
           <div className="flex flex-wrap gap-3">
-            <button className="primary" disabled={saving}>Save note</button>
-            {target.note && <button type="button" disabled={saving} onClick={() => setDeleting(true)}>Delete note</button>}
+            <button className="primary" disabled={saving}>{tr("Save note")}</button>
+            {target.note && <button type="button" disabled={saving} onClick={() => setDeleting(true)}>{tr("Delete note")}</button>}
           </div>
         </form>
       )}
@@ -142,15 +145,16 @@ function NoteEditor({ target, onClose, onSave, onDelete }: {
 }
 
 function NoteConflict({ item, choose }: { item: PendingNote; choose: (keepLocal: boolean) => void }) {
+  const tr=useWorkspaceText();
   const server = item.conflict;
   return (
     <li className="panel grid gap-2 rounded-lg p-3">
       <p className="font-medium">{item.rejected?'Note change rejected. Previous view restored; your draft is saved locally.':'Another device changed this note'}</p>
       <dl className="grid gap-2 sm:grid-cols-2">
-        <div><dt>Your version</dt><dd className="break-all">{item.input?.title ?? 'Deleted'}</dd>
+        <div><dt>{tr("Your version")}</dt><dd className="break-all">{item.input?.title ?? 'Deleted'}</dd>
           {item.input?.blocks.map((block, index) => <dd key={index} className="max-h-32 overflow-auto whitespace-pre-wrap break-all text-sm"><NoteText block={block} /></dd>)}
         </div>
-        <div><dt>Server version</dt><dd className="break-all">{item.rejected?'See confirmed notes below':server?.title ?? 'Deleted'}</dd>
+        <div><dt>{tr("Server version")}</dt><dd className="break-all">{item.rejected?'See confirmed notes below':server?.title ?? 'Deleted'}</dd>
           {server?.blocks.map((block, index) => <dd key={index} className="max-h-32 overflow-auto whitespace-pre-wrap break-all text-sm"><NoteText block={block} /></dd>)}
         </div>
       </dl>
@@ -163,6 +167,7 @@ function NoteConflict({ item, choose }: { item: PendingNote; choose: (keepLocal:
 }
 
 export function Notes({ accountId,command }: { accountId: string; command?:{id:string;serial:number} }) {
+  const tr=useWorkspaceText();
   const { workspace, busy, online, error, sync, persist, resolve,restoreDeleted } = useNotes(accountId);
   const [query, setQuery] = useState('');
   const [editor, setEditor] = useState<EditorTarget>();
@@ -210,18 +215,18 @@ export function Notes({ accountId,command }: { accountId: string; command?:{id:s
   return (
     <section className="panel rounded-2xl p-5 md:p-8" aria-labelledby="notes-heading">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-        <h2 id="notes-heading" className="text-2xl font-semibold">Notes</h2>
-        <button className="primary" disabled={!workspace} onClick={() => setEditor({ id: crypto.randomUUID(), revision: 0 })}>New note</button>
+        <h2 id="notes-heading" className="text-2xl font-semibold">{tr("Notes")}</h2>
+        <button className="primary" disabled={!workspace} onClick={() => setEditor({ id: crypto.randomUUID(), revision: 0 })}>{tr("New note")}</button>
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <input aria-label="Search notes" placeholder="Search notes" value={query} onChange={event => setQuery(event.target.value)} />
-        <button onClick={() => void sync()} disabled={busy || !online}>Sync notes</button>
+        <input aria-label={tr("Search notes")} placeholder={tr("Search notes")} value={query} onChange={event => setQuery(event.target.value)} />
+        <button onClick={() => void sync()} disabled={busy || !online}>{tr("Sync notes")}</button>
       </div>
       {error && <p role="alert" className="mb-3">{error}</p>}
-      {undo&&<div role="status" className="mb-3">{undoPending||busy?'Waiting for confirmation before Undo.':undoAvailable?'Last note change confirmed.':'Undo is unavailable for this version.'} <button disabled={!undoAvailable||busy||undoBusy||!online} onClick={()=>void undoChange()}>Undo note change</button><button onClick={()=>setUndo(undefined)}>Dismiss</button></div>}
+      {undo&&<div role="status" className="mb-3">{undoPending||busy?'Waiting for confirmation before Undo.':undoAvailable?'Last note change confirmed.':'Undo is unavailable for this version.'} <button disabled={!undoAvailable||busy||undoBusy||!online} onClick={()=>void undoChange()}>{tr("Undo note change")}</button><button onClick={()=>setUndo(undefined)}>{tr("Dismiss")}</button></div>}
       {queued && <p role="status" className="mb-3">{busy ? 'Syncing notes…' : 'Saved on this device. Waiting to sync.'}</p>}
       {!queued && !online && <p role="status" className="mb-3">Offline. Changes are saved on this device.</p>}
-      {conflicts.length > 0 && <ul aria-label="Note conflicts" className="mb-4 grid gap-2">
+      {conflicts.length > 0 && <ul aria-label={tr("Note conflicts")} className="mb-4 grid gap-2">
         {conflicts.map(item => <NoteConflict key={item.id} item={item} choose={keepLocal => void resolve(item, keepLocal)} />)}
       </ul>}
       {!workspace ? (!error && <Skeleton label="Loading notes"/>) : notes.length ? (
