@@ -77,11 +77,17 @@ export const Thumbnail=memo(function Thumbnail({ src, blurhash, color }: { src: 
   useEffect(()=>{
     const node=background.current;
     if(!node)return;
-    const url=blurhash?placeholderUrl(blurhash):'';
-    node.style.backgroundImage=url?'url("'+url+'")':'none';
+    if(!blurhash){node.style.backgroundImage='none';return;}
+    const apply=()=>{const url=placeholderUrl(blurhash);node.style.backgroundImage=url?'url("'+url+'")':'none';};
+    // Repeated hashes are cheap; defer new CPU-heavy canvas work until idle.
+    if(placeholderUrls.has(blurhash)||!window.requestIdleCallback){apply();return;}
+    const job=window.requestIdleCallback(apply,{timeout:120});
+    return ()=>window.cancelIdleCallback(job);
   },[blurhash]);
   if(failed)return <span className="block p-3 text-xs">Preview unavailable</span>;
-  const image=<Image unoptimized src={src} alt="" width={480} height={360} loading="lazy"
+  // Next image optimization is deliberately bypassed for authenticated, already resized WebP.
+  // eslint-disable-next-line @next/next/no-img-element
+  const image=<img src={src} alt="" width={480} height={360} loading="lazy" decoding="async"
     onLoad={event=>{const parent=event.currentTarget.parentElement;if(parent?.classList.contains('bb-progressive'))parent.dataset.loaded='true';}} onError={()=>setFailed(true)}/>;
   if(!blurhash&&!color)return image;
   return <span ref={background} className="bb-progressive" data-loaded={false} data-blurhash={!!blurhash} style={{backgroundColor:color&&/^#[0-9a-f]{6}$/i.test(color)?color:undefined}}>

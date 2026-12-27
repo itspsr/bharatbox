@@ -8,7 +8,7 @@ import { Readers, Incoming, readPeople } from './photo-tools';
 import { Thumbnail } from './file-preview';
 import { ShareDialog } from './share-dialog';
 import { request } from './api';
-import {scrollWindowY,galleryStep} from './gallery-render';
+import {scrollWindowY,galleryStep,GalleryCatalogPool} from './gallery-render';
 import {changePhoto,withoutPhotos,type PhotoChange} from './photo-optimistic';
 import { DriveDialog } from './drive-dialog';
 
@@ -17,15 +17,17 @@ import { type Photo, type Album, photoCollections as collections,
 
 async function pages(signal?:AbortSignal,onFirst?:(photos:Photo[])=>void){
   const photos=new Map<string,Photo>();
+  const pool=new GalleryCatalogPool();
   let next:string|null=null;
   do {
     if(signal?.aborted)throw new DOMException('Aborted','AbortError');
     const response=await fetch('/api/collections?limit=500'+(next?'&after='+encodeURIComponent(next):''),{cache:'no-store',signal});
     if(!response.ok)throw new Error('Unable to load photos.');
     const page:{items:Photo[],next:string|null}=await response.json();
-    if(!next&&page.next&&onFirst&&!signal?.aborted)onFirst(page.items);
+    const compact=page.items.map(photo=>pool.compact(photo));
+    if(!next&&page.next&&onFirst&&!signal?.aborted)onFirst(compact);
     if(page.next && page.next===next) throw new Error('Gallery cursor did not advance');
-    for(const photo of page.items) photos.set(photo.id,photo);
+    for(const photo of compact) photos.set(photo.id,photo);
     next=page.next;
   } while(next);
   return Array.from(photos.values());
@@ -110,8 +112,8 @@ function GalleryWindow({sections,gridSize,render,timeline,restoreOffset,catalogL
     const offset=Math.min(restoreOffset,Math.max(0,layout.total-height));
     window.scrollTo(0,window.scrollY+node.getBoundingClientRect().top+offset);
   },[layout.total,width,height,timeline,restoreOffset,catalogLoading]);
-  const start=Math.max(0,y-2*stride);
-  const end=Math.max(0,y)+height+2*stride+galleryStep(height);
+  const start=Math.max(0,y-stride);
+  const end=Math.max(0,y)+height+stride+galleryStep(height);
   const mounted=[];
   // Binary search also bounds work for thousands of one-photo days.
   let first=0,last=layout.groups.length;

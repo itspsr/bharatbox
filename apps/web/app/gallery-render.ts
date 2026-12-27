@@ -1,8 +1,8 @@
 import {decode,isBlurhashValid} from 'blurhash';
 
-// Keep at least a two-row margin and move the window in viewport-sized
+// Keep a row margin and move the window in viewport-sized
 // increments rather than reconciling on every scroll pixel.
-export const galleryStep=(height:number)=>Math.max(128,Math.min(768,Math.floor(height*.8)));
+export const galleryStep=(height:number)=>Math.max(128,Math.min(768,Math.floor(height*.6)));
 export const scrollWindowY=(y:number,step=128)=>Math.floor(y/step)*step;
 
 export const placeholderEdge=24;
@@ -22,5 +22,34 @@ export class PlaceholderCache {
     this.data.set(hash,pixels);
     if(this.data.size>placeholderLimit)this.data.delete(this.data.keys().next().value!);
     return pixels;
+  }
+}
+
+// Intern only short, frequently repeated catalog values. The pool itself is
+// bounded; unique filenames, IDs and user-entered paths never enter it.
+export class GalleryCatalogPool {
+  private readonly strings=new Map<string,string>();
+  private readonly arrays=new Map<string,string[]>();
+  private readonly empty:string[]=[];
+  private text(value:string|null|undefined){
+    if(value==null||value.length>128)return value;
+    const prior=this.strings.get(value);
+    if(prior!==undefined)return prior;
+    if(this.strings.size<1024)this.strings.set(value,value);
+    return value;
+  }
+  private tags(values:string[]){
+    if(!values.length)return this.empty;
+    if(values.length>4||values.some(value=>value.length>64))return values;
+    const key=JSON.stringify(values),prior=this.arrays.get(key);
+    if(prior)return prior;
+    if(this.arrays.size<512)this.arrays.set(key,values);
+    return values;
+  }
+  get entries(){return this.strings.size+this.arrays.size;}
+  compact(photo:import('./photo-library').Photo){
+    return {...photo,uploadedAt:this.text(photo.uploadedAt)!,capturedAt:this.text(photo.capturedAt)??null,
+      camera:this.text(photo.camera)??null,color:this.text(photo.color),blurhash:this.text(photo.blurhash),
+      labels:this.tags(photo.labels),manual:this.tags(photo.manual),albums:this.tags(photo.albums),folders:this.tags(photo.folders)};
   }
 }

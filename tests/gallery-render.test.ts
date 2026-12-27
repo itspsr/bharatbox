@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {encode} from 'blurhash';
-import {PlaceholderCache,placeholderEdge,placeholderLimit,scrollWindowY,galleryStep} from '../apps/web/app/gallery-render';
+import {PlaceholderCache,placeholderEdge,placeholderLimit,scrollWindowY,galleryStep,GalleryCatalogPool} from '../apps/web/app/gallery-render';
 
 test('gallery window quantizes scroll positions with bounded error',()=>{
   for(const height of [0,390,800,1080,3000]){
@@ -29,4 +29,15 @@ test('decoded BlurHash cache has a fixed bound, reuses recent pixels and rejects
   for(const hash of hashes){cache.get(hash);assert.ok(cache.size<=placeholderLimit);}
   assert.equal(cache.size,placeholderLimit);
   assert.notEqual(cache.get(recent),pixels,'old decoded pixels should be evicted');
+});
+
+test('gallery catalog reuses repeated metadata without retaining unbounded intern tables',()=>{
+  const pool=new GalleryCatalogPool();
+  const sample={id:'a',bytes:'5',name:'a.jpg',uploadedAt:'2026-01-01',capturedAt:null,camera:null,width:1,height:1,latitude:null,longitude:null,media:'photo' as const,labels:['favourites'],manual:[],digest:null,albums:[],folders:[],archived:false};
+  const a=pool.compact(sample),b=pool.compact({...sample,id:'b',labels:['favourites']});
+  assert.equal(a.labels,b.labels);
+  assert.equal(a.albums,b.folders);
+  assert.equal(a.id,'a');assert.equal(b.id,'b');
+  for(let i=0;i<20000;i++)pool.compact({...sample,id:'p'+i,camera:'camera'+i,labels:['label'+i]});
+  assert.ok(pool.entries<=1536);
 });
