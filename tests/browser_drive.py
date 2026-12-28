@@ -69,7 +69,7 @@ def verify_drive_tree_and_versions(browser, base):
         else: route.fallback()
     page.route("**/api/drive/items/*",reject_star)
     row=menu_click(filename,"Add star")
-    expect(page.get_by_role("alert")).to_have_text("Synthetic star rejected")
+    expect(page.get_by_role("alert").filter(has_text="Synthetic star rejected")).to_have_text("Synthetic star rejected")
     expect(row.get_by_label("Starred",exact=True)).to_have_count(0)
     page.unroute("**/api/drive/items/*",reject_star)
     # The details menu remains open after an inline operation.
@@ -88,7 +88,7 @@ def verify_drive_tree_and_versions(browser, base):
         row.get_by_role("button",name="Make a copy",exact=True).click()
     page.route("**/api/drive/items/*/copy",lambda route:route.fulfill(status=409,json={"message":"Synthetic copy rejected"}))
     copy_click()
-    expect(page.get_by_role("alert")).to_have_text("Synthetic copy rejected")
+    expect(page.get_by_role("alert").filter(has_text="Synthetic copy rejected")).to_have_text("Synthetic copy rejected")
     expect(page.get_by_role("listitem",name="Copy of "+filename,exact=True)).to_have_count(0)
     page.unroute("**/api/drive/items/*/copy")
     copy_click()

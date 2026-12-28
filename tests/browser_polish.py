@@ -99,6 +99,7 @@ with sync_playwright() as playwright:
     page.get_by_role('button',name='Photos auto-upload',exact=True).click()
     expect(page.get_by_role('link',name='browser-preview.mp4',exact=True)).to_be_visible()
     page.get_by_role('button',name='Photos',exact=True).click()
+    page.get_by_label('Photo collection').select_option('videos')
     page.locator('.bb-gallery-window').get_by_role('button',name=re.compile(r'browser-preview\.mp4')).click()
     video=page.get_by_role('dialog')
     expect(video.get_by_role('button',name='Play smaller preview')).to_be_visible(timeout=90000)
