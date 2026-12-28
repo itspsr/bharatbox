@@ -1,4 +1,5 @@
 import {createUniver, LocaleType} from '@univerjs/presets'
+import {LOCALE_META} from '@univerjs/core'
 import {UniverSheetsCorePreset} from '@univerjs/preset-sheets-core'
 import en from '@univerjs/preset-sheets-core/locales/en-US'
 import '@univerjs/preset-sheets-core/lib/index.css'
@@ -7,6 +8,7 @@ import Papa from 'papaparse'
 import Chart from 'chart.js/auto'
 import {workspaceText} from '../apps/web/app/workspace-copy'
 import {language} from '../apps/web/app/polish-copy'
+import {gridLocale} from './grid-locale'
 
 const el=id=>document.getElementById(id)
 const title=el('title'), files=el('files')
@@ -24,16 +26,32 @@ function localize(){
 }
 window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.source!==parent||event.data?.type!=='bharatbox-language')return
- lang=language(event.data.lang);localize()
+ lang=language(event.data.lang);localize();applyGridLanguage()
 })
 localize()
 
 const message=text=>{el('status').textContent=text}
 let id, revision, chart, book, confirmedTitle, undo, busy=false
+// The pinned core also uses locale metadata for document fields and bidi
+// handling. Register our two custom locale IDs before activating them.
+Object.assign(LOCALE_META,{
+ hiIN:{name:'हिन्दी',tag:'hi-IN',direction:'ltr'},
+ hiLatn:{name:'Hinglish',tag:'hi-Latn-IN',direction:'ltr'}
+})
 const {univerAPI:api}=createUniver({
  locale:LocaleType.EN_US, locales:{[LocaleType.EN_US]:en},
  presets:[UniverSheetsCorePreset({container:'grid'})]
 })
+const loadedGridLanguages=new Set(['en'])
+function applyGridLanguage(){
+ const locale=lang==='hi'?'hiIN':lang==='hinglish'?'hiLatn':LocaleType.EN_US
+ if(!loadedGridLanguages.has(lang)){
+  api.loadLocales(locale,gridLocale(en,lang))
+  loadedGridLanguages.add(lang)
+ }
+ api.setLocale(locale)
+}
+applyGridLanguage()
 async function call(path='',method='GET',body){
  const r=await fetch('/api/sheets'+path,{method,cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body:JSON.stringify(body)})
  if(!r.ok) throw Error((await r.json().catch(()=>({}))).message||'Workbook request failed ('+r.status+')')

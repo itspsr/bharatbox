@@ -32,6 +32,21 @@ def verify_sheets(browser, base):
     with page.expect_download() as csv:
         frame.locator("#csv").click()
     assert b"Two,32" in csv.value.path().read_bytes()
+    # Switch the actual vendor ribbon without reloading the iframe or losing
+    # unsaved workbook contents. Export again to compare the live grid data.
+    active_frame = page.frame_locator("iframe")
+    expect(active_frame.get_by_text("Start", exact=True)).to_be_visible()
+    page.get_by_role("button", name="हिन्दी", exact=True).click()
+    expect(active_frame.get_by_text("शुरू करें", exact=True)).to_be_visible()
+    expect(active_frame.locator("#title")).to_have_value("roundtrip.xlsx")
+    page.get_by_role("button", name="Hinglish", exact=True).click()
+    expect(active_frame.get_by_text("Shuru karo", exact=True)).to_be_visible()
+    page.get_by_role("button", name="English", exact=True).click()
+    expect(active_frame.get_by_text("Start", exact=True)).to_be_visible()
+    expect(active_frame.locator("#title")).to_have_value("roundtrip.xlsx")
+    with page.expect_download() as localized_csv:
+        active_frame.locator("#csv").click()
+    assert b"Two,32" in localized_csv.value.path().read_bytes()
     context.close()
     print("PASS Chromium Sheets CSV, chart, save, reopen, XLSX round trip")
     context, page = workspace(browser, base)

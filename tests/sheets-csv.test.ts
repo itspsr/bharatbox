@@ -6,6 +6,7 @@ import vm from 'node:vm'
 import { transformSync } from 'esbuild'
 import {workspaceText} from '../apps/web/app/workspace-copy'
 import {language} from '../apps/web/app/polish-copy'
+import {gridLocale} from '../sheets/grid-locale.js'
 
 type Cell = { v?: string }
 type Sheet = { cellData?: Record<number, Record<number, Cell>> }
@@ -51,12 +52,16 @@ test('Sheets CSV preserves Hindi, quoted fields, line breaks and a final empty c
   const deps = new Map<string, unknown>([
     ['../apps/web/app/workspace-copy',{workspaceText}],
     ['../apps/web/app/polish-copy',{language}],
+    ['./grid-locale',{gridLocale}],
+    ['@univerjs/core',{LOCALE_META:{}}],
     ['papaparse', sheetsRequire('papaparse')],
     ['@univerjs/presets', {
       LocaleType: { EN_US: 'en-US' },
       createUniver: () => ({
         univerAPI: {
           disposeUnit() {},
+          loadLocales() {},
+          setLocale() {},
           createWorkbook(snapshot: Workbook) {
             opened = snapshot
             return {

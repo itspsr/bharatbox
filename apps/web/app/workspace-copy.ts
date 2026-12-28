@@ -1709,6 +1709,538 @@ export const workspaceCopy = {
   "Resume large-file recovery in a private folder (supported desktop browsers only). This saves readable parts. Never choose a shared or synced folder. After interruption, select the same folder and file. Delete remaining parts if you cancel.": {
     "hi": "निजी फ़ोल्डर में बड़ी फ़ाइल की रिकवरी फिर शुरू करें (केवल समर्थित डेस्कटॉप ब्राउज़र)। इससे पढ़ने योग्य हिस्से सहेजे जाते हैं। साझा या सिंक किया फ़ोल्डर कभी न चुनें। रुकावट के बाद वही फ़ोल्डर और फ़ाइल चुनें। रद्द करने पर बाकी हिस्से हटा दें।",
     "hinglish": "Private folder mein large-file recovery resume karo (sirf supported desktop browsers). Readable parts save hote hain. Shared ya synced folder kabhi mat chuno. Interruption ke baad wahi folder aur file select karo. Cancel karne par remaining parts delete karo."
+  },
+  "Paint format": {
+    "hi": "फ़ॉर्मैट पेंट करें",
+    "hinglish": "Format paint karo"
+  },
+  "Font": {
+    "hi": "फ़ॉन्ट",
+    "hinglish": "Font"
+  },
+  "Font size": {
+    "hi": "फ़ॉन्ट आकार",
+    "hinglish": "Font size"
+  },
+  "Increase font size": {
+    "hi": "फ़ॉन्ट बड़ा करें",
+    "hinglish": "Font size badhao"
+  },
+  "Decrease font size": {
+    "hi": "फ़ॉन्ट छोटा करें",
+    "hinglish": "Font size ghatao"
+  },
+  "Strikethrough": {
+    "hi": "काटकर लिखें",
+    "hinglish": "Strikethrough"
+  },
+  "Underline": {
+    "hi": "रेखांकित करें",
+    "hinglish": "Underline karo"
+  },
+  "Text color": {
+    "hi": "अक्षर का रंग",
+    "hinglish": "Text color"
+  },
+  "Reset": {
+    "hi": "रीसेट करें",
+    "hinglish": "Reset karo"
+  },
+  "Fill color": {
+    "hi": "भराव रंग",
+    "hinglish": "Fill color"
+  },
+  "Border": {
+    "hi": "बॉर्डर",
+    "hinglish": "Border"
+  },
+  "Merge cells": {
+    "hi": "सेल मिलाएँ",
+    "hinglish": "Cells merge karo"
+  },
+  "Horizontal align": {
+    "hi": "क्षैतिज संरेखण",
+    "hinglish": "Horizontal align"
+  },
+  "Vertical align": {
+    "hi": "लंबवत संरेखण",
+    "hinglish": "Vertical align"
+  },
+  "Text wrap": {
+    "hi": "टेक्स्ट रैप",
+    "hinglish": "Text wrap"
+  },
+  "Shrink to fit": {
+    "hi": "समाने के लिए छोटा करें",
+    "hinglish": "Fit karne ke liye chhota karo"
+  },
+  "Text rotate": {
+    "hi": "टेक्स्ट घुमाएँ",
+    "hinglish": "Text rotate karo"
+  },
+  "Toggle Gridlines": {
+    "hi": "ग्रिड लाइन दिखाएँ/छिपाएँ",
+    "hinglish": "Gridlines toggle karo"
+  },
+  "Fullscreen": {
+    "hi": "पूर्ण स्क्रीन",
+    "hinglish": "Fullscreen"
+  },
+  "left": {
+    "hi": "बाएँ",
+    "hinglish": "baayein"
+  },
+  "center": {
+    "hi": "बीच में",
+    "hinglish": "beech mein"
+  },
+  "right": {
+    "hi": "दाएँ",
+    "hinglish": "daayein"
+  },
+  "top": {
+    "hi": "ऊपर",
+    "hinglish": "upar"
+  },
+  "middle": {
+    "hi": "मध्य",
+    "hinglish": "beech"
+  },
+  "bottom": {
+    "hi": "नीचे",
+    "hinglish": "neeche"
+  },
+  "OK": {
+    "hi": "ठीक है",
+    "hinglish": "OK"
+  },
+  "Merge all": {
+    "hi": "सभी मिलाएँ",
+    "hinglish": "Sab merge karo"
+  },
+  "Vertical merge": {
+    "hi": "लंबवत मिलाएँ",
+    "hinglish": "Vertical merge"
+  },
+  "Horizontal merge": {
+    "hi": "क्षैतिज मिलाएँ",
+    "hinglish": "Horizontal merge"
+  },
+  "Cancel merge": {
+    "hi": "मिलाना रद्द करें",
+    "hinglish": "Merge cancel karo"
+  },
+  "Warning": {
+    "hi": "चेतावनी",
+    "hinglish": "Warning"
+  },
+  "This operation will unmerge merged cells. Continue?": {
+    "hi": "इस कार्रवाई से मिले हुए सेल अलग हो जाएँगे। जारी रखें?",
+    "hinglish": "Is operation se merged cells alag ho jayenge. Continue?"
+  },
+  "Cannot perform this operation": {
+    "hi": "यह कार्रवाई नहीं की जा सकती",
+    "hinglish": "Yeh operation nahi ho sakta"
+  },
+  "This operation is not allowed because the range contains filtered rows.": {
+    "hi": "इस सीमा में फ़िल्टर की गई पंक्तियाँ हैं, इसलिए कार्रवाई नहीं कर सकते।",
+    "hinglish": "Range mein filtered rows hain, isliye operation allowed nahi hai."
+  },
+  "Overflow": {
+    "hi": "ओवरफ़्लो",
+    "hinglish": "Overflow"
+  },
+  "Wrap": {
+    "hi": "रैप करें",
+    "hinglish": "Wrap karo"
+  },
+  "Clip": {
+    "hi": "क्लिप करें",
+    "hinglish": "Clip karo"
+  },
+  "Sheet tabs": {
+    "hi": "शीट टैब",
+    "hinglish": "Sheet tabs"
+  },
+  "Change color": {
+    "hi": "रंग बदलें",
+    "hinglish": "Color badlo"
+  },
+  "Hide": {
+    "hi": "छिपाएँ",
+    "hinglish": "Chhupao"
+  },
+  "Unhide": {
+    "hi": "फिर दिखाएँ",
+    "hinglish": "Wapas dikhao"
+  },
+  "There was a problem": {
+    "hi": "समस्या हुई",
+    "hinglish": "Problem hui"
+  },
+  "The sheet name cannot be empty.": {
+    "hi": "शीट का नाम खाली नहीं हो सकता।",
+    "hinglish": "Sheet name khaali nahi ho sakta."
+  },
+  "The sheet name already exists. Please enter another name.": {
+    "hi": "शीट का नाम पहले से है। दूसरा नाम दर्ज करें।",
+    "hinglish": "Sheet name pehle se hai. Doosra naam dalo."
+  },
+  "Delete worksheet": {
+    "hi": "वर्कशीट हटाएँ",
+    "hinglish": "Worksheet delete karo"
+  },
+  "Confirm to delete this worksheet?": {
+    "hi": "वर्कशीट हटाने की पुष्टि करें?",
+    "hinglish": "Worksheet delete confirm karo?"
+  },
+  "Confirm to delete this worksheet. It will not be retrieved after deletion. Are you sure you want to delete it?": {
+    "hi": "वर्कशीट हटाने की पुष्टि करें। हटाने के बाद इसे वापस नहीं पाया जा सकेगा। क्या आप इसे हटाना चाहते हैं?",
+    "hinglish": "Worksheet delete confirm karo. Delete hone ke baad recover nahi hogi. Pakka delete karna hai?"
+  },
+  "Protect Worksheet": {
+    "hi": "वर्कशीट सुरक्षित करें",
+    "hinglish": "Worksheet protect karo"
+  },
+  "Unprotect Worksheet": {
+    "hi": "वर्कशीट की सुरक्षा हटाएँ",
+    "hinglish": "Worksheet unprotect karo"
+  },
+  "Change Worksheet Permissions": {
+    "hi": "वर्कशीट अनुमतियाँ बदलें",
+    "hinglish": "Worksheet permissions badlo"
+  },
+  "View All Protection Ranges": {
+    "hi": "सभी सुरक्षित रेंज देखें",
+    "hinglish": "Sab protected ranges dekho"
+  },
+  "Cut": {
+    "hi": "काटें",
+    "hinglish": "Cut karo"
+  },
+  "Paste": {
+    "hi": "पेस्ट करें",
+    "hinglish": "Paste karo"
+  },
+  "Copy Special": {
+    "hi": "विशेष कॉपी",
+    "hinglish": "Copy Special"
+  },
+  "Paste Special": {
+    "hi": "विशेष पेस्ट",
+    "hinglish": "Paste Special"
+  },
+  "Paste Value": {
+    "hi": "मान पेस्ट करें",
+    "hinglish": "Value paste karo"
+  },
+  "Paste Format": {
+    "hi": "फ़ॉर्मैट पेस्ट करें",
+    "hinglish": "Format paste karo"
+  },
+  "Paste Column Width": {
+    "hi": "कॉलम की चौड़ाई पेस्ट करें",
+    "hinglish": "Column width paste karo"
+  },
+  "Paste Besides Border Styles": {
+    "hi": "बॉर्डर स्टाइल छोड़कर पेस्ट करें",
+    "hinglish": "Border styles chhodkar paste karo"
+  },
+  "Paste Formula": {
+    "hi": "फ़ॉर्मूला पेस्ट करें",
+    "hinglish": "Formula paste karo"
+  },
+  "Insert": {
+    "hi": "जोड़ें",
+    "hinglish": "Insert karo"
+  },
+  "Insert Row": {
+    "hi": "पंक्ति जोड़ें",
+    "hinglish": "Row insert karo"
+  },
+  "Insert Row Before": {
+    "hi": "पहले पंक्ति जोड़ें",
+    "hinglish": "Pehle row insert karo"
+  },
+  "rows after": {
+    "hi": "पंक्तियाँ बाद में",
+    "hinglish": "rows baad mein"
+  },
+  "rows above": {
+    "hi": "पंक्तियाँ ऊपर",
+    "hinglish": "rows upar"
+  },
+  "Insert Column": {
+    "hi": "कॉलम जोड़ें",
+    "hinglish": "Column insert karo"
+  },
+  "Insert Column Before": {
+    "hi": "पहले कॉलम जोड़ें",
+    "hinglish": "Pehle column insert karo"
+  },
+  "cols left": {
+    "hi": "कॉलम बाएँ",
+    "hinglish": "columns baayein"
+  },
+  "cols right": {
+    "hi": "कॉलम दाएँ",
+    "hinglish": "columns daayein"
+  },
+  "Delete Selected Row": {
+    "hi": "चुनी पंक्ति हटाएँ",
+    "hinglish": "Selected row delete karo"
+  },
+  "Delete Selected Column": {
+    "hi": "चुना कॉलम हटाएँ",
+    "hinglish": "Selected column delete karo"
+  },
+  "Hide Selected Row": {
+    "hi": "चुनी पंक्ति छिपाएँ",
+    "hinglish": "Selected row chhupao"
+  },
+  "Show Hide Row": {
+    "hi": "छिपी पंक्ति दिखाएँ",
+    "hinglish": "Hidden row dikhao"
+  },
+  "Row Height": {
+    "hi": "पंक्ति की ऊँचाई",
+    "hinglish": "Row height"
+  },
+  "Hide Selected Column": {
+    "hi": "चुना कॉलम छिपाएँ",
+    "hinglish": "Selected column chhupao"
+  },
+  "Show Hide Column": {
+    "hi": "छिपा कॉलम दिखाएँ",
+    "hinglish": "Hidden column dikhao"
+  },
+  "Column Width": {
+    "hi": "कॉलम की चौड़ाई",
+    "hinglish": "Column width"
+  },
+  "Move Left": {
+    "hi": "बाएँ ले जाएँ",
+    "hinglish": "Baayein le jao"
+  },
+  "Move Up": {
+    "hi": "ऊपर ले जाएँ",
+    "hinglish": "Upar le jao"
+  },
+  "Move Right": {
+    "hi": "दाएँ ले जाएँ",
+    "hinglish": "Daayein le jao"
+  },
+  "Move Down": {
+    "hi": "नीचे ले जाएँ",
+    "hinglish": "Neeche le jao"
+  },
+  "Clear Contents": {
+    "hi": "सामग्री साफ़ करें",
+    "hinglish": "Contents clear karo"
+  },
+  "Clear Formats": {
+    "hi": "फ़ॉर्मैट साफ़ करें",
+    "hinglish": "Formats clear karo"
+  },
+  "Clear All": {
+    "hi": "सब साफ़ करें",
+    "hinglish": "Sab clear karo"
+  },
+  "Fit for data": {
+    "hi": "डेटा के अनुसार फ़िट",
+    "hinglish": "Data ke hisaab se fit"
+  },
+  "Freeze": {
+    "hi": "फ़्रीज़ करें",
+    "hinglish": "Freeze karo"
+  },
+  "Freeze to active cell ({0} row {1} column)": {
+    "hi": "सक्रिय सेल तक फ़्रीज़ करें ({0} पंक्ति {1} कॉलम)",
+    "hinglish": "Active cell tak freeze karo ({0} row {1} column)"
+  },
+  "Freeze to column {0}": {
+    "hi": "कॉलम {0} तक फ़्रीज़ करें",
+    "hinglish": "Column {0} tak freeze karo"
+  },
+  "Freeze to row {0}": {
+    "hi": "पंक्ति {0} तक फ़्रीज़ करें",
+    "hinglish": "Row {0} tak freeze karo"
+  },
+  "Freeze first column": {
+    "hi": "पहला कॉलम फ़्रीज़ करें",
+    "hinglish": "Pehla column freeze karo"
+  },
+  "Freeze first row": {
+    "hi": "पहली पंक्ति फ़्रीज़ करें",
+    "hinglish": "Pehli row freeze karo"
+  },
+  "Cancel freeze": {
+    "hi": "फ़्रीज़ रद्द करें",
+    "hinglish": "Freeze cancel karo"
+  },
+  "You can't delete all the rows on the sheet": {
+    "hi": "शीट की सभी पंक्तियाँ नहीं हटा सकते",
+    "hinglish": "Sheet ki sabhi rows delete nahi kar sakte"
+  },
+  "You can't delete all the columns on the sheet": {
+    "hi": "शीट के सभी कॉलम नहीं हटा सकते",
+    "hinglish": "Sheet ke sabhi columns delete nahi kar sakte"
+  },
+  "You can't hide all the rows on the sheet": {
+    "hi": "शीट की सभी पंक्तियाँ नहीं छिपा सकते",
+    "hinglish": "Sheet ki sabhi rows hide nahi kar sakte"
+  },
+  "You can't hide all the columns on the sheet": {
+    "hi": "शीट के सभी कॉलम नहीं छिपा सकते",
+    "hinglish": "Sheet ke sabhi columns hide nahi kar sakte"
+  },
+  "Protect Rows And Columns": {
+    "hi": "पंक्तियाँ और कॉलम सुरक्षित करें",
+    "hinglish": "Rows aur columns protect karo"
+  },
+  "Set Protection Range": {
+    "hi": "सुरक्षा रेंज सेट करें",
+    "hinglish": "Protection range set karo"
+  },
+  "Remove Protection Range": {
+    "hi": "सुरक्षा रेंज हटाएँ",
+    "hinglish": "Protection range hatao"
+  },
+  "Add Protection Range": {
+    "hi": "सुरक्षा रेंज जोड़ें",
+    "hinglish": "Protection range jodo"
+  },
+  "Text to Number": {
+    "hi": "टेक्स्ट से संख्या",
+    "hinglish": "Text to number"
+  },
+  "Sum": {
+    "hi": "योग",
+    "hinglish": "Sum"
+  },
+  "Average": {
+    "hi": "औसत",
+    "hinglish": "Average"
+  },
+  "Min": {
+    "hi": "न्यूनतम",
+    "hinglish": "Min"
+  },
+  "Max": {
+    "hi": "अधिकतम",
+    "hinglish": "Max"
+  },
+  "Numerical Count": {
+    "hi": "संख्याओं की गिनती",
+    "hinglish": "Numerical count"
+  },
+  "Count": {
+    "hi": "गिनती",
+    "hinglish": "Count"
+  },
+  "Sheet": {
+    "hi": "शीट",
+    "hinglish": "Sheet"
+  },
+  "(Copy{0})": {
+    "hi": "(कॉपी{0})",
+    "hinglish": "(Copy{0})"
+  },
+  "Start": {
+    "hi": "शुरू करें",
+    "hinglish": "Shuru karo"
+  },
+  "Initiate the worksheet and set basic parameters.": {
+    "hi": "वर्कशीट शुरू करें और मूल सेटिंग्स तय करें।",
+    "hinglish": "Worksheet shuru karo aur basic settings set karo."
+  },
+  "Insert rows, columns, charts and various other elements.": {
+    "hi": "पंक्तियाँ, कॉलम, चार्ट और अन्य तत्व जोड़ें।",
+    "hinglish": "Rows, columns, charts aur doosre elements jodo."
+  },
+  "Formulas": {
+    "hi": "फ़ॉर्मूले",
+    "hinglish": "Formulas"
+  },
+  "Use functions and formulas for data calculations.": {
+    "hi": "डेटा गणना के लिए फ़ंक्शन और फ़ॉर्मूले इस्तेमाल करें।",
+    "hinglish": "Data calculations ke liye functions aur formulas use karo."
+  },
+  "Data": {
+    "hi": "डेटा",
+    "hinglish": "Data"
+  },
+  "Manage data, including import, sorting and filtering.": {
+    "hi": "आयात, क्रमबद्ध और फ़िल्टर सहित डेटा प्रबंधित करें।",
+    "hinglish": "Import, sorting aur filtering samet data manage karo."
+  },
+  "View": {
+    "hi": "दृश्य",
+    "hinglish": "View"
+  },
+  "Switch view modes and adjust the display effect.": {
+    "hi": "दृश्य मोड बदलें और प्रदर्शन समायोजित करें।",
+    "hinglish": "View modes switch karo aur display adjust karo."
+  },
+  "Others": {
+    "hi": "अन्य",
+    "hinglish": "Others"
+  },
+  "Other functions and settings.": {
+    "hi": "अन्य फ़ंक्शन और सेटिंग्स।",
+    "hinglish": "Doosre functions aur settings."
+  },
+  "More": {
+    "hi": "और",
+    "hinglish": "More"
+  },
+  "Clipboard": {
+    "hi": "क्लिपबोर्ड",
+    "hinglish": "Clipboard"
+  },
+  "Alignment and layout": {
+    "hi": "संरेखण और लेआउट",
+    "hinglish": "Alignment aur layout"
+  },
+  "Number format": {
+    "hi": "संख्या फ़ॉर्मैट",
+    "hinglish": "Number format"
+  },
+  "Tools": {
+    "hi": "टूल्स",
+    "hinglish": "Tools"
+  },
+  "Editing": {
+    "hi": "संपादन",
+    "hinglish": "Editing"
+  },
+  "Media": {
+    "hi": "मीडिया",
+    "hinglish": "Media"
+  },
+  "Cells": {
+    "hi": "सेल",
+    "hinglish": "Cells"
+  },
+  "Rules": {
+    "hi": "नियम",
+    "hinglish": "Rules"
+  },
+  "Data organization": {
+    "hi": "डेटा संगठन",
+    "hinglish": "Data organization"
+  },
+  "Data analysis": {
+    "hi": "डेटा विश्लेषण",
+    "hinglish": "Data analysis"
+  },
+  "Display": {
+    "hi": "प्रदर्शन",
+    "hinglish": "Display"
+  },
+  "Visibility": {
+    "hi": "दृश्यता",
+    "hinglish": "Visibility"
   }
 } as const;
 export type WorkspaceLabel=keyof typeof workspaceCopy;
