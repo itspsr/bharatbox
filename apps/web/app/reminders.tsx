@@ -244,18 +244,18 @@ export function Reminders() {
     <h3 className="mt-4 font-semibold">{edit ? 'Edit reminder' : 'New reminder'}</h3>
     <ReminderForm key={edit?.id ?? 'new'} item={edit} locked={busy} onCancel={edit ? () => setEdit(undefined) : undefined} onSave={saveForm} />
     {(notice||undo)&&<div role="status">{notice} {undo&&<><button disabled={busy} onClick={()=>void undoChange()}>{tr("Undo reminder change")}</button><button disabled={busy} onClick={()=>{setUndo(undefined);setNotice('');}}>{tr("Dismiss")}</button></>}</div>}
-    {pending && <p role="status">Saving reminder…</p>}
+    {pending && <p role="status">{tr("Saving reminder…")}</p>}
     {loaded ? <ul className="grid gap-2">{shownItems.map(item => <li aria-label={item.title} key={item.id} className="panel rounded-lg p-3">
       <strong>{item.title}</strong><p><time dateTime={item.dueAt}>{new Date(item.dueAt).toLocaleString()}</time> · {item.repeat === 'none' ? 'Once' : item.repeat}{isComplete(item) ? ' · Completed' : ''}</p>
       <div className="flex flex-wrap"><button disabled={busy} onClick={() => setEdit(item)}>{tr("Edit")}</button><button disabled={busy} onClick={() => void mutate('reminders/' + item.id, 'PATCH', { completed: !item.completedAt })}>{isComplete(item) ? 'Reopen' : 'Complete'}</button><button disabled={busy} onClick={() => { if (window.confirm('Delete this reminder? You can undo the change for up to 24 hours.')) void mutate('reminders/' + item.id, 'DELETE'); }}>{tr("Delete")}</button></div>
     </li>)}</ul> : <Skeleton label="Loading reminders"/>}
-    {loaded && !shownItems.length && <p>No reminders yet.</p>}
+    {loaded && !shownItems.length && <p>{tr("No reminders yet.")}</p>}
     <h3 className="mt-6 font-semibold">{tr("Inbox")}</h3>
     <PushSettings />
     <ul>{inbox.map(entry => <li key={entry.id} className="mb-2">
       <strong>{entry.title}</strong> · <time dateTime={entry.dueAt}>{new Date(entry.dueAt).toLocaleString()}</time>
       {!entry.readAt && pending?.path!=='reminders/occurrences/'+entry.id+'/read' && <button disabled={busy} onClick={() => void mutate('reminders/occurrences/' + entry.id + '/read', 'PATCH')}>{tr("Mark as read")}</button>}
     </li>)}</ul>
-    {loaded && !inbox.length && <p>No due reminders in your inbox.</p>}
+    {loaded && !inbox.length && <p>{tr("No due reminders in your inbox.")}</p>}
   </section>;
 }

@@ -131,7 +131,7 @@ function NoteEditor({ target, onClose, onSave, onDelete }: {
             <button type="button" disabled={blocks.length >= 100} onClick={() => append('check')}>{tr("Add checklist item")}</button>
           </div>
           <label className="grid gap-1">{tr("Tags")}
-            <input value={tags} onChange={event => setTags(event.target.value)} placeholder="Separate tags with commas" maxLength={820} />
+            <input value={tags} onChange={event => setTags(event.target.value)} placeholder={tr("Separate tags with commas")} maxLength={820} />
           </label>
           <label className="flex gap-2"><input type="checkbox" checked={pinned} onChange={event => setPinned(event.target.checked)} />{tr("Pin note")}</label>
           <div className="flex flex-wrap gap-3">
@@ -225,7 +225,7 @@ export function Notes({ accountId,command }: { accountId: string; command?:{id:s
       {error && <p role="alert" className="mb-3">{error}</p>}
       {undo&&<div role="status" className="mb-3">{undoPending||busy?'Waiting for confirmation before Undo.':undoAvailable?'Last note change confirmed.':'Undo is unavailable for this version.'} <button disabled={!undoAvailable||busy||undoBusy||!online} onClick={()=>void undoChange()}>{tr("Undo note change")}</button><button onClick={()=>setUndo(undefined)}>{tr("Dismiss")}</button></div>}
       {queued && <p role="status" className="mb-3">{busy ? 'Syncing notes…' : 'Saved on this device. Waiting to sync.'}</p>}
-      {!queued && !online && <p role="status" className="mb-3">Offline. Changes are saved on this device.</p>}
+      {!queued && !online && <p role="status" className="mb-3">{tr("Offline. Changes are saved on this device.")}</p>}
       {conflicts.length > 0 && <ul aria-label={tr("Note conflicts")} className="mb-4 grid gap-2">
         {conflicts.map(item => <NoteConflict key={item.id} item={item} choose={keepLocal => void resolve(item, keepLocal)} />)}
       </ul>}

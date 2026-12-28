@@ -1,4 +1,5 @@
 'use client';
+import {useWorkspaceText} from './workspace-language';
 
 import {useState, useRef} from 'react';
 import {request} from './api';
@@ -70,10 +71,11 @@ export function useTransfers(refresh:()=>void) {
 }
 
 export function TransferPanel({jobs,update}:Pick<ReturnType<typeof useTransfers>,'jobs'|'update'>){
+  const tr=useWorkspaceText();
   const [fold,setFold]=useState(false);
   if(!jobs.length)return null;
-  return <aside className="transfers panel" aria-label="Upload queue">
-    <button aria-expanded={!fold} onClick={()=>setFold(!fold)}>Uploads · {jobs.filter(j=>j.status==='Complete').length}/{jobs.length} {fold?'＋':'−'}</button>
+  return <aside className="transfers panel" aria-label={tr("Upload queue")}>
+    <button aria-expanded={!fold} onClick={()=>setFold(!fold)}>{tr("Uploads ·")}{" "}{jobs.filter(j=>j.status==='Complete').length}/{jobs.length} {fold?'＋':'−'}</button>
     {!fold && jobs.map((job,i)=><div key={i}>
       <strong>{job.file.name}</strong>
       <progress aria-label={job.file.name} value={job.percent} max={100}/>

@@ -1,10 +1,12 @@
 'use client';
+import {useWorkspaceText} from './workspace-language';
 
 import { useEffect, useState } from 'react';
 
 type InstallEvent = Event & {prompt:()=>Promise<{outcome:string}>};
 
 export function ServiceWorker() {
+  const tr=useWorkspaceText();
   const [install,setInstall] = useState<InstallEvent>();
   const [waiting,setWaiting] = useState<ServiceWorker>();
   const [insecure,setInsecure] = useState(false);
@@ -49,10 +51,10 @@ export function ServiceWorker() {
     };
   }, []);
   if(!insecure && !waiting && (dismiss || (!install&&!ios)))return null;
-  return <aside className="bb-pwa panel mx-auto max-w-6xl rounded-xl p-3" aria-label="App installation">
-    {insecure&&<p>Use HTTPS to install BharatBox and enable secure browser features such as Vault and clipboard. <a className="underline" href="https://github.com/itspsr/bharatbox/blob/main/docs/REMOTE_ACCESS.md">HTTPS setup guide</a></p>}
-    {waiting&&<p role="status">A BharatBox update is ready. Finish any uploads and save your work before reloading. <button className="primary" onClick={()=>{window.dispatchEvent(new Event('bb-worker-update'));waiting.postMessage({type:'ACTIVATE_UPDATE'});}}>Update and reload</button></p>}
-    {!dismiss&&install&&<button className="primary" onClick={()=>void install.prompt().then(()=>setInstall(undefined)).catch(()=>setInstall(undefined))}>Install BharatBox</button>}
-    {!dismiss&&ios&&<p>On iPhone or iPad, open Safari&apos;s Share menu and choose Add to Home Screen. <button onClick={()=>setDismiss(true)}>Dismiss</button></p>}
+  return <aside className="bb-pwa panel mx-auto max-w-6xl rounded-xl p-3" aria-label={tr("App installation")}>
+    {insecure&&<p>{tr("Use HTTPS to install BharatBox and enable secure browser features such as Vault and clipboard.")}{" "}<a className="underline" href="https://github.com/itspsr/bharatbox/blob/main/docs/REMOTE_ACCESS.md">{tr("HTTPS setup guide")}</a></p>}
+    {waiting&&<p role="status">{tr("A BharatBox update is ready. Finish any uploads and save your work before reloading.")}{" "}<button className="primary" onClick={()=>{window.dispatchEvent(new Event('bb-worker-update'));waiting.postMessage({type:'ACTIVATE_UPDATE'});}}>{tr("Update and reload")}</button></p>}
+    {!dismiss&&install&&<button className="primary" onClick={()=>void install.prompt().then(()=>setInstall(undefined)).catch(()=>setInstall(undefined))}>{tr("Install BharatBox")}</button>}
+    {!dismiss&&ios&&<p>{tr("On iPhone or iPad, open Safari's Share menu and choose Add to Home Screen.")}{" "}<button onClick={()=>setDismiss(true)}>Dismiss</button></p>}
   </aside>;
 }

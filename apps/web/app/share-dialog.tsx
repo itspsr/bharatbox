@@ -78,7 +78,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
   return (
     <DriveDialog title={'Share ' + item.name} onClose={onClose} busy={busy}>
       {error && <p role="alert" className="mb-3">{error}</p>}
-      <p className="mb-3">Anyone with an unprotected share link may open it if the server is reachable. Prefer a password and expiry for public links.</p>
+      <p className="mb-3">{tr("Anyone with an unprotected share link may open it if the server is reachable. Prefer a password and expiry for public links.")}</p>
       <form className="mb-4 grid gap-3" onSubmit={create}>
         <label className="grid gap-1">{tr("Optional share password")}
           <input type="password" name="password" minLength={12} maxLength={128} autoComplete="new-password" />
@@ -88,16 +88,16 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
         </label>
         <label className="grid gap-1">{tr("Download limit (optional)")}
           <input type="number" min="1" max="10000" name="limit" placeholder={tr("Unlimited")} />
-          <small>Counts started downloads, including interrupted transfers. Limited links disable previews.</small>
+          <small>{tr("Counts started downloads, including interrupted transfers. Limited links disable previews.")}</small>
         </label>
-        <label><input type="checkbox" name="credit" /> Show Powered by BharatBox on this link</label>
+        <label><input type="checkbox" name="credit" />{" "}{tr("Show Powered by BharatBox on this link")}</label>
         <button className="primary justify-self-start" disabled={busy || !shares}>{tr("Create share link")}</button>
       </form>
       {created && <div className="mb-4 grid gap-2">
         <label className="grid gap-1">{tr("Share link")}
           <input readOnly value={created.link} onFocus={event => event.currentTarget.select()} />
         </label>
-        <p className="text-sm">Save the link now. BharatBox displays it once.</p>
+        <p className="text-sm">{tr("Save the link now. BharatBox displays it once.")}</p>
         <button disabled={busy} onClick={()=>{const row=shares?.find(share=>share.id===created.id);if(row)revoke(row);}}>{tr("Undo share creation")}</button>
         {typeof navigator !== 'undefined' && navigator.clipboard && (
           <button type="button" className="justify-self-start underline" onClick={() => void navigator.clipboard.writeText(created.link)
@@ -107,21 +107,21 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
       </div>}
       {message && <p role="status" className="mb-3">{message}</p>}
       <h4 className="mb-2 font-semibold">{tr("Share links")}</h4>
-      {creating&&<p role="status">Creating share… Link available after confirmation.</p>}
+      {creating&&<p role="status">{tr("Creating share… Link available after confirmation.")}</p>}
       {shares ? shares.length ? (
         <ul className="grid gap-2">
           {shares.map(share => (
             <li className="panel flex flex-wrap items-center justify-between gap-2 rounded-lg p-3" key={share.id}>
               <div className="text-sm">
                 <p>{share.passwordProtected ? 'Password protected' : 'Anyone with the link'}</p>
-                {share.downloadLimit && <p>{share.downloads} / {share.downloadLimit} downloads</p>}
+                {share.downloadLimit && <p>{share.downloads} / {share.downloadLimit}{" "}{tr("downloads")}</p>}
                 <p>{share.expiresAt ? 'Expires ' + new Date(share.expiresAt).toLocaleString() : 'No expiration'}</p>
               </div>
               <button disabled={busy} onClick={()=>revoke(share)}>{tr("Revoke link")}</button>
             </li>
           ))}
         </ul>
-      ) : <p>No share links yet.</p> : !error && <p role="status">Loading share links…</p>}
+      ) : <p>{tr("No share links yet.")}</p> : !error && <p role="status">{tr("Loading share links…")}</p>}
     </DriveDialog>
   );
 }

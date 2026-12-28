@@ -1,4 +1,5 @@
 'use client';
+import {useWorkspaceText} from './workspace-language';
 import {useEffect,useState} from 'react';
 import {request} from './api';
 import {activityCsv,type ActivityRecord} from './activity-export';
@@ -16,6 +17,7 @@ export function HealthWarnings({alerts,freePercent=10}:{alerts:string[];freePerc
   return alerts.map(code=><p role="alert" key={code}>{code==='space'?`Storage below ${freePercent}% free. Check the destination before uploading.`:labels[code]??'Check server health.'}</p>);
 }
 export function ActivityPolicy(){
+  const tr=useWorkspaceText();
   const [policy,setPolicy]=useState<Policy>();
   const [notice,setNotice]=useState('');
   const [after,setAfter]=useState('0');
@@ -49,26 +51,26 @@ export function ActivityPolicy(){
       setExported([]);setNotice('Export confirmed. This page is eligible for configured pruning.');
     }catch{setNotice('Confirmation failed. No new deletion authorization was recorded.');}finally{setBusy(false);}
   }
-  return <details><summary>Activity retention</summary>
-    <p>Each hour, move up to 2,000 older records to a separate archive in this database. Either limit triggers archival. Archived records are retained unless you enable pruning and confirm the downloaded export. Unconfirmed records are never pruned.</p>
+  return <details><summary>{tr("Activity retention")}</summary>
+    <p>{tr("Each hour, move up to 2,000 older records to a separate archive in this database. Either limit triggers archival. Archived records are retained unless you enable pruning and confirm the downloaded export. Unconfirmed records are never pruned.")}</p>
     {policy&&<form key={JSON.stringify(policy)} onSubmit={e=>{
       e.preventDefault();const fields=new FormData(e.currentTarget);
       void save({days:Number(fields.get('days')),count:Number(fields.get('count')),prune:fields.has('prune')?{days:Number(fields.get('pruneDays')),count:Number(fields.get('pruneCount'))}:null});
     }}>
       <p>{policy.disabled?'Automatic archive off':'Automatic archive on'}</p>
-      <label>Days <input name="days" type="number" min="1" max="3650" required defaultValue={policy.days??90}/></label>
-      <label>Recent records <input name="count" type="number" min="100" max="10000000" required defaultValue={policy.count??10000}/></label>
-      <label><input name="prune" type="checkbox" defaultChecked={!!policy.prune}/> Permanently remove exported records when an archive limit is exceeded</label>
-      <label>Archive days <input name="pruneDays" type="number" min="1" max="3650" required defaultValue={policy.prune?.days??365}/></label>
-      <label>Archive records <input name="pruneCount" type="number" min="100" max="10000000" required defaultValue={policy.prune?.count??100000}/></label>
-      <button type="submit">Save limits</button>
-      <button type="button" onClick={()=>void save({disabled:true})}>Turn off</button>
+      <label>{tr("Days")}{" "}<input name="days" type="number" min="1" max="3650" required defaultValue={policy.days??90}/></label>
+      <label>{tr("Recent records")}{" "}<input name="count" type="number" min="100" max="10000000" required defaultValue={policy.count??10000}/></label>
+      <label><input name="prune" type="checkbox" defaultChecked={!!policy.prune}/>{" "}{tr("Permanently remove exported records when an archive limit is exceeded")}</label>
+      <label>{tr("Archive days")}{" "}<input name="pruneDays" type="number" min="1" max="3650" required defaultValue={policy.prune?.days??365}/></label>
+      <label>{tr("Archive records")}{" "}<input name="pruneCount" type="number" min="100" max="10000000" required defaultValue={policy.prune?.count??100000}/></label>
+      <button type="submit">{tr("Save limits")}</button>
+      <button type="button" onClick={()=>void save({disabled:true})}>{tr("Turn off")}</button>
     </form>}
-    <button type="button" disabled={busy||exported.length>0} onClick={()=>void archive('json')}>Export next archived page (JSON)</button>
-    <button type="button" disabled={busy||exported.length>0} onClick={()=>void archive('csv')}>Export next archived page (CSV)</button>
-    {exported.length>0&&<><button type="button" disabled={busy} onClick={()=>void acknowledge()}>I verified my saved export — allow pruning of this page</button>
-      <button type="button" disabled={busy} onClick={()=>{setExported([]);setAfter('0');setNotice('Page not confirmed. Restarting export; records remain protected.');}}>Do not confirm</button></>}
-    <button type="button" disabled={busy||exported.length>0} onClick={()=>{setAfter('0');setNotice('Next export starts at the beginning.');}}>Restart export</button>
+    <button type="button" disabled={busy||exported.length>0} onClick={()=>void archive('json')}>{tr("Export next archived page (JSON)")}</button>
+    <button type="button" disabled={busy||exported.length>0} onClick={()=>void archive('csv')}>{tr("Export next archived page (CSV)")}</button>
+    {exported.length>0&&<><button type="button" disabled={busy} onClick={()=>void acknowledge()}>{tr("I verified my saved export — allow pruning of this page")}</button>
+      <button type="button" disabled={busy} onClick={()=>{setExported([]);setAfter('0');setNotice('Page not confirmed. Restarting export; records remain protected.');}}>{tr("Do not confirm")}</button></>}
+    <button type="button" disabled={busy||exported.length>0} onClick={()=>{setAfter('0');setNotice('Next export starts at the beginning.');}}>{tr("Restart export")}</button>
     <p role="status">{notice}</p>
   </details>;
 }

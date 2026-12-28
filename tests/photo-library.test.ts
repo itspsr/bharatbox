@@ -102,3 +102,14 @@ test('Local AI import retains ranked current-library IDs only and rejects oversi
   const groups=groupGallery([make({id:'b'}),make({id:'a',capturedAt:date(2020,1,1)})],now,'local-ai',72);
   assert.deepEqual([...groups.values()][0].map(p=>p.id),['b','a']);
 });
+
+test('20,000 unique digest catalog and archived-only copies do not inflate the duplicate estimate',()=>{
+  const items=Array.from({length:20000},(_,i)=>make({id:String(i),digest:'digest-'+i}));
+  items.push(make({id:'archived',digest:'digest-0',archived:true}));
+  items.push(make({id:'visible',digest:'digest-1',bytes:'512'}));
+  const summary=duplicateSummary(items);
+  assert.equal(summary.groups,2);
+  assert.equal(summary.copies,1);
+  assert.equal(summary.extraBytes,512n);
+  assert.equal(summary.counts.size,20000);
+});

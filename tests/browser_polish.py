@@ -86,6 +86,13 @@ with sync_playwright() as playwright:
     expect(page.get_by_role('button',name='नया नोट',exact=True)).to_be_visible()
     page.get_by_role('button',name='English',exact=True).click()
     expect(page.get_by_role('button',name='New note',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Photos',exact=True).click()
+    page.get_by_role('button',name='हिन्दी',exact=True).click()
+    expect(page.get_by_label('फ़ोटो संग्रह')).to_be_visible()
+    expect(page.get_by_role('option',name='वीडियो',exact=True)).to_have_count(1)
+    page.get_by_role('button',name='Hinglish',exact=True).click()
+    expect(page.get_by_label('Photo collection')).to_be_visible()
+    page.get_by_role('button',name='English',exact=True).click()
     # Real WebDAV upload must appear in the authenticated Drive and Photos UI.
     credential=context.request.post(base+'/api/auth/webdav',headers={'Origin':base},data={'label':'Chromium WebDAV fixture'})
     assert credential.status==201

@@ -130,7 +130,7 @@ export function VersionsDialog({ item, onClose, onChange, onUpload, uploading, p
           if (file) onUpload(file, item);
         }} />
       </label>
-      {progress !== undefined && <progress aria-label="Version upload progress" value={progress} max={100} className="mb-3 w-full" />}
+      {progress !== undefined && <progress aria-label={tr("Version upload progress")} value={progress} max={100} className="mb-3 w-full" />}
       {versions ? (
         <ul className="grid gap-3">
           {versions.map(version => (
@@ -144,7 +144,7 @@ export function VersionsDialog({ item, onClose, onChange, onUpload, uploading, p
             </li>
           ))}
         </ul>
-      ) : !error && <p role="status">Loading versions…</p>}
+      ) : !error && <p role="status">{tr("Loading versions…")}</p>}
     </DriveDialog>
   );
 }

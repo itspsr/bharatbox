@@ -74,7 +74,7 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
     controls = (
       <div aria-labelledby="recovery-heading" className="grid gap-3">
         <h4 id="recovery-heading" className="text-lg font-semibold">{tr("Recovery codes")}</h4>
-        <p>Store these codes somewhere safe before closing this screen. Each code can be used once to sign in.</p>
+        <p>{tr("Store these codes somewhere safe before closing this screen. Each code can be used once to sign in.")}</p>
         <ul className="grid gap-2 sm:grid-cols-2">
           {recoveryCodes.map(code => <li key={code}><code>{code}</code></li>)}
         </ul>
@@ -88,10 +88,10 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
         onAccountChange({ ...account, totp_enabled: false });
         setSessions(await loadSessions());
       })}>
-        <p>Two-factor authentication is enabled.</p>
+        <p>{tr("Two-factor authentication is enabled.")}</p>
         <label className="grid gap-1">{tr("Password")}<input name="password" type="password" autoComplete="current-password" required /></label>
         <label className="grid gap-1">{tr("Authenticator or recovery code")}<input name="code" maxLength={64} autoComplete="one-time-code" required /></label>
-        <button disabled={busy} className="primary justify-self-start">Disable two-factor authentication</button>
+        <button disabled={busy} className="primary justify-self-start">{tr("Disable two-factor authentication")}</button>
       </form>
     );
   } else if (enrollment) {
@@ -103,12 +103,12 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
         onAccountChange({ ...account, totp_enabled: true });
         setSessions(await loadSessions());
       })}>
-        <p>Add the setup key to your authenticator app, then enter the six-digit code it generates.</p>
+        <p>{tr("Add the setup key to your authenticator app, then enter the six-digit code it generates.")}</p>
         <label className="grid gap-1">{tr("Setup key")}<input readOnly value={enrollment.secret} className="font-mono" /></label>
-        {enrollment.uri.startsWith('otpauth://totp/') && <a href={enrollment.uri} className="underline">Open authenticator app</a>}
+        {enrollment.uri.startsWith('otpauth://totp/') && <a href={enrollment.uri} className="underline">{tr("Open authenticator app")}</a>}
         <label className="grid gap-1">{tr("Authenticator code")}<input name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" required /></label>
         <div className="flex flex-wrap gap-2">
-          <button disabled={busy} className="primary">Enable two-factor authentication</button>
+          <button disabled={busy} className="primary">{tr("Enable two-factor authentication")}</button>
           <button disabled={busy} type="button" onClick={() => { setEnrollment(undefined); setError(''); }}>{tr("Close setup")}</button>
         </div>
       </form>
@@ -119,7 +119,7 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
         setEnrollment(await request<Enrollment>('auth/totp/setup', 'POST', { password: values.get('password') }));
       })}>
         <label className="grid gap-1">{tr("Password")}<input name="password" type="password" autoComplete="current-password" required /></label>
-        <button disabled={busy} className="primary justify-self-start">Set up two-factor authentication</button>
+        <button disabled={busy} className="primary justify-self-start">{tr("Set up two-factor authentication")}</button>
       </form>
     );
   }
@@ -141,7 +141,7 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
       <ConnectPhone />
       <WebdavSettings/>
       {account.is_admin&&<AdminHealth/>}
-      <details className="my-4"><summary>BharatBox · Updates</summary>
+      <details className="my-4"><summary>{tr("BharatBox · Updates")}</summary>
         <p>Check karne par browser GitHub se release list maangega. Update se pehle backup lo.</p>
         <button onClick={checkVersion}>{tr("Check GitHub releases")}</button> <span role="status">{version}</span>
         <a className="underline" href="https://github.com/itspsr/bharatbox/releases" rel="noreferrer" target="_blank">{tr("Release notes")}</a>
@@ -161,7 +161,7 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
                 <div>
                   <p className="font-medium">{session.current ? 'Current session' : 'Signed-in session'}</p>
                   <p className="text-sm">{session.device??'Older session'}{session.lastSeenAt?' · Last seen '+dateLabel(session.lastSeenAt):''}</p>
-                  <p className="text-sm">Started {dateLabel(session.createdAt)} · Expires {dateLabel(session.expiresAt)}</p>
+                  <p className="text-sm">{tr("Started")}{" "}{dateLabel(session.createdAt)} · Expires {dateLabel(session.expiresAt)}</p>
                 </div>
                 {!session.current && <button className="underline" disabled={busy} onClick={() => void action(async () => {
                   await request('auth/sessions/' + encodeURIComponent(session.id), 'DELETE');
@@ -175,7 +175,7 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
       </section>
       <section>
         <h3 className="font-semibold">{tr("Account activity")}</h3>
-        <p>Last 100 changes, including automated updates.</p>
+        <p>{tr("Last 100 changes, including automated updates.")}</p>
         <button className="underline" disabled={busy} onClick={() => void action(async () => {
           setActivity(await request<typeof activity>('auth/activity'));
         })}>{tr("Load latest activity")}</button>
@@ -186,9 +186,7 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
       {account.is_admin && <QuotaSettings />}
       <footer className="mt-6 border-t pt-4 text-sm">
         <h3 className="font-semibold">{tr("About BharatBox")}</h3>
-        <a className="inline-block py-2 underline underline-offset-4" href="https://github.com/itspsr/bharatbox" target="_blank" rel="noopener noreferrer">
-          Enjoying BharatBox? Star it on GitHub
-        </a>
+        <a className="inline-block py-2 underline underline-offset-4" href="https://github.com/itspsr/bharatbox" target="_blank" rel="noopener noreferrer">{tr("Enjoying BharatBox? Star it on GitHub")}</a>
       </footer>
     </section>
   );

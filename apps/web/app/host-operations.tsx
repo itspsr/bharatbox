@@ -40,8 +40,8 @@ export function HostOperations(){
   return <section className="panel rounded-xl p-4 grid gap-3" aria-labelledby="host-backup-title">
     <h3 id="host-backup-title" className="font-semibold">{tr("Backup and recovery")}</h3>
     <p role="status">{state?.connected?'Host service connected':state?'Host service not connected. Configure it locally using the backup guide.':'Loading host status…'}</p>
-    <p>Backup destination and credentials are managed on your host. Restore creates a new verified folder, not an overwrite of your live server.</p>
-    <label><input type="checkbox" checked={state?.scheduled??false} disabled={busy||(!state?.scheduled&&(!state?.connected||!state.backup))} onChange={e=>void schedule(e.target.checked)}/> Automatic daily backup and weekly repository check</label>
+    <p>{tr("Backup destination and credentials are managed on your host. Restore creates a new verified folder, not an overwrite of your live server.")}</p>
+    <label><input type="checkbox" checked={state?.scheduled??false} disabled={busy||(!state?.scheduled&&(!state?.connected||!state.backup))} onChange={e=>void schedule(e.target.checked)}/>{" "}{tr("Automatic daily backup and weekly repository check")}</label>
     <div className="flex flex-wrap gap-2">
       <button disabled={!available||!state?.backup} onClick={()=>void operate('backup')}>{tr("Back up now")}</button>
       <button disabled={!available||!state?.backup} onClick={()=>void operate('check')}>{tr("Check repository")}</button>
@@ -49,16 +49,16 @@ export function HostOperations(){
     </div>
     <details><summary>{tr("Restore a verified copy")}</summary>
       <label className="grid">{tr("Snapshot")}<select value={snapshot} onChange={e=>setSnapshot(e.target.value)}><option value="">{tr("Choose snapshot")}</option>{snapshots.map(row=><option key={row.id} value={row.id}>{new Date(row.time).toLocaleString()} · {row.id.slice(0,12)}</option>)}</select></label>
-      <label><input type="checkbox" checked={selective} onChange={e=>setSelective(e.target.checked)}/> Export selected file versions instead of full workspace</label>
-      {selective&&<label className="grid">File version IDs from the snapshot catalog (comma-separated)<textarea value={versions} maxLength={3800} onChange={e=>setVersions(e.target.value)} rows={3}/></label>}
+      <label><input type="checkbox" checked={selective} onChange={e=>setSelective(e.target.checked)}/>{" "}{tr("Export selected file versions instead of full workspace")}</label>
+      {selective&&<label className="grid">{tr("File version IDs from the snapshot catalog (comma-separated)")}<textarea value={versions} maxLength={3800} onChange={e=>setVersions(e.target.value)} rows={3}/></label>}
       <button disabled={!available||!state?.recover||!snapshot||(selective&&!versions.trim())} onClick={()=>void operate('recover')}>{tr("Restore into new folder")}</button>
     </details>
     <details><summary>{tr("Health notifications")}</summary>
-      <p>Configure Telegram, email or webhook privately on the host. This button sends a real test through configured providers.</p>
+      <p>{tr("Configure Telegram, email or webhook privately on the host. This button sends a real test through configured providers.")}</p>
       <button disabled={!available||!state?.alerts} onClick={()=>void operate('test-alerts')}>{tr("Send test alert")}</button>
     </details>
     <details><summary>{tr("Safe update")}</summary>
-      <p>Use only a candidate prepared and authorized on the host. The updater verifies a separate recovery copy before replacing the running service.</p>
+      <p>{tr("Use only a candidate prepared and authorized on the host. The updater verifies a separate recovery copy before replacing the running service.")}</p>
       <button disabled={!available||!state?.update} onClick={()=>void operate('update')}>{tr("Run prepared update")}</button>
     </details>
     {message&&<p role="status">{message}</p>}

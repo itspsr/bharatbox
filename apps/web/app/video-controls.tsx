@@ -1,10 +1,12 @@
 'use client';
+import {useWorkspaceText} from './workspace-language';
 
 import {useEffect,useState} from 'react';
 import {request} from './api';
 
 type Job={status:'unavailable'|'queued'|'running'|'ready'|'failed';progress?:number;failure_code?:string|null;duration?:number;width?:number;height?:number;space_saver?:boolean};
 export function VideoControls({id}:{id:string}){
+  const tr=useWorkspaceText();
   const [job,setJob]=useState<Job>();
   const [preview,setPreview]=useState(false);
   const [message,setMessage]=useState('');
@@ -34,13 +36,13 @@ export function VideoControls({id}:{id:string}){
       src={preview?'/api/'+path+'preview':'/api/drive/files/'+id+'/video'}/>
     {ready&&<div>
       <button onClick={()=>setPreview(!preview)}>{preview?'Play original':'Play smaller preview'}</button>
-      <p>{job.width} × {job.height} · {Math.ceil(job.duration??0)} s original · {job.space_saver?'Space Saver':'Standard'} preview</p>
+      <p>{job.width} × {job.height} · {Math.ceil(job.duration??0)} s original · {job.space_saver?'Space Saver':'Standard'}{" "}{tr("preview")}</p>
     </div>}
     {!stopped&&(job?.status==='queued'||job?.status==='running')&&<div>
       <span role="status">{job.status==='queued'?'Preview queued':'Making preview '+job.progress+'%'}</span>
       <button onClick={()=>void request(path+'job','DELETE').then(()=>{
         setStopped(true);setMessage('Preview cancelled. Original kept.');
-      }).catch(()=>setMessage('Could not cancel. Reopen the video to check its status.'))}>Cancel preview</button>
+      }).catch(()=>setMessage('Could not cancel. Reopen the video to check its status.'))}>{tr("Cancel preview")}</button>
     </div>}
     {job?.status==='failed'&&<p>{job.failure_code==='missing_tool'?'Preview unavailable: the server needs FFmpeg and FFprobe. Download the original or ask your administrator to check the worker.':'Preview unavailable. Download the original to watch it offline.'}</p>}
     {message&&<p role="status">{message}</p>}

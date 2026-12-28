@@ -127,24 +127,19 @@ export function matchesCollection(photo: Photo, filter: string, counts: Readonly
 }
 
 export function duplicateSummary(photos: Photo[]) {
+  // Count digests first. The common case (every photo unique) should not
+  // allocate an array for every hash or keep a second copy of the catalog.
   const counts = new Map<string,number>();
-  const visible = new Map<string,Photo[]>();
-  for (const photo of photos) {
-    if(!photo.digest)continue;
-    counts.set(photo.digest,(counts.get(photo.digest)??0)+1);
-    if(photo.archived)continue;
-    const group=visible.get(photo.digest)??[];
-    group.push(photo);visible.set(photo.digest,group);
-  }
+  for(const photo of photos)if(photo.digest)counts.set(photo.digest,(counts.get(photo.digest)??0)+1);
+  const firstVisible=new Set<string>();
   let extraBytes=BigInt(0), copies=0, groups=0;
-  for(const [hash,group] of visible){
-    if((counts.get(hash)??0)<2)continue;
-    groups++;
-    // Keep at least one visible copy in the estimate, even if a copy is archived.
-    for(const photo of group.slice(1)){
-      if(/^\d+$/.test(photo.bytes)) extraBytes+=BigInt(photo.bytes);
-      copies++;
-    }
+  for(const photo of photos){
+    const hash=photo.digest;
+    if(!hash||photo.archived||(counts.get(hash)??0)<2)continue;
+    if(!firstVisible.has(hash)){firstVisible.add(hash);groups++;continue;}
+    // Keep at least one visible original, even when another is archived.
+    if(/^\d+$/.test(photo.bytes))extraBytes+=BigInt(photo.bytes);
+    copies++;
   }
   return {counts,extraBytes,copies,groups};
 }

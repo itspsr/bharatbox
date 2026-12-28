@@ -45,11 +45,19 @@ function sizeText(bytes:bigint) {
   return mib>=1024 ? (mib/1024).toFixed(2)+' GiB' : mib>=1 ? mib.toFixed(1)+' MiB' : bytes.toLocaleString()+' B';
 }
 
+type GalleryRowRender=(key:string,list:Photo[],columns:number,rowHeight:number)=>React.ReactNode;
+const GalleryRow=memo(function GalleryRow({sectionKey,list,row,columns,rowHeight,render}:{
+  sectionKey:string;list:Photo[];row:number;columns:number;rowHeight:number;render:GalleryRowRender;
+}){
+  return <div style={{height:rowHeight+5}}>{render(sectionKey,list.slice(row*columns,(row+1)*columns),columns,rowHeight)}</div>;
+});
+
 // The scroll track keeps the full height, but only nearby rows mount thumbnails.
 // Recalculate on changes to the viewport, collection, grid density or header.
-function GalleryWindow({sections,gridSize,render,timeline,restoreOffset,catalogLoading}:{
+function GalleryWindow({sections,gridSize,render,heading,timeline,restoreOffset,catalogLoading}:{
   sections:Map<string,Photo[]>;gridSize:string;timeline:boolean;restoreOffset:number;catalogLoading:boolean;
-  render:(key:string,list:Photo[],columns:number,rowHeight:number)=>React.ReactNode;
+  render:GalleryRowRender;
+  heading:(key:string)=>React.ReactNode;
 }){
   const root=useRef<HTMLDivElement>(null);
   const restored=useRef(false);
@@ -115,6 +123,7 @@ function GalleryWindow({sections,gridSize,render,timeline,restoreOffset,catalogL
   const start=Math.max(0,y-stride);
   const end=Math.max(0,y)+height+stride+galleryStep(height);
   const mounted=[];
+  // Stable memoized rows avoid recreating unchanged tiles as the window moves.
   // Binary search also bounds work for thousands of one-photo days.
   let first=0,last=layout.groups.length;
   while(first<last){
@@ -125,9 +134,15 @@ function GalleryWindow({sections,gridSize,render,timeline,restoreOffset,catalogL
     const {key,list,top}=layout.groups[i];
     if(top>end)break;
     const offset=Math.max(0,Math.floor((start-top-48)/stride));
-    const count=Math.max(1,Math.ceil((end-top)/stride)-offset);
-    mounted.push(<section key={key} style={{top:top+offset*stride}}>
-      {render(key,list.slice(offset*columns,(offset+count)*columns),columns,rowHeight)}
+    const totalRows=Math.ceil(list.length/columns);
+    const endRow=Math.min(totalRows,Math.max(offset+1,Math.ceil((end-top-48)/stride)));
+    const rows=[];
+    for(let row=offset;row<endRow;row++){
+      rows.push(<GalleryRow key={row} sectionKey={key} list={list} row={row} columns={columns} rowHeight={rowHeight} render={render}/>);
+    }
+    mounted.push(<section key={key} style={{top:top+offset*stride+(offset?48:0)}}>
+      {offset===0&&heading(key)}
+      {rows}
     </section>);
   }
   return <div className="bb-gallery-window" ref={root} style={{height:layout.total}} data-photo-timeline={timeline} data-gallery-complete={!catalogLoading}>
@@ -138,14 +153,15 @@ function GalleryWindow({sections,gridSize,render,timeline,restoreOffset,catalogL
 const GalleryTile=memo(function GalleryTile({photo,selectionMode,selected,duplicates,copies,activate}:{
   photo:Photo;selectionMode:boolean;selected:boolean;duplicates:boolean;copies:number;activate:(photo:Photo)=>void;
 }){
-  if(photo.media==='video')return <button className="bb-asset" aria-pressed={selectionMode?selected:undefined} onClick={()=>activate(photo)}><strong>{selectionMode?(selected?'✓ Selected':'○ Select'):'▶ Play video'}</strong><span>{photo.name}</span></button>;
-  if(photo.media!=='photo')return <a className="bb-asset" download href={'/api/drive/files/'+photo.id}><strong>▤ Document</strong><span>{photo.name}</span><small>Download ↓</small></a>;
+  const tr=useWorkspaceText();
+  if(photo.media==='video')return <button className="bb-asset" aria-pressed={selectionMode?selected:undefined} onClick={()=>activate(photo)}><strong>{tr(selectionMode?(selected?'✓ Selected':'○ Select'):'▶ Play video')}</strong><span>{photo.name}</span></button>;
+  if(photo.media!=='photo')return <a className="bb-asset" download href={'/api/drive/files/'+photo.id}><strong>{tr("▤ Document")}</strong><span>{photo.name}</span><small>{tr("Download ↓")}</small></a>;
   return <button aria-label={photo.name} title={photo.name} aria-pressed={selectionMode?selected:undefined} onClick={()=>activate(photo)}>
     <Thumbnail src={thumbnail(photo.id)} blurhash={photo.blurhash} color={photo.color}/>
     {selectionMode&&<span className="bb-select-mark" aria-hidden="true">{selected?'✓':'○'}</span>}
     {duplicates&&<span className="bb-copy-name">{photo.name}</span>}
     {photo.labels.includes('favourites')&&<span className="bb-heart">♥</span>}
-    {copies>1&&<small>{copies} copies</small>}
+    {copies>1&&<small>{copies}{" "}{tr("copies")}</small>}
   </button>;
 });
 
@@ -195,7 +211,29 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
   const searchGroups=useMemo(()=>Object.fromEntries(Object.entries(personNames)
     .filter(([index,label])=>label.trim()&&groups[Number(index)])
     .map(([index,label])=>[label,groups[Number(index)]])),[groups,personNames]);
-  const includes=(p:Photo,key:string)=>matchesCollection(p,key,counts,matches,now);
+  // Shelves only need counts and one cover. Do not allocate another list
+  // of full photo records per collection on every optimistic UI update.
+  const shelves=useMemo(()=>{
+    const result=new Map<string,{count:number;cover?:Photo}>();
+    for(const [key] of collections)result.set(key,{count:0});
+    for(const p of photos){
+      for(const [key] of collections){
+        if(!matchesCollection(p,key,counts,matches,now))continue;
+        const entry=result.get(key)!;
+        entry.count++;
+        if(!entry.cover&&p.media==='photo'&&key!=='archived')entry.cover=p;
+      }
+    }
+    return result;
+  },[photos,counts,matches,now]);
+  const albumShelves=useMemo(()=>{
+    const result=new Map<string,{count:number;cover:Photo}>();
+    for(const p of pictures)for(const id of p.albums){
+      const entry=result.get(id);
+      if(entry)entry.count++;else result.set(id,{count:1,cover:p});
+    }
+    return result;
+  },[pictures]);
   const visible=useMemo(()=>{
     if(['collections','trash','incoming'].includes(filter))return [];
     const match=metadataMatcher(query,albums,now,searchGroups);
@@ -214,9 +252,10 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
     ...photos.map(p=>String(takenDate(p).getFullYear())),
     ...collections.filter(([key])=>photos.some(p=>p.labels.includes(key))).map(([,label])=>label)])].slice(0,30),[albums,photos]);
   const memoryCards=useMemo(()=>memories.map(([key,label])=>{
-    const members=pictures.filter(p=>memoryMatches(p,key,now));
-    return {key,label,members};
-  }).filter(card=>card.members.length>0),[pictures,now]);
+    let count=0,cover:Photo|undefined;
+    for(const p of pictures)if(memoryMatches(p,key,now)){count++;cover??=p;}
+    return {key,label,count,cover};
+  }).filter(card=>card.count>0),[pictures,now]);
   useEffect(()=>{
     if(filter!=='trash')return;
     let current=true;
@@ -319,12 +358,12 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
       <datalist id="photo-suggestions">{suggestionNames.map(name=><option key={name} value={name}/>)}</datalist></>}
     </div>
     <div className="bb-collections">{[['','Timeline'],['collections','Collections'],['people','People'],['incoming','Shared with me'],['trash','Trash']].map(([value,label])=>
-      <button key={value} disabled={busy} aria-pressed={value===filter} onClick={()=>choose(value)}>{label}</button>)}</div>
+      <button key={value} disabled={busy} aria-pressed={value===filter} onClick={()=>choose(value)}>{tr(label)}</button>)}</div>
     {filter==='incoming' ? <Incoming/> : filter==='trash' ? <section className="grid gap-3">
-      <h3>Photo &amp; video Trash</h3>
-      <p>Items remain recoverable. For photos inside a trashed folder, restore the folder in Drive.</p>
+      <h3>{tr("Photo & video Trash")}</h3>
+      <p>{tr("Items remain recoverable. For photos inside a trashed folder, restore the folder in Drive.")}</p>
       {trashError && <p role="alert">{trashError}</p>}
-      {!trash.length&&!trashError&&<p>No individually trashed photos or videos.</p>}
+      {!trash.length&&!trashError&&<p>{tr("No individually trashed photos or videos.")}</p>}
       {trash.map(item=><div className="panel rounded-xl p-3 flex flex-wrap justify-between items-center gap-2" key={item.id}>
         <span className="break-all">{item.name}</span><button disabled={busy} onClick={()=>void run(async()=>{
           await request('drive/items/'+item.id+'/restore','POST');setTrash(old=>old.filter(row=>row.id!==item.id));setUndoIds(old=>old.filter(id=>id!==item.id));setMessage('Restored '+item.name);
@@ -335,31 +374,31 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
     {!filter&&!query&&!memoryHidden&&memoryCards.length>0&&<section aria-label={tr("Memories")}>
       <div className="flex items-center justify-between gap-2"><h3>{tr("Memories")}</h3><button onClick={()=>setMemoryHidden(true)}>{tr("Hide for this visit")}</button></div>
       <div className="bb-shelves">{memoryCards.map(card=><button key={card.key} onClick={()=>choose('memory:'+card.key)}>
-        <Thumbnail src={thumbnail(card.members[0].id)}/><b>{card.label}</b><small>{card.members.length}</small>
+        <Thumbnail src={thumbnail(card.cover!.id)}/><b>{tr(card.label)}</b><small>{card.count}</small>
       </button>)}</div>
     </section>}
     {(filter==='collections'||!filter&&!query) && <div>
-      <div className="flex items-center justify-between"><h3>{tr("Collections")}</h3><span>{pictures.length} photos</span></div>
+      <div className="flex items-center justify-between"><h3>{tr("Collections")}</h3><span>{pictures.length}{" "}{tr("photos")}</span></div>
       <div className="bb-shelves">{collections.map(([key,label,icon])=>{
-        const list=photos.filter(p=>includes(p,key));
-        const cover=list.find(p=>p.media==='photo' && key!=='archived');
+        const entry=shelves.get(key);
+        const cover=entry?.cover;
         return <button key={key} disabled={busy} onClick={()=>choose(key)}>
           {cover && <Thumbnail src={'/api/photos/'+cover.id+'/image?size=320'} blurhash={cover.blurhash} color={cover.color}/>}
-          <span aria-hidden="true">{icon}</span><b>{label}</b><small>{list.length}</small>
+          <span aria-hidden="true">{icon}</span><b>{tr(label)}</b><small>{entry?.count??0}</small>
         </button>;
       })}</div>
       {albums.length>0 && <><h3>{tr("My albums")}</h3><div className="bb-shelves">{albums.map(a=>{
-        const members=pictures.filter(p=>p.albums.includes(a.id));
+        const members=albumShelves.get(a.id);
         return <button key={a.id} disabled={busy} onClick={()=>choose(a.id)}>
-          {members.length>0 && <Thumbnail src={thumbnail(members[0].id)}/>}
-          <span>{a.shared?'↗':'▧'}</span><b>{a.name}</b><small>{members.length}</small>
+          {members && <Thumbnail src={thumbnail(members.cover.id)}/>}
+          <span>{a.shared?'↗':'▧'}</span><b>{a.name}</b><small>{members?.count??0}</small>
         </button>;
       })}</div></>}
     </div>}
     {(!filter||filter==='collections'||filter==='local-ai')&&<details className="panel rounded-xl p-3" open={filter==='local-ai'||undefined}>
       <summary>{tr("Offline AI search")}</summary>
-      <p>Import the ranked results from BharatBox’s optional local model command. No external AI service is required. Results can be wrong.</p>
-      <a className="underline" href="https://github.com/itspsr/bharatbox/tree/main/ai" target="_blank" rel="noreferrer">Generate a private ranking JSON</a>
+      <p>{tr("Import the ranked results from BharatBox’s optional local model command. No external AI service is required. Results can be wrong.")}</p>
+      <a className="underline" href="https://github.com/itspsr/bharatbox/tree/main/ai" target="_blank" rel="noreferrer">{tr("Generate a private ranking JSON")}</a>
       <label className="block">{tr("Import local ranking")}<input type="file" accept=".json,application/json" onChange={async e=>{
         const file=e.target.files?.[0];e.target.value='';if(!file)return;
         try{
@@ -370,24 +409,24 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
         }catch{setMessage('Choose a valid local ranking JSON under 1 MB.');}
       }}/></label>
       {localRanking&&<div className="bb-collections">
-        <button onClick={()=>choose('local-ai')}>View ranking: {localRanking.query}</button>
+        <button onClick={()=>choose('local-ai')}>{tr("View ranking:")}{" "}{localRanking.query}</button>
         <button onClick={()=>{setLocalRanking(null);choose('collections');}}>{tr("Clear private ranking")}</button>
       </div>}
-      {filter==='local-ai'&&localRanking&&<p>Query: {localRanking.query} · {visible.length} results still available</p>}
+      {filter==='local-ai'&&localRanking&&<p>{tr("Query:")}{" "}{localRanking.query} · {visible.length}{" "}{tr("results still available")}</p>}
     </details>}
-    {filter.startsWith('memory:')&&<div className="flex items-center gap-3"><button onClick={()=>choose('')}>← Timeline</button><strong>{memories.find(([key])=>'memory:'+key===filter)?.[1]}</strong>
+    {filter.startsWith('memory:')&&<div className="flex items-center gap-3"><button onClick={()=>choose('')}>{tr("← Timeline")}</button><strong>{tr(memories.find(([key])=>'memory:'+key===filter)?.[1]??'')}</strong>
       {ordered.length>0&&<button onClick={()=>{setSelected(ordered[0].id);setZoom(false);setSlideshow(true);}}>{tr("Play memory")}</button>}</div>}
-    {filter==='archived'&&<p>Archived items are hidden from the timeline and discovery, not from Drive or albums and existing share links. This is not a locked folder.</p>}
-    {filter==='large-videos'&&<p>Videos of at least 100 MiB. Download or preview originals before moving them to Trash.</p>}
-    {filter==='older-screenshots'&&<p>Screenshots at least 90 days old, based on capture date or upload date when missing.</p>}
-    {filter==='duplicates'&&<p>{duplicateGroups} exact-match groups. {copies} extra unarchived copies, estimated {sizeText(extraBytes)} of originals. Review each copy below. Moving to Trash does not immediately free storage.</p>}
+    {filter==='archived'&&<p>{tr("Archived items are hidden from the timeline and discovery, not from Drive or albums and existing share links. This is not a locked folder.")}</p>}
+    {filter==='large-videos'&&<p>{tr("Videos of at least 100 MiB. Download or preview originals before moving them to Trash.")}</p>}
+    {filter==='older-screenshots'&&<p>{tr("Screenshots at least 90 days old, based on capture date or upload date when missing.")}</p>}
+    {filter==='duplicates'&&<p>{duplicateGroups}{" "}{tr("exact-match groups.")}{" "}{copies}{" "}{tr("extra unarchived copies, estimated")}{" "}{sizeText(extraBytes)}{" "}{tr("of originals. Review each copy below. Moving to Trash does not immediately free storage.")}</p>}
     {collections.some(c=>c[0]===filter) && <div className="flex flex-wrap items-center gap-3">
-      <button onClick={()=>choose('collections')}>← Collections</button>
-      <strong>{collections.find(c=>c[0]===filter)?.[1]} · {visible.length}</strong>
+      <button onClick={()=>choose('collections')}>{tr("← Collections")}</button>
+      <strong>{tr(collections.find(c=>c[0]===filter)?.[1]??'')} · {visible.length}</strong>
     </div>}
     {filter==='people' && <div className="grid gap-2">
-      <p>Import local face groups with consent. Matches may be wrong. Leaving Photos clears them.</p>
-      <a className="underline" href="https://github.com/itspsr/bharatbox/tree/main/ai" target="_blank" rel="noreferrer">How to generate people.json</a>
+      <p>{tr("Import local face groups with consent. Matches may be wrong. Leaving Photos clears them.")}</p>
+      <a className="underline" href="https://github.com/itspsr/bharatbox/tree/main/ai" target="_blank" rel="noreferrer">{tr("How to generate people.json")}</a>
       <input aria-label={tr("Import face groups")} type="file" accept=".json" onChange={async e=>{
         const file=e.target.files?.[0];e.target.value='';
         if(!file)return;
@@ -399,21 +438,21 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
       <div className="bb-collections">{groups.map((ids,i)=><button key={i} aria-pressed={person===i} onClick={()=>setPerson(i)}>
         {personNames[i]||'Group '+(i+1)} · {ids.length}</button>)}
         {!!groups.length && <button onClick={()=>{setGroups([]);setPerson(0);setPersonNames({});}}>{tr("Clear groups")}</button>}</div>
-      {groups.length>0&&<label>Private group label (this visit only)<input value={personNames[person]??''} maxLength={80} onChange={e=>setPersonNames(old=>({...old,[person]:e.target.value}))}/></label>}
+      {groups.length>0&&<label>{tr("Private group label (this visit only)")}<input value={personNames[person]??''} maxLength={80} onChange={e=>setPersonNames(old=>({...old,[person]:e.target.value}))}/></label>}
     </div>}
     <fieldset disabled={busy} className="flex flex-wrap items-center gap-2">
       <select aria-label={tr("Photo collection")} value={filter} onChange={e => choose(e.target.value)}>
         <option value="people">{tr("People")}</option><option value="">{tr("Timeline")}</option><option value="collections">{tr("Collections")}</option>
         {localRanking&&<option value="local-ai">{tr("Offline AI ranking")}</option>}
-        {memories.map(([key,label])=><option key={key} value={'memory:'+key}>{label}</option>)}
-        {collections.map(([key,label])=><option key={key} value={key}>{label}</option>)}
+        {memories.map(([key,label])=><option key={key} value={'memory:'+key}>{tr(label)}</option>)}
+        {collections.map(([key,label])=><option key={key} value={key}>{tr(label)}</option>)}
         {albums.map(a => <option value={a.id} key={a.id}>{a.name}</option>)}
       </select>
       <button onClick={() => void run()}>{tr("Refresh")}</button>
-      {filter!=='collections'&&<><button aria-pressed={selectionMode} onClick={()=>{setSelectionMode(!selectionMode);setSelectedIds(new Set());}}>{selectionMode?'Done selecting':'Select photos & videos'}</button>
+      {filter!=='collections'&&<><button aria-pressed={selectionMode} onClick={()=>{setSelectionMode(!selectionMode);setSelectedIds(new Set());}}>{tr(selectionMode?'Done selecting':'Select photos & videos')}</button>
         <label>{tr("Grid size")} <select value={gridSize} onChange={e=>setGridSize(e.target.value)}><option value="comfortable">{tr("Comfortable")}</option><option value="compact">{tr("Compact")}</option><option value="large">{tr("Large")}</option></select></label>
         {filter!=='duplicates'&&<label>{tr("Group by")} <select value={grouping} onChange={e=>{setGrouping(e.target.value);}}><option value="day">{tr("Day")}</option><option value="month">{tr("Month")}</option><option value="year">{tr("Year")}</option></select></label>}</>}
-      {pending.length > 0 && <button className="primary" onClick={() => void run(scan)}>Index {pending.length} photos</button>}
+      {pending.length > 0 && <button className="primary" onClick={() => void run(scan)}>{tr("Index")}{" "}{pending.length}{" "}{tr("photos")}</button>}
     </fieldset>
     <details className="bb-new"><summary>{tr("New album")}</summary>
     <form className="flex flex-wrap gap-2" onSubmit={e => {
@@ -428,13 +467,13 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
     </form></details>
     {album && <fieldset className="panel grid gap-2 rounded-xl p-4" disabled={busy}>
       <Readers key={album.id} id={album.id}/>
-      <p>Open a photo on the timeline to add it. Anyone with the link can see previews of current and future album contents, including updated file versions.</p>
+      <p>{tr("Open a photo on the timeline to add it. Anyone with the link can see previews of current and future album contents, including updated file versions.")}</p>
       <div className="flex flex-wrap gap-2">
-        <label>{tr("Expire after")} <select value={days} onChange={e=>setDays(Number(e.target.value))}>{[1,7,30].map(n=><option key={n} value={n}>{n} days</option>)}</select></label>
+        <label>{tr("Expire after")} <select value={days} onChange={e=>setDays(Number(e.target.value))}>{[1,7,30].map(n=><option key={n} value={n}>{n}{" "}{tr("days")}</option>)}</select></label>
         <button onClick={() => void run(async () => {
           const result = await request<{token:string}>('albums/' + album.id + '/share','POST',{days});
           setLink(location.origin + '/album#' + result.token);
-        })}>{album.shared ? 'Replace share link' : 'Create share link'}</button>
+        })}>{tr(album.shared ? 'Replace share link' : 'Create share link')}</button>
         {album.shared && <button onClick={() => void run(async () => {
           await request('albums/' + album.id + '/share','DELETE'); setLink('');
         })}>{tr("Revoke link")}</button>}
@@ -444,29 +483,28 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
           });
         }}>{tr("Delete album")}</button>
       </div>
-      {album.shared && album.expiresAt && <p>Expires {new Date(album.expiresAt).toLocaleString()}</p>}
-      {link && <label><input type="checkbox" checked={credit} onChange={e => setCredit(e.target.checked)} /> Show Powered by BharatBox on the copied link</label>}
+      {album.shared && album.expiresAt && <p>{tr("Expires")}{" "}{new Date(album.expiresAt).toLocaleString()}</p>}
+      {link && <label><input type="checkbox" checked={credit} onChange={e => setCredit(e.target.checked)} />{" "}{tr("Show Powered by BharatBox on the copied link")}</label>}
       {link && <button onClick={async()=>{try{await navigator.clipboard.writeText(credit ? link.replace('/album#', '/album?credit=1#') : link);setMessage('Copied link.');}catch{setMessage('Select the link and copy manually.');}}}>{tr("Copy link")}</button>}
       {link && <input aria-label={tr("Album share link")} readOnly value={credit ? link.replace('/album#', '/album?credit=1#') : link} onFocus={e => e.currentTarget.select()} />}
     </fieldset>}
     {status}
-    {jobs&&<details className="panel rounded-xl p-3"><summary>Photo processing · {jobs.counts.ready??0} ready</summary>
-      <p>{jobs.counts.queued??0} queued · {jobs.counts.running??0} processing · {jobs.counts.failed??0} failed</p>
-      <button onClick={()=>void request<{queued:number}>('photos/jobs/backfill','POST').then(r=>{setMessage(r.queued+' older photos queued');void loadJobs()}).catch(()=>setMessage('Could not queue older photos.'))}>Process older photos (up to 100)</button>
-      <button onClick={()=>void request('photos/jobs/pause','PUT',{paused:!jobs.paused}).then(loadJobs).catch(()=>setMessage('Could not change processing preference.'))}>{jobs.paused?'Resume older photos':'Pause older photos'}</button>
+    {jobs&&<details className="panel rounded-xl p-3"><summary>{tr("Photo processing ·")}{" "}{jobs.counts.ready??0}{" "}{tr("ready")}</summary>
+      <p>{jobs.counts.queued??0}{" "}{tr("queued ·")}{" "}{jobs.counts.running??0}{" "}{tr("processing ·")}{" "}{jobs.counts.failed??0}{" "}{tr("failed")}</p>
+      <button onClick={()=>void request<{queued:number}>('photos/jobs/backfill','POST').then(r=>{setMessage(r.queued+' older photos queued');void loadJobs()}).catch(()=>setMessage('Could not queue older photos.'))}>{tr("Process older photos (up to 100)")}</button>
+      <button onClick={()=>void request('photos/jobs/pause','PUT',{paused:!jobs.paused}).then(loadJobs).catch(()=>setMessage('Could not change processing preference.'))}>{tr(jobs.paused?'Resume older photos':'Pause older photos')}</button>
     </details>}
     {undoPhoto&&!active&&!movie&&<div className="bb-collections"><button disabled={busy} onClick={()=>void optimistic(undoPhoto,true)}>{tr("Undo photo change")}</button><button onClick={()=>setUndoPhoto(undefined)}>{tr("Dismiss")}</button></div>}
-    {undoIds.length>0 && <div className="bb-collections"><button disabled={busy} onClick={()=>void undoTrash()}>Undo move to Trash ({undoIds.length})</button><button onClick={()=>setUndoIds([])}>{tr("Dismiss")}</button></div>}
+    {undoIds.length>0 && <div className="bb-collections"><button disabled={busy} onClick={()=>void undoTrash()}>{tr("Undo move to Trash (")}{undoIds.length})</button><button onClick={()=>setUndoIds([])}>{tr("Dismiss")}</button></div>}
     {selectionMode&&<div className="bb-collections" role="group" aria-label={tr("Selected photos and videos")}>
-      <strong>{selectedIds.size} selected</strong><button disabled={busy||selectedIds.size===0} onClick={()=>void trashItems([...selectedIds])}>{tr("Move selected to Trash")}</button>
+      <strong>{selectedIds.size}{" "}{tr("selected")}</strong><button disabled={busy||selectedIds.size===0} onClick={()=>void trashItems([...selectedIds])}>{tr("Move selected to Trash")}</button>
       <button disabled={selectedIds.size===0} onClick={()=>setSelectedIds(new Set())}>{tr("Clear")}</button>
     </div>}
-    {catalogLoading&&photos.length>0&&<p role="status">Loading the remaining photo catalog…</p>}
+    {catalogLoading&&photos.length>0&&<p role="status">{tr("Loading the remaining photo catalog…")}</p>}
     {busy&&photos.length===0&&<div role="status" aria-label={tr("Loading photo library")} className="bb-mosaic">{Array.from({length:8},(_,i)=><span key={i} className="bb-photo-skeleton"/>)}</div>}
-    {!busy && filter!=="collections" && !visible.length && <p>No items in this collection.</p>}
-    {!pictures.length && !busy && <p>Upload JPEG, PNG, GIF or WebP files in Drive. Previews support up to 32 MiB and 50 megapixels.</p>}
-    <GalleryWindow sections={sections} catalogLoading={catalogLoading} gridSize={gridSize} timeline={!filter&&!query&&gridSize==='comfortable'&&grouping==='day'} restoreOffset={restoreOffset} render={(date,list,columns,rowHeight)=> <>
-      <h3>{filter==='duplicates'?'Exact match · '+(counts.get(date)??list.length)+' copies':date}</h3>
+    {!busy && filter!=="collections" && !visible.length && <p>{tr("No items in this collection.")}</p>}
+    {!pictures.length && !busy && <p>{tr("Upload JPEG, PNG, GIF or WebP files in Drive. Previews support up to 32 MiB and 50 megapixels.")}</p>}
+    <GalleryWindow sections={sections} catalogLoading={catalogLoading} gridSize={gridSize} timeline={!filter&&!query&&gridSize==='comfortable'&&grouping==='day'} restoreOffset={restoreOffset} heading={date=><h3>{filter==='duplicates'?'Exact match · '+(counts.get(date)??0)+' copies':tr(date)}</h3>} render={(_date,list,columns,rowHeight)=>
       <div className={'bb-mosaic bb-grid-'+gridSize}
         style={{gridTemplateColumns:'repeat('+columns+',minmax(0,1fr))',gridAutoRows:rowHeight}}
         onKeyDown={e=>{
@@ -482,13 +520,13 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
       }}>
         {list.map(p=><GalleryTile key={p.id} photo={p} selectionMode={selectionMode} selected={selectedIds.has(p.id)}
           duplicates={filter==='duplicates'} copies={p.digest?Number(counts.get(p.digest)??0):0} activate={activateTile}/>)}
-      </div></>}/>
+      </div>}/>
     {movie && <DriveDialog title={movie.name} onClose={()=>setMovie(null)} busy={false}>
       <VideoControls key={movie.id} id={movie.id}/>
       <div className="bb-collections">
         <a download href={'/api/drive/files/'+movie.id}>{tr("Download original")}</a>
         <button disabled={busy} onClick={()=>{const id=movie.id;setMovie(null);void trashItems([id]);}}>{tr("Move to Trash")}</button>
-        <button disabled={busy} onClick={()=>void run(async()=>{await request('collections/'+movie.id+'/archived','PUT',{enabled:!movie.archived});setMovie(null);setMessage(movie.archived?'Removed from archive.':'Archived.');})}>{movie.archived?'Unarchive':'Archive'}</button>
+        <button disabled={busy} onClick={()=>void run(async()=>{await request('collections/'+movie.id+'/archived','PUT',{enabled:!movie.archived});setMovie(null);setMessage(movie.archived?'Removed from archive.':'Archived.');})}>{tr(movie.archived?'Unarchive':'Archive')}</button>
       </div>
     </DriveDialog>}
     {active && sharing && <ShareDialog item={{...active,kind:'file',parent_id:null}} onClose={()=>setSharing(false)}/>}
@@ -497,15 +535,15 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
         if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}
       }}>
         <div className="bb-collections">
-          {ordered.length>1 && <button aria-pressed={slideshow} onClick={()=>setSlideshow(!slideshow)}>{slideshow?'Pause slideshow':'Slideshow'}</button>}
+          {ordered.length>1 && <button aria-pressed={slideshow} onClick={()=>setSlideshow(!slideshow)}>{tr(slideshow?'Pause slideshow':'Slideshow')}</button>}
           <button disabled={busy} onClick={()=>void trashItems([active.id])}>{tr("Move to Trash")}</button>
           <button disabled={busy} onClick={()=>{setSlideshow(false);void run(async()=>{
             await request('collections/'+active.id+'/archived','PUT',{enabled:!active.archived});
             setSelected('');setMessage(active.archived?'Removed from archive.':'Archived. Available under Archived or in Drive.');
-          });}}>{active.archived?'Unarchive':'Archive'}</button>
-          <button onClick={()=>step(-1)}>← Previous</button><button onClick={()=>step(1)}>Next →</button>
-          <button onClick={()=>setZoom(!zoom)}>{zoom?'Fit':'Zoom'}</button>
-          <button disabled={busy} aria-pressed={active.labels.includes('favourites')} onClick={()=>void optimistic({id:active.id,kind:'favourite',key:'favourites',enabled:!active.labels.includes('favourites')})}>{active.labels.includes('favourites')?'♥ Favourite':'♡ Favourite'}</button>
+          });}}>{tr(active.archived?'Unarchive':'Archive')}</button>
+          <button onClick={()=>step(-1)}>{tr("← Previous")}</button><button onClick={()=>step(1)}>{tr("Next →")}</button>
+          <button onClick={()=>setZoom(!zoom)}>{tr(zoom?'Fit':'Zoom')}</button>
+          <button disabled={busy} aria-pressed={active.labels.includes('favourites')} onClick={()=>void optimistic({id:active.id,kind:'favourite',key:'favourites',enabled:!active.labels.includes('favourites')})}>{tr(active.labels.includes('favourites')?'♥ Favourite':'♡ Favourite')}</button>
           <button disabled={busy} onClick={()=>setSharing(true)}>{tr("Share original")}</button>
           <a download href={'/api/drive/files/'+active.id}>{tr("Download")}</a>
         </div>
@@ -517,19 +555,17 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
       {active.width && <p>{active.width} × {active.height} {active.camera}</p>}
       {/^[0-9]+$/.test(active.bytes)&&<p>{sizeText(BigInt(active.bytes))}{active.folders?.length?' · '+active.folders.join(' / '):''}</p>}
       {active.latitude !== null && active.longitude !== null && <a className="underline" rel="noreferrer" target="_blank"
-        href={'https://www.openstreetmap.org/?mlat=' + active.latitude + '&mlon=' + active.longitude}>
-        View on OpenStreetMap (shares coordinates)
-      </a>}
+        href={'https://www.openstreetmap.org/?mlat=' + active.latitude + '&mlon=' + active.longitude}>{tr("View on OpenStreetMap (shares coordinates)")}</a>}
       {status}
       {undoPhoto&&<div className="bb-collections"><button disabled={busy} onClick={()=>void optimistic(undoPhoto,true)}>{tr("Undo photo change")}</button><button onClick={()=>setUndoPhoto(undefined)}>{tr("Dismiss")}</button></div>}
       <fieldset disabled={busy} className="mt-4 grid gap-2">
-        <legend>Collections &amp; albums</legend>
+        <legend>{tr("Collections & albums")}</legend>
         {collections.filter(([k])=>['selfies','portraits','documents'].includes(k)).map(([k,label])=>{
           const auto=active.labels.includes(k)&&!active.manual.includes(k);
           return <label key={k}><input type="checkbox" checked={active.labels.includes(k)} disabled={auto}
-            onChange={e=>{const enabled=e.target.checked;void run(()=>request('collections/'+active.id+'/'+k,'PUT',{enabled}));}}/> {label}{auto?' (automatic)':''}</label>;
+            onChange={e=>{const enabled=e.target.checked;void run(()=>request('collections/'+active.id+'/'+k,'PUT',{enabled}));}}/> {tr(label)}{auto?' (automatic)':''}</label>;
         })}
-        {!albums.length && <p>Create an album from the timeline first.</p>}
+        {!albums.length && <p>{tr("Create an album from the timeline first.")}</p>}
         {albums.map(a => <label key={a.id} className="flex items-center gap-2">
           <input type="checkbox" checked={active.albums.includes(a.id)} onChange={e => {
             void optimistic({id:active.id,kind:'album',key:a.id,enabled:e.target.checked});

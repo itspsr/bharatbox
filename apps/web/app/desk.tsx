@@ -1,10 +1,12 @@
 'use client';
+import {useWorkspaceText} from './workspace-language';
 import {useEffect,useRef,useState} from 'react';
 import {type Item,driveFilePath} from './drive-model';
 import {DriveDialog} from './drive-dialog';
 import {request} from './api';
 
 export function Mode(){
+  const tr=useWorkspaceText();
   const [dark,setDark]=useState(false);
   useEffect(()=>{
     let value=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
@@ -13,7 +15,7 @@ export function Mode(){
     const id=requestAnimationFrame(()=>setDark(value==='dark'));
     return ()=>cancelAnimationFrame(id);
   },[]);
-  return <button aria-label="Dark mode" aria-pressed={dark} onClick={()=>{
+  return <button aria-label={tr("Dark mode")} aria-pressed={dark} onClick={()=>{
     const mode=dark?'light':'dark';
     document.documentElement.dataset.mode=mode;
     try{localStorage.setItem('bb-theme',mode)}catch{/* storage unavailable */}setDark(!dark);
@@ -21,6 +23,7 @@ export function Mode(){
 }
 
 export function ItemMenu({x,y,item,close,choose}:{x:number;y:number;item:Item;close:()=>void;choose:(key:string)=>void}){
+  const tr=useWorkspaceText();
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{ref.current?.showModal()},[]);
   const file=item.kind==='file';
@@ -32,7 +35,7 @@ export function ItemMenu({x,y,item,close,choose}:{x:number;y:number;item:Item;cl
       const nodes=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('a,button'));
       nodes[(nodes.indexOf(document.activeElement as HTMLElement)+(e.key==='ArrowDown'?1:-1)+nodes.length)%nodes.length].focus();
     }}>
-    <button onClick={()=>choose('open')}>Open</button>
+    <button onClick={()=>choose('open')}>{tr("Open")}</button>
     {file&&<a href={'/api/'+driveFilePath(item)} download onClick={close}>Download</a>}
     {Object.entries({share:'Share',star:item.starred?'Remove star':'Add star',rename:'Rename',move:'Move',copy:'Make a copy',versions:'Versions',details:'Details',trash:'Move to trash'}).map(([k,v])=>
       (!file&&['share','copy','versions'].includes(k))?null:<button key={k} onClick={()=>choose(k)}>{v}</button>)}
@@ -41,6 +44,7 @@ export function ItemMenu({x,y,item,close,choose}:{x:number;y:number;item:Item;cl
 }
 
 export function Info({item,close,versions}:{item:Item;close:()=>void;versions:()=>void}){
+  const tr=useWorkspaceText();
   const [history,setHistory]=useState<{created_at:string;bytes:string}[]>();
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
@@ -50,9 +54,9 @@ export function Info({item,close,versions}:{item:Item;close:()=>void;versions:()
     <div className="info-drawer">
       <p>{item.kind==='file'?Number(item.bytes).toLocaleString()+' bytes':'Folder'}</p>
       <p>Modified · {item.modified_at?new Date(item.modified_at).toLocaleString():'Unknown'}</p>
-      {item.kind==='file'&&<><h4>Version history</h4>
+      {item.kind==='file'&&<><h4>{tr("Version history")}</h4>
         {failed?'History unavailable':history?.map((v,i)=><p key={i}>{new Date(v.created_at).toLocaleString()} · {v.bytes} bytes</p>)??'Loading…'}
-        <button className="primary" onClick={versions}>Manage versions</button></>}
+        <button className="primary" onClick={versions}>{tr("Manage versions")}</button></>}
     </div>
   </DriveDialog>;
 }

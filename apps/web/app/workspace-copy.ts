@@ -419,7 +419,7 @@ export const workspaceCopy = {
     "hinglish": "Photo collection"
   },
   "Photos": {
-    "hi": "फ़ोटोज़",
+    "hi": "फ़ोटो",
     "hinglish": "Photos"
   },
   "Pin note": {
@@ -885,6 +885,830 @@ export const workspaceCopy = {
   "New workbook": {
     "hi": "नई वर्कबुक",
     "hinglish": "Nayi workbook"
+  },
+  "Activity retention": {
+    "hi": "गतिविधि प्रतिधारण",
+    "hinglish": "Activity retention"
+  },
+  "Days": {
+    "hi": "दिन",
+    "hinglish": "Din"
+  },
+  "Recent records": {
+    "hi": "हाल के रिकॉर्ड",
+    "hinglish": "Recent records"
+  },
+  "Permanently remove exported records when an archive limit is exceeded": {
+    "hi": "संग्रह सीमा पार होने पर निर्यात किए रिकॉर्ड स्थायी रूप से हटाएँ",
+    "hinglish": "Archive limit paar hone par exported records permanently hatao"
+  },
+  "Archive days": {
+    "hi": "संग्रह के दिन",
+    "hinglish": "Archive ke din"
+  },
+  "Archive records": {
+    "hi": "संग्रह के रिकॉर्ड",
+    "hinglish": "Archive records"
+  },
+  "Save limits": {
+    "hi": "सीमाएँ सहेजें",
+    "hinglish": "Limits save karo"
+  },
+  "Turn off": {
+    "hi": "बंद करें",
+    "hinglish": "Band karo"
+  },
+  "Export next archived page (JSON)": {
+    "hi": "अगला संग्रहीत पृष्ठ निर्यात करें (JSON)",
+    "hinglish": "Agla archive page export karo (JSON)"
+  },
+  "Export next archived page (CSV)": {
+    "hi": "अगला संग्रहीत पृष्ठ निर्यात करें (CSV)",
+    "hinglish": "Agla archive page export karo (CSV)"
+  },
+  "I verified my saved export — allow pruning of this page": {
+    "hi": "मैंने सहेजा निर्यात जाँच लिया है — इस पृष्ठ को हटाने की अनुमति दें",
+    "hinglish": "Maine saved export verify kiya — is page ko prune karne do"
+  },
+  "Do not confirm": {
+    "hi": "पुष्टि न करें",
+    "hinglish": "Confirm mat karo"
+  },
+  "Restart export": {
+    "hi": "निर्यात फिर शुरू करें",
+    "hinglish": "Export dobara shuru karo"
+  },
+  "Low disk space. Check storage before uploading more files.": {
+    "hi": "डिस्क में जगह कम है। और फ़ाइलें अपलोड करने से पहले स्टोरेज जाँचें।",
+    "hinglish": "Disk space kam hai. Aur files upload karne se pehle storage check karo."
+  },
+  "Read-only metrics. Unavailable host readings are not estimates.": {
+    "hi": "केवल पढ़ने योग्य आँकड़े। अनुपलब्ध होस्ट रीडिंग अनुमान नहीं हैं।",
+    "hinglish": "Read-only metrics. Unavailable host readings estimates nahi hain."
+  },
+  "Low disk space (% free)": {
+    "hi": "कम डिस्क स्थान (% खाली)",
+    "hinglish": "Low disk space (% free)"
+  },
+  "Drive temperature warning (°C)": {
+    "hi": "ड्राइव तापमान चेतावनी (°C)",
+    "hinglish": "Drive temperature warning (°C)"
+  },
+  "Encoding": {
+    "hi": "एनकोडिंग",
+    "hinglish": "Encoding"
+  },
+  "The video worker needs FFmpeg and FFprobe. Originals remain available.": {
+    "hi": "वीडियो कार्य के लिए FFmpeg और FFprobe चाहिए। मूल फ़ाइलें उपलब्ध रहेंगी।",
+    "hinglish": "Video worker ko FFmpeg aur FFprobe chahiye. Originals available rahenge."
+  },
+  "Space Saver for my next previews (480 px). Originals stay unchanged.": {
+    "hi": "अगले प्रीव्यू में कम जगह (480 px)। मूल फ़ाइलें नहीं बदलेंगी।",
+    "hinglish": "Agli previews ke liye Space Saver (480 px). Originals nahi badlenge."
+  },
+  "Schedule status:": {
+    "hi": "अनुसूची स्थिति:",
+    "hinglish": "Schedule status:"
+  },
+  "Last attempt:": {
+    "hi": "पिछला प्रयास:",
+    "hinglish": "Last attempt:"
+  },
+  "Next due:": {
+    "hi": "अगली नियत तारीख:",
+    "hinglish": "Agli due date:"
+  },
+  "Repository checked:": {
+    "hi": "रिपॉज़िटरी जाँची गई:",
+    "hinglish": "Repository check hui:"
+  },
+  "Retention:": {
+    "hi": "प्रतिधारण:",
+    "hinglish": "Retention:"
+  },
+  "daily / weekly / monthly snapshots": {
+    "hi": "दैनिक / साप्ताहिक / मासिक स्नैपशॉट",
+    "hinglish": "daily / weekly / monthly snapshots"
+  },
+  "Connect Android phone": {
+    "hi": "Android फ़ोन कनेक्ट करें",
+    "hinglish": "Android phone connect karo"
+  },
+  "BharatBox server address": {
+    "hi": "BharatBox सर्वर पता",
+    "hinglish": "BharatBox server address"
+  },
+  "Invite family by QR": {
+    "hi": "QR से परिवार को आमंत्रित करें",
+    "hinglish": "QR se family ko invite karo"
+  },
+  "Family signup": {
+    "hi": "परिवार का साइनअप",
+    "hinglish": "Family signup"
+  },
+  "Computer and phone setup guide": {
+    "hi": "कंप्यूटर और फ़ोन सेटअप गाइड",
+    "hinglish": "Computer aur phone setup guide"
+  },
+  "Give optional installation feedback": {
+    "hi": "वैकल्पिक इंस्टॉलेशन प्रतिक्रिया दें",
+    "hinglish": "Optional installation feedback do"
+  },
+  "Dark mode": {
+    "hi": "डार्क मोड",
+    "hinglish": "Dark mode"
+  },
+  "Open": {
+    "hi": "खोलें",
+    "hinglish": "Kholo"
+  },
+  "Version history": {
+    "hi": "वर्शन इतिहास",
+    "hinglish": "Version history"
+  },
+  "Manage versions": {
+    "hi": "वर्शन प्रबंधित करें",
+    "hinglish": "Versions manage karo"
+  },
+  "Version upload progress": {
+    "hi": "वर्शन अपलोड प्रगति",
+    "hinglish": "Version upload progress"
+  },
+  "Loading versions…": {
+    "hi": "वर्शन लोड हो रहे हैं…",
+    "hinglish": "Versions load ho rahe hain…"
+  },
+  "Loading preview…": {
+    "hi": "प्रीव्यू लोड हो रहा है…",
+    "hinglish": "Preview load ho raha hai…"
+  },
+  "Preview unavailable": {
+    "hi": "प्रीव्यू उपलब्ध नहीं",
+    "hinglish": "Preview available nahi hai"
+  },
+  "PDF unavailable.": {
+    "hi": "PDF उपलब्ध नहीं है।",
+    "hinglish": "PDF available nahi hai."
+  },
+  "Page": {
+    "hi": "पृष्ठ",
+    "hinglish": "Page"
+  },
+  "Bookmark & open": {
+    "hi": "बुकमार्क करें और खोलें",
+    "hinglish": "Bookmark karke kholo"
+  },
+  "Night reading": {
+    "hi": "रात्रि रीडिंग",
+    "hinglish": "Night reading"
+  },
+  "PDF preview": {
+    "hi": "PDF प्रीव्यू",
+    "hinglish": "PDF preview"
+  },
+  "Loading PDF…": {
+    "hi": "PDF लोड हो रही है…",
+    "hinglish": "PDF load ho rahi hai…"
+  },
+  "Previous": {
+    "hi": "पिछला",
+    "hinglish": "Pichhla"
+  },
+  "Next": {
+    "hi": "अगला",
+    "hinglish": "Agla"
+  },
+  "Destination:": {
+    "hi": "गंतव्य:",
+    "hinglish": "Destination:"
+  },
+  "Destination folder": {
+    "hi": "गंतव्य फ़ोल्डर",
+    "hinglish": "Destination folder"
+  },
+  "Drive root": {
+    "hi": "ड्राइव का मूल फ़ोल्डर",
+    "hinglish": "Drive root"
+  },
+  "Loading folders…": {
+    "hi": "फ़ोल्डर लोड हो रहे हैं…",
+    "hinglish": "Folders load ho rahe hain…"
+  },
+  "No subfolders here.": {
+    "hi": "यहाँ कोई उपफ़ोल्डर नहीं है।",
+    "hinglish": "Yahan koi subfolder nahi hai."
+  },
+  "Backup destination and credentials are managed on your host. Restore creates a new verified folder, not an overwrite of your live server.": {
+    "hi": "बैकअप का गंतव्य और क्रेडेंशियल होस्ट पर प्रबंधित होते हैं। बहाली नई सत्यापित डायरेक्टरी बनाती है, चालू सर्वर को ओवरराइट नहीं करती।",
+    "hinglish": "Backup destination aur credentials host par manage hote hain. Restore naya verified folder banata hai, live server overwrite nahi karta."
+  },
+  "Automatic daily backup and weekly repository check": {
+    "hi": "स्वचालित दैनिक बैकअप और साप्ताहिक रिपॉज़िटरी जाँच",
+    "hinglish": "Automatic daily backup aur weekly repository check"
+  },
+  "Export selected file versions instead of full workspace": {
+    "hi": "पूरे कार्यस्थान के बजाय चुने हुए फ़ाइल वर्शन निर्यात करें",
+    "hinglish": "Full workspace ke bajay selected file versions export karo"
+  },
+  "File version IDs from the snapshot catalog (comma-separated)": {
+    "hi": "स्नैपशॉट सूची से फ़ाइल वर्शन ID (अल्पविराम से अलग)",
+    "hinglish": "Snapshot catalog se file version IDs (comma-separated)"
+  },
+  "Configure Telegram, email or webhook privately on the host. This button sends a real test through configured providers.": {
+    "hi": "Telegram, ईमेल या webhook होस्ट पर निजी रूप से सेट करें। यह बटन सेट किए गए प्रदाता से वास्तविक परीक्षण भेजता है।",
+    "hinglish": "Telegram, email ya webhook host par privately configure karo. Yeh button configured providers se real test bhejta hai."
+  },
+  "Use only a candidate prepared and authorized on the host. The updater verifies a separate recovery copy before replacing the running service.": {
+    "hi": "केवल होस्ट पर तैयार और अधिकृत अपडेट का उपयोग करें। चालू सेवा बदलने से पहले अलग रिकवरी कॉपी सत्यापित होती है।",
+    "hinglish": "Sirf host par prepared aur authorized candidate use karo. Updater running service badalne se pehle separate recovery copy verify karta hai."
+  },
+  "Separate tags with commas": {
+    "hi": "टैग अल्पविराम से अलग करें",
+    "hinglish": "Tags commas se alag karo"
+  },
+  "Offline. Changes are saved on this device.": {
+    "hi": "ऑफ़लाइन। बदलाव इस डिवाइस पर सहेजे गए हैं।",
+    "hinglish": "Offline. Changes is device par saved hain."
+  },
+  "Profile & sessions": {
+    "hi": "प्रोफ़ाइल और सत्र",
+    "hinglish": "Profile aur sessions"
+  },
+  "Partners ·": {
+    "hi": "साझेदार ·",
+    "hinglish": "Partners ·"
+  },
+  "Accounts on this server can view current and future previews. They will see your email.": {
+    "hi": "इस सर्वर के खाते वर्तमान और भविष्य के प्रीव्यू देख सकते हैं। वे आपका ईमेल देखेंगे।",
+    "hinglish": "Is server ke accounts current aur future previews dekh sakte hain. Unhe tumhara email dikhega."
+  },
+  "Partner email": {
+    "hi": "साझेदार का ईमेल",
+    "hinglish": "Partner email"
+  },
+  "Add partner": {
+    "hi": "साझेदार जोड़ें",
+    "hinglish": "Partner jodo"
+  },
+  "Remove": {
+    "hi": "हटाएँ",
+    "hinglish": "Hatao"
+  },
+  "No albums shared with you yet.": {
+    "hi": "अभी आपके साथ कोई एल्बम शेयर नहीं हुआ है।",
+    "hinglish": "Abhi tumhare saath koi album share nahi hua hai."
+  },
+  "Shared preview": {
+    "hi": "साझा प्रीव्यू",
+    "hinglish": "Shared preview"
+  },
+  "Photo & video Trash": {
+    "hi": "फ़ोटो और वीडियो ट्रैश",
+    "hinglish": "Photo aur video Trash"
+  },
+  "Items remain recoverable. For photos inside a trashed folder, restore the folder in Drive.": {
+    "hi": "आइटम बहाल किए जा सकते हैं। ट्रैश किए फ़ोल्डर की फ़ोटो के लिए Drive में फ़ोल्डर बहाल करें।",
+    "hinglish": "Items recover ho sakte hain. Trashed folder ki photos ke liye Drive mein folder restore karo."
+  },
+  "No individually trashed photos or videos.": {
+    "hi": "अलग से ट्रैश की गई कोई फ़ोटो या वीडियो नहीं है।",
+    "hinglish": "Koi individually trashed photo ya video nahi hai."
+  },
+  "photos": {
+    "hi": "फ़ोटो",
+    "hinglish": "photos"
+  },
+  "Import the ranked results from BharatBox’s optional local model command. No external AI service is required. Results can be wrong.": {
+    "hi": "BharatBox के वैकल्पिक स्थानीय मॉडल के क्रमबद्ध नतीजे आयात करें। बाहरी AI सेवा की ज़रूरत नहीं है। नतीजे गलत हो सकते हैं।",
+    "hinglish": "BharatBox ke optional local model command se ranked results import karo. External AI service ki zaroorat nahi. Results galat ho sakte hain."
+  },
+  "Generate a private ranking JSON": {
+    "hi": "निजी रैंकिंग JSON बनाएँ",
+    "hinglish": "Private ranking JSON banao"
+  },
+  "View ranking:": {
+    "hi": "रैंकिंग देखें:",
+    "hinglish": "Ranking dekho:"
+  },
+  "Query:": {
+    "hi": "खोज:",
+    "hinglish": "Query:"
+  },
+  "results still available": {
+    "hi": "नतीजे अभी उपलब्ध हैं",
+    "hinglish": "results abhi available"
+  },
+  "← Timeline": {
+    "hi": "← टाइमलाइन",
+    "hinglish": "← Timeline"
+  },
+  "Archived items are hidden from the timeline and discovery, not from Drive or albums and existing share links. This is not a locked folder.": {
+    "hi": "संग्रहीत आइटम टाइमलाइन और खोज सुझावों से छिपते हैं, Drive, एल्बम और मौजूदा शेयर लिंक से नहीं। यह लॉक किया फ़ोल्डर नहीं है।",
+    "hinglish": "Archived items timeline aur discovery se chhupte hain, Drive, albums aur existing share links se nahi. Yeh locked folder nahi hai."
+  },
+  "Videos of at least 100 MiB. Download or preview originals before moving them to Trash.": {
+    "hi": "कम से कम 100 MiB के वीडियो। ट्रैश में भेजने से पहले मूल फ़ाइलें डाउनलोड करें या देखें।",
+    "hinglish": "Kam se kam 100 MiB ke videos. Trash mein bhejne se pehle originals download ya preview karo."
+  },
+  "Screenshots at least 90 days old, based on capture date or upload date when missing.": {
+    "hi": "कम से कम 90 दिन पुराने स्क्रीनशॉट, कैप्चर या उसके अभाव में अपलोड तारीख के आधार पर।",
+    "hinglish": "Kam se kam 90 din purane screenshots, capture ya upload date ke hisaab se."
+  },
+  "exact-match groups.": {
+    "hi": "बिल्कुल समान समूह।",
+    "hinglish": "exact-match groups."
+  },
+  "extra unarchived copies, estimated": {
+    "hi": "अतिरिक्त गैर-संग्रहीत कॉपियाँ, अनुमानित",
+    "hinglish": "extra unarchived copies, estimated"
+  },
+  "of originals. Review each copy below. Moving to Trash does not immediately free storage.": {
+    "hi": "मूल फ़ाइलों की। नीचे हर कॉपी जाँचें। ट्रैश में भेजने से तुरंत जगह खाली नहीं होती।",
+    "hinglish": "originals ki. Har copy neeche check karo. Trash mein bhejne se turant storage free nahi hota."
+  },
+  "← Collections": {
+    "hi": "← संग्रह",
+    "hinglish": "← Collections"
+  },
+  "Import local face groups with consent. Matches may be wrong. Leaving Photos clears them.": {
+    "hi": "सहमति से स्थानीय चेहरा समूह आयात करें। मिलान गलत हो सकते हैं। Photos से बाहर जाने पर वे हट जाते हैं।",
+    "hinglish": "Consent se local face groups import karo. Matches galat ho sakte hain. Photos se bahar jaane par clear ho jaate hain."
+  },
+  "How to generate people.json": {
+    "hi": "people.json कैसे बनाएँ",
+    "hinglish": "people.json kaise banayein"
+  },
+  "Private group label (this visit only)": {
+    "hi": "निजी समूह नाम (केवल इस बार)",
+    "hinglish": "Private group label (sirf is visit ke liye)"
+  },
+  "Index": {
+    "hi": "इंडेक्स करें",
+    "hinglish": "Index karo"
+  },
+  "Open a photo on the timeline to add it. Anyone with the link can see previews of current and future album contents, including updated file versions.": {
+    "hi": "फ़ोटो जोड़ने के लिए उसे टाइमलाइन पर खोलें। लिंक वाला कोई भी व्यक्ति एल्बम की वर्तमान और भविष्य की सामग्री के प्रीव्यू और बदले हुए वर्शन देख सकता है।",
+    "hinglish": "Photo add karne ke liye timeline par kholo. Link wala koi bhi album ke current aur future previews aur updated versions dekh sakta hai."
+  },
+  "days": {
+    "hi": "दिन",
+    "hinglish": "din"
+  },
+  "Expires": {
+    "hi": "समाप्ति",
+    "hinglish": "Expires"
+  },
+  "Show Powered by BharatBox on the copied link": {
+    "hi": "कॉपी किए लिंक पर Powered by BharatBox दिखाएँ",
+    "hinglish": "Copied link par Powered by BharatBox dikhao"
+  },
+  "Photo processing ·": {
+    "hi": "फ़ोटो प्रोसेसिंग ·",
+    "hinglish": "Photo processing ·"
+  },
+  "ready": {
+    "hi": "तैयार",
+    "hinglish": "ready"
+  },
+  "queued ·": {
+    "hi": "कतार में ·",
+    "hinglish": "queue mein ·"
+  },
+  "processing ·": {
+    "hi": "प्रोसेस हो रही ·",
+    "hinglish": "processing ·"
+  },
+  "failed": {
+    "hi": "विफल",
+    "hinglish": "failed"
+  },
+  "Process older photos (up to 100)": {
+    "hi": "पुरानी फ़ोटो प्रोसेस करें (100 तक)",
+    "hinglish": "Purani photos process karo (100 tak)"
+  },
+  "Undo move to Trash (": {
+    "hi": "ट्रैश में भेजना वापस लें (",
+    "hinglish": "Trash mein bhejna undo karo ("
+  },
+  "selected": {
+    "hi": "चुने गए",
+    "hinglish": "selected"
+  },
+  "Loading the remaining photo catalog…": {
+    "hi": "बाकी फ़ोटो सूची लोड हो रही है…",
+    "hinglish": "Baaki photo catalog load ho raha hai…"
+  },
+  "No items in this collection.": {
+    "hi": "इस संग्रह में कोई आइटम नहीं है।",
+    "hinglish": "Is collection mein koi item nahi hai."
+  },
+  "Upload JPEG, PNG, GIF or WebP files in Drive. Previews support up to 32 MiB and 50 megapixels.": {
+    "hi": "Drive में JPEG, PNG, GIF या WebP अपलोड करें। प्रीव्यू 32 MiB और 50 मेगापिक्सल तक समर्थित हैं।",
+    "hinglish": "Drive mein JPEG, PNG, GIF ya WebP upload karo. Previews 32 MiB aur 50 megapixels tak supported hain."
+  },
+  "← Previous": {
+    "hi": "← पिछला",
+    "hinglish": "← Pichhla"
+  },
+  "Next →": {
+    "hi": "अगला →",
+    "hinglish": "Agla →"
+  },
+  "View on OpenStreetMap (shares coordinates)": {
+    "hi": "OpenStreetMap पर देखें (निर्देशांक शेयर होते हैं)",
+    "hinglish": "OpenStreetMap par dekho (coordinates share honge)"
+  },
+  "Collections & albums": {
+    "hi": "संग्रह और एल्बम",
+    "hinglish": "Collections aur albums"
+  },
+  "Create an album from the timeline first.": {
+    "hi": "पहले टाइमलाइन से एल्बम बनाएँ।",
+    "hinglish": "Pehle timeline se album banao."
+  },
+  "Recently added": {
+    "hi": "हाल में जोड़ी गई",
+    "hinglish": "Haal mein add hui"
+  },
+  "Favourites": {
+    "hi": "पसंदीदा",
+    "hinglish": "Favourites"
+  },
+  "Selfies": {
+    "hi": "सेल्फ़ी",
+    "hinglish": "Selfies"
+  },
+  "Videos": {
+    "hi": "वीडियो",
+    "hinglish": "Videos"
+  },
+  "Portraits": {
+    "hi": "पोर्ट्रेट",
+    "hinglish": "Portraits"
+  },
+  "Places": {
+    "hi": "स्थान",
+    "hinglish": "Jagah"
+  },
+  "Screenshots": {
+    "hi": "स्क्रीनशॉट",
+    "hinglish": "Screenshots"
+  },
+  "WhatsApp images": {
+    "hi": "WhatsApp फ़ोटो",
+    "hinglish": "WhatsApp images"
+  },
+  "Downloads": {
+    "hi": "डाउनलोड",
+    "hinglish": "Downloads"
+  },
+  "Duplicates": {
+    "hi": "डुप्लिकेट",
+    "hinglish": "Duplicates"
+  },
+  "Large videos": {
+    "hi": "बड़े वीडियो",
+    "hinglish": "Bade videos"
+  },
+  "Old screenshots": {
+    "hi": "पुराने स्क्रीनशॉट",
+    "hinglish": "Purane screenshots"
+  },
+  "Documents": {
+    "hi": "दस्तावेज़",
+    "hinglish": "Documents"
+  },
+  "Archived": {
+    "hi": "संग्रहीत",
+    "hinglish": "Archived"
+  },
+  "On this day": {
+    "hi": "आज के दिन",
+    "hinglish": "Aaj ke din"
+  },
+  "One year ago": {
+    "hi": "एक साल पहले",
+    "hinglish": "Ek saal pehle"
+  },
+  "This month": {
+    "hi": "इस महीने",
+    "hinglish": "Is mahine"
+  },
+  "Shared with me": {
+    "hi": "मेरे साथ साझा",
+    "hinglish": "Shared with me"
+  },
+  "Done selecting": {
+    "hi": "चयन पूरा",
+    "hinglish": "Selection complete"
+  },
+  "Select photos & videos": {
+    "hi": "फ़ोटो और वीडियो चुनें",
+    "hinglish": "Photos aur videos chuno"
+  },
+  "Replace share link": {
+    "hi": "शेयर लिंक बदलें",
+    "hinglish": "Share link badlo"
+  },
+  "Resume older photos": {
+    "hi": "पुरानी फ़ोटो फिर प्रोसेस करें",
+    "hinglish": "Purani photos resume karo"
+  },
+  "Pause older photos": {
+    "hi": "पुरानी फ़ोटो रोकें",
+    "hinglish": "Purani photos pause karo"
+  },
+  "Archive": {
+    "hi": "संग्रहित करें",
+    "hinglish": "Archive karo"
+  },
+  "Unarchive": {
+    "hi": "संग्रह से निकालें",
+    "hinglish": "Unarchive karo"
+  },
+  "Slideshow": {
+    "hi": "स्लाइडशो",
+    "hinglish": "Slideshow"
+  },
+  "Pause slideshow": {
+    "hi": "स्लाइडशो रोकें",
+    "hinglish": "Slideshow pause karo"
+  },
+  "Fit": {
+    "hi": "फ़िट",
+    "hinglish": "Fit"
+  },
+  "Zoom": {
+    "hi": "ज़ूम",
+    "hinglish": "Zoom"
+  },
+  "♥ Favourite": {
+    "hi": "♥ पसंदीदा",
+    "hinglish": "♥ Favourite"
+  },
+  "♡ Favourite": {
+    "hi": "♡ पसंदीदा",
+    "hinglish": "♡ Favourite"
+  },
+  "▤ Document": {
+    "hi": "▤ दस्तावेज़",
+    "hinglish": "▤ Document"
+  },
+  "Download ↓": {
+    "hi": "डाउनलोड ↓",
+    "hinglish": "Download karo ↓"
+  },
+  "copies": {
+    "hi": "कॉपियाँ",
+    "hinglish": "copies"
+  },
+  "▶ Play video": {
+    "hi": "▶ वीडियो चलाएँ",
+    "hinglish": "▶ Video play karo"
+  },
+  "✓ Selected": {
+    "hi": "✓ चुना गया",
+    "hinglish": "✓ Selected"
+  },
+  "○ Select": {
+    "hi": "○ चुनें",
+    "hinglish": "○ Chuno"
+  },
+  "Storage quotas": {
+    "hi": "स्टोरेज कोटा",
+    "hinglish": "Storage quotas"
+  },
+  "Loading accounts…": {
+    "hi": "खाते लोड हो रहे हैं…",
+    "hinglish": "Accounts load ho rahe hain…"
+  },
+  "bytes used": {
+    "hi": "बाइट इस्तेमाल",
+    "hinglish": "bytes used"
+  },
+  "Quota in bytes": {
+    "hi": "बाइट में कोटा",
+    "hinglish": "Quota in bytes"
+  },
+  "Save quota": {
+    "hi": "कोटा सहेजें",
+    "hinglish": "Quota save karo"
+  },
+  "Load more accounts": {
+    "hi": "और खाते लोड करें",
+    "hinglish": "Aur accounts load karo"
+  },
+  "Saving reminder…": {
+    "hi": "रिमाइंडर सहेजा जा रहा है…",
+    "hinglish": "Reminder save ho raha hai…"
+  },
+  "No reminders yet.": {
+    "hi": "अभी कोई रिमाइंडर नहीं है।",
+    "hinglish": "Abhi koi reminder nahi hai."
+  },
+  "No due reminders in your inbox.": {
+    "hi": "इनबॉक्स में कोई नियत रिमाइंडर नहीं है।",
+    "hinglish": "Inbox mein koi due reminder nahi hai."
+  },
+  "Two-factor authentication is enabled.": {
+    "hi": "दो-कारक प्रमाणीकरण चालू है।",
+    "hinglish": "Two-factor authentication on hai."
+  },
+  "Disable two-factor authentication": {
+    "hi": "दो-कारक प्रमाणीकरण बंद करें",
+    "hinglish": "Two-factor authentication band karo"
+  },
+  "Open authenticator app": {
+    "hi": "ऑथेंटिकेटर ऐप खोलें",
+    "hinglish": "Authenticator app kholo"
+  },
+  "Enable two-factor authentication": {
+    "hi": "दो-कारक प्रमाणीकरण चालू करें",
+    "hinglish": "Two-factor authentication chalu karo"
+  },
+  "Set up two-factor authentication": {
+    "hi": "दो-कारक प्रमाणीकरण सेट करें",
+    "hinglish": "Two-factor authentication setup karo"
+  },
+  "BharatBox · Updates": {
+    "hi": "BharatBox · अपडेट",
+    "hinglish": "BharatBox · Updates"
+  },
+  "Started": {
+    "hi": "शुरू हुआ",
+    "hinglish": "Started"
+  },
+  "Last 100 changes, including automated updates.": {
+    "hi": "स्वचालित अपडेट सहित अंतिम 100 बदलाव।",
+    "hinglish": "Automatic updates samet last 100 changes."
+  },
+  "Enjoying BharatBox? Star it on GitHub": {
+    "hi": "BharatBox पसंद आया? GitHub पर स्टार दें",
+    "hinglish": "BharatBox pasand aaya? GitHub par star do"
+  },
+  "Update and reload": {
+    "hi": "अपडेट करें और फिर लोड करें",
+    "hinglish": "Update karke reload karo"
+  },
+  "Install BharatBox": {
+    "hi": "BharatBox इंस्टॉल करें",
+    "hinglish": "BharatBox install karo"
+  },
+  "Show Powered by BharatBox on this link": {
+    "hi": "इस लिंक पर Powered by BharatBox दिखाएँ",
+    "hinglish": "Is link par Powered by BharatBox dikhao"
+  },
+  "Save the link now. BharatBox displays it once.": {
+    "hi": "लिंक अभी सहेजें। BharatBox इसे एक बार दिखाता है।",
+    "hinglish": "Link abhi save karo. BharatBox ek baar dikhata hai."
+  },
+  "Creating share… Link available after confirmation.": {
+    "hi": "शेयर बन रहा है… पुष्टि के बाद लिंक उपलब्ध होगा।",
+    "hinglish": "Share ban raha hai… Confirm hone ke baad link milega."
+  },
+  "downloads": {
+    "hi": "डाउनलोड",
+    "hinglish": "downloads"
+  },
+  "No share links yet.": {
+    "hi": "अभी कोई शेयर लिंक नहीं हैं।",
+    "hinglish": "Abhi koi share link nahi hai."
+  },
+  "Loading share links…": {
+    "hi": "शेयर लिंक लोड हो रहे हैं…",
+    "hinglish": "Share links load ho rahe hain…"
+  },
+  "Study Hub · Beta": {
+    "hi": "अध्ययन केंद्र · बीटा",
+    "hinglish": "Study Hub · Beta"
+  },
+  "PDFs · First page of Drive results": {
+    "hi": "PDF · Drive नतीजों का पहला पृष्ठ",
+    "hinglish": "PDFs · Drive results ka first page"
+  },
+  "Could not load PDFs.": {
+    "hi": "PDF लोड नहीं हो सकीं।",
+    "hinglish": "PDFs load nahi hui."
+  },
+  "Loading…": {
+    "hi": "लोड हो रहा है…",
+    "hinglish": "Load ho raha hai…"
+  },
+  "Add a PDF to Drive to begin.": {
+    "hi": "शुरू करने के लिए Drive में PDF जोड़ें।",
+    "hinglish": "Shuru karne ke liye Drive mein PDF jodo."
+  },
+  "Upload queue": {
+    "hi": "अपलोड कतार",
+    "hinglish": "Upload queue"
+  },
+  "Uploads ·": {
+    "hi": "अपलोड ·",
+    "hinglish": "Uploads ·"
+  },
+  "Vault passphrase (12+ characters)": {
+    "hi": "वॉल्ट पासफ़्रेज़ (12+ अक्षर)",
+    "hinglish": "Vault passphrase (12+ characters)"
+  },
+  "preview": {
+    "hi": "प्रीव्यू",
+    "hinglish": "preview"
+  },
+  "Cancel preview": {
+    "hi": "प्रीव्यू रद्द करें",
+    "hinglish": "Preview cancel karo"
+  },
+  "Third-party photo backup (WebDAV beta)": {
+    "hi": "अन्य ऐप से फ़ोटो बैकअप (WebDAV बीटा)",
+    "hinglish": "Third-party photo backup (WebDAV beta)"
+  },
+  "Use a dedicated app password over HTTPS. This syncs only the Photos auto-upload folder, not your whole Drive. Phone app compatibility is untested.": {
+    "hi": "HTTPS पर अलग ऐप पासवर्ड इस्तेमाल करें। यह केवल Photos ऑटो-अपलोड फ़ोल्डर सिंक करता है, पूरी Drive नहीं। फ़ोन ऐप संगतता का परीक्षण बाकी है।",
+    "hinglish": "HTTPS par dedicated app password use karo. Sirf Photos auto-upload folder sync hota hai, puri Drive nahi. Phone app compatibility untested hai."
+  },
+  "Match filename case exactly (optional)": {
+    "hi": "फ़ाइल नाम में अक्षरों का सटीक केस मिलाएँ (वैकल्पिक)",
+    "hinglish": "Filename ka case exact match karo (optional)"
+  },
+  "Save this app password now. It is shown only once and expires after 90 days.": {
+    "hi": "ऐप पासवर्ड अभी सहेजें। यह केवल एक बार दिखता है और 90 दिनों बाद समाप्त होगा।",
+    "hinglish": "App password abhi save karo. Ek baar dikhega aur 90 din baad expire hoga."
+  },
+  "Each hour, move up to 2,000 older records to a separate archive in this database. Either limit triggers archival. Archived records are retained unless you enable pruning and confirm the downloaded export. Unconfirmed records are never pruned.": {
+    "hi": "हर घंटे अधिकतम 2,000 पुराने रिकॉर्ड इसी डेटाबेस के अलग संग्रह में भेजें। किसी भी सीमा पर संग्रहण शुरू होता है। हटाने की सुविधा चालू करने और डाउनलोड किए निर्यात की पुष्टि करने तक रिकॉर्ड सुरक्षित रहते हैं। बिना पुष्टि वाले रिकॉर्ड नहीं हटते।",
+    "hinglish": "Har ghante 2,000 tak purane records isi database ke alag archive mein bhejo. Koi bhi limit archival trigger karti hai. Pruning enable karne aur downloaded export confirm karne tak records rehte hain. Unconfirmed records kabhi prune nahi hote."
+  },
+  "In the Android app choose Scan server QR. Compare the address before signing in. This code only contains the server address.": {
+    "hi": "Android ऐप में सर्वर QR स्कैन चुनें। साइन इन करने से पहले पता मिलाएँ। इस QR में सिर्फ़ सर्वर का पता है।",
+    "hinglish": "Android app mein Scan server QR chuno. Sign in se pehle address compare karo. QR mein sirf server address hai."
+  },
+  "Scan with a phone camera on your private network. Each person creates a separate account. This QR only opens signup and grants no file access.": {
+    "hi": "अपने निजी नेटवर्क पर फ़ोन के कैमरे से स्कैन करें। हर व्यक्ति अलग खाता बनाएगा। QR केवल साइनअप खोलता है, फ़ाइलों की पहुँच नहीं देता।",
+    "hinglish": "Private network par phone camera se scan karo. Har insaan alag account banata hai. QR sirf signup kholta hai, file access nahi deta."
+  },
+  "Open BharatBox using the private HTTPS address reachable from your phone. Localhost only works on this computer.": {
+    "hi": "फ़ोन से पहुँच योग्य निजी HTTPS पते पर BharatBox खोलें। Localhost केवल इसी कंप्यूटर पर काम करता है।",
+    "hinglish": "Phone se reachable private HTTPS address par BharatBox kholo. Localhost sirf is computer par chalta hai."
+  },
+  "Store these codes somewhere safe before closing this screen. Each code can be used once to sign in.": {
+    "hi": "स्क्रीन बंद करने से पहले कोड सुरक्षित जगह सहेजें। हर कोड साइन इन करने के लिए एक बार इस्तेमाल हो सकता है।",
+    "hinglish": "Screen band karne se pehle codes safe jagah save karo. Har code ek baar sign in ke liye use ho sakta hai."
+  },
+  "Add the setup key to your authenticator app, then enter the six-digit code it generates.": {
+    "hi": "अपने ऑथेंटिकेटर ऐप में सेटअप कुंजी जोड़ें, फिर उससे मिला छह अंकों वाला कोड दर्ज करें।",
+    "hinglish": "Authenticator app mein setup key add karo, phir uska six-digit code enter karo."
+  },
+  "App installation": {
+    "hi": "ऐप इंस्टॉलेशन",
+    "hinglish": "App installation"
+  },
+  "Use HTTPS to install BharatBox and enable secure browser features such as Vault and clipboard.": {
+    "hi": "BharatBox इंस्टॉल करने और Vault तथा क्लिपबोर्ड जैसी सुरक्षित ब्राउज़र सुविधाएँ चालू करने के लिए HTTPS इस्तेमाल करें।",
+    "hinglish": "BharatBox install karne aur Vault, clipboard jaise secure browser features ke liye HTTPS use karo."
+  },
+  "HTTPS setup guide": {
+    "hi": "HTTPS सेटअप गाइड",
+    "hinglish": "HTTPS setup guide"
+  },
+  "A BharatBox update is ready. Finish any uploads and save your work before reloading.": {
+    "hi": "BharatBox अपडेट तैयार है। फिर लोड करने से पहले अपलोड पूरे करें और काम सहेजें।",
+    "hinglish": "BharatBox update ready hai. Reload se pehle uploads khatam karo aur kaam save karo."
+  },
+  "On iPhone or iPad, open Safari's Share menu and choose Add to Home Screen.": {
+    "hi": "iPhone या iPad पर Safari का Share मेनू खोलें और Add to Home Screen चुनें।",
+    "hinglish": "iPhone ya iPad par Safari ka Share menu kholo aur Add to Home Screen chuno."
+  },
+  "Anyone with an unprotected share link may open it if the server is reachable. Prefer a password and expiry for public links.": {
+    "hi": "यदि सर्वर तक पहुँच है तो असुरक्षित शेयर लिंक वाला कोई भी व्यक्ति उसे खोल सकता है। सार्वजनिक लिंक पर पासवर्ड और समाप्ति अवधि रखें।",
+    "hinglish": "Server reachable ho toh unprotected share link wala koi bhi use khol sakta hai. Public links par password aur expiry rakho."
+  },
+  "Counts started downloads, including interrupted transfers. Limited links disable previews.": {
+    "hi": "शुरू किए डाउनलोड गिने जाते हैं, बाधित ट्रांसफ़र भी। सीमित लिंक पर प्रीव्यू बंद रहते हैं।",
+    "hinglish": "Started downloads count hote hain, interrupted transfers bhi. Limited links previews disable karte hain."
+  },
+  "Encrypt up to 4 GiB in this browser before uploading to Drive. Retry with the same original, password and recovery file after interruption. Allow twice the file size in browser storage. Open new large files with v2.3 or later. Keep your original until you verify recovery.": {
+    "hi": "Drive पर अपलोड से पहले इस ब्राउज़र में 4 GiB तक एन्क्रिप्ट करें। रुकावट के बाद वही मूल फ़ाइल, पासवर्ड और रिकवरी फ़ाइल इस्तेमाल करें। ब्राउज़र स्टोरेज में दुगुनी जगह रखें। नई बड़ी फ़ाइलें v2.3 या बाद के वर्शन में खोलें। रिकवरी जाँचने तक मूल फ़ाइल रखें।",
+    "hinglish": "Drive upload se pehle browser mein 4 GiB tak encrypt karo. Interruption ke baad same original, password aur recovery file se retry karo. Browser storage mein double space rakho. Nayi large files v2.3 ya baad mein kholo. Recovery verify hone tak original rakho."
+  },
+  "Either your passphrase or your recovery key can unlock a copy. Keep the key offline and separate from Drive. Losing both permanently locks your files.": {
+    "hi": "पासफ़्रेज़ या रिकवरी कुंजी में से किसी एक से कॉपी खुल सकती है। कुंजी को ऑफ़लाइन और Drive से अलग रखें। दोनों खोने पर फ़ाइलें हमेशा के लिए लॉक हो जाती हैं।",
+    "hinglish": "Passphrase ya recovery key se copy unlock ho sakti hai. Key offline aur Drive se alag rakho. Dono khone par files permanently lock ho jayengi."
+  },
+  "First time? Download a new key, then select it below. Reuse a saved key for future files.": {
+    "hi": "पहली बार? नई कुंजी डाउनलोड करें, फिर नीचे चुनें। भविष्य की फ़ाइलों के लिए सहेजी कुंजी इस्तेमाल करें।",
+    "hinglish": "First time? Nayi key download karo, phir neeche select karo. Future files ke liye saved key reuse karo."
+  },
+  "Download the .bbvault file from Drive, then choose it here. Decryption stays on this device.": {
+    "hi": "Drive से .bbvault फ़ाइल डाउनलोड करें, फिर यहाँ चुनें। डिक्रिप्शन इसी डिवाइस पर रहता है।",
+    "hinglish": "Drive se .bbvault file download karo, phir yahan chuno. Decryption isi device par rehta hai."
+  },
+  "Large files may use over 500 MiB of browser memory. Keep the original and allow twice its size in free space.": {
+    "hi": "बड़ी फ़ाइलें 500 MiB से अधिक ब्राउज़र मेमोरी ले सकती हैं। मूल फ़ाइल रखें और उसके आकार से दुगुनी खाली जगह रखें।",
+    "hinglish": "Large files 500 MiB se zyada browser memory le sakti hain. Original rakho aur double free space rakho."
+  },
+  "Resume large-file recovery in a private folder (supported desktop browsers only). This saves readable parts. Never choose a shared or synced folder. After interruption, select the same folder and file. Delete remaining parts if you cancel.": {
+    "hi": "निजी फ़ोल्डर में बड़ी फ़ाइल की रिकवरी फिर शुरू करें (केवल समर्थित डेस्कटॉप ब्राउज़र)। इससे पढ़ने योग्य हिस्से सहेजे जाते हैं। साझा या सिंक किया फ़ोल्डर कभी न चुनें। रुकावट के बाद वही फ़ोल्डर और फ़ाइल चुनें। रद्द करने पर बाकी हिस्से हटा दें।",
+    "hinglish": "Private folder mein large-file recovery resume karo (sirf supported desktop browsers). Readable parts save hote hain. Shared ya synced folder kabhi mat chuno. Interruption ke baad wahi folder aur file select karo. Cancel karne par remaining parts delete karo."
   }
 } as const;
 export type WorkspaceLabel=keyof typeof workspaceCopy;

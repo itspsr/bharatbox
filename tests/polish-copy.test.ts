@@ -18,3 +18,15 @@ test('workspace labels preserve English and include both localized alternatives'
  assert.equal(workspaceText('hi','unknown','स्थानीय'),'स्थानीय');
  assert.equal(workspaceText('en','user-created file'),'user-created file');
 });
+
+test('extended gallery and recovery labels preserve meaning in all three locales',async()=>{
+ const {workspaceText}=await import('../apps/web/app/workspace-copy');
+ const labels=['Videos','Recently added','Select photos & videos','Photo & video Trash','Save limits','Match filename case exactly (optional)','Cancel preview','Install BharatBox'];
+ for(const label of labels){
+   assert.equal(workspaceText('en',label),label);
+   assert.match(workspaceText('hi',label),/[\u0900-\u097f]/u);
+   assert.ok(workspaceText('hinglish',label).trim());
+ }
+ // File/album names aren't dictionary keys, even if they resemble interface copy.
+ assert.equal(workspaceText('hi','Family trip 2026.jpg'),'Family trip 2026.jpg');
+});

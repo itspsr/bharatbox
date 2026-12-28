@@ -334,3 +334,7 @@ dialog:has(.info-drawer){inset:0 0 0 auto;margin:0;width:min(380px,96vw);height:
 .bb-gallery-window h3 { margin:0; height:48px; display:flex; align-items:center; overflow:hidden; }
 .bb-gallery-window .bb-mosaic { gap:5px; }
 .bb-gallery-window .bb-mosaic > :is(button,a) { width:100%; min-width:0; min-height:0; height:100%; aspect-ratio:auto; }
+
+/* The virtual timeline mounts new rows while scrolling; avoid transient image layers. */
+.bb-gallery-window .bb-progressive img { transition:none; }
+.bb-gallery-window .bb-mosaic > :is(button,a) { contain:layout paint style; }
