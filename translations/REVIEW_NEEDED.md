@@ -55,3 +55,5 @@ do not promise a resumable restore on platforms where it restarts from the begin
 - Review the expanded common workspace label dictionary (Drive, Photos, Notes, Reminders, Vault, health, backup and workbook toolbar). Vendor spreadsheet grid and some explanatory/error messages remain in English. Review the updated localized candidate homepages and READMEs.
 
 - Review the 206 added workspace dictionary entries, including gallery collections and statuses, recovery/retention warnings, Vault, WebDAV, mobile pairing and PWA labels; confirm role labels, phrasing and safety-critical warnings with native Hindi/Hinglish reviewers.
+
+- Review the additional spreadsheet ribbon and menu overlay (133 entries), including destructive/merge warnings and placeholder-bearing freeze commands. Formula help and uncommon vendor strings deliberately fall back to English.
