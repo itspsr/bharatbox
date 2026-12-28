@@ -48,7 +48,7 @@ export function HostOperations(){
       <button disabled={!available||!state?.backup} onClick={()=>void operate('snapshots')}>{tr("Refresh snapshots")}</button>
     </div>
     <details><summary>{tr("Restore a verified copy")}</summary>
-      <label className="grid">{tr("Snapshot")}<select value={snapshot} onChange={e=>setSnapshot(e.target.value)}><option value="">{tr("Choose snapshot")}</option>{snapshots.map(row=><option key={row.id} value={row.id}>{new Date(row.time).toLocaleString()} · {row.id.slice(0,12)}</option>)}</select></label>
+      <label className="grid">{tr("Snapshot")}<select aria-label={tr("Snapshot")} value={snapshot} onChange={e=>setSnapshot(e.target.value)}><option value="">{tr("Choose snapshot")}</option>{snapshots.map(row=><option key={row.id} value={row.id}>{new Date(row.time).toLocaleString()} · {row.id.slice(0,12)}</option>)}</select></label>
       <label><input type="checkbox" checked={selective} onChange={e=>setSelective(e.target.checked)}/>{" "}{tr("Export selected file versions instead of full workspace")}</label>
       {selective&&<label className="grid">{tr("File version IDs from the snapshot catalog (comma-separated)")}<textarea value={versions} maxLength={3800} onChange={e=>setVersions(e.target.value)} rows={3}/></label>}
       <button disabled={!available||!state?.recover||!snapshot||(selective&&!versions.trim())} onClick={()=>void operate('recover')}>{tr("Restore into new folder")}</button>
