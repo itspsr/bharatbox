@@ -97,6 +97,20 @@ def verify(browser, origin, width):
         route.fulfill(content_type="application/json", body=json.dumps(data))
 
     page.route("**/api/**", respond)
+    # Trace only this synthetic context. Never record an authenticated session.
+    artifact = os.getenv("POLISH_ARTIFACT_DIR")
+    if artifact:
+        Path(artifact).mkdir(parents=True, exist_ok=True)
+        context.tracing.start(screenshots=True, snapshots=True, sources=False)
+    try:
+        exercise(page, origin, width, errors)
+    finally:
+        if artifact:
+            context.tracing.stop(path=str(Path(artifact) / f"fixture-gallery-{width}.zip"))
+        context.close()
+
+
+def exercise(page, origin, width, errors):
     page.goto(origin)
     start = time.monotonic()
     page.get_by_role("button", name="Photos", exact=True).click()
@@ -106,6 +120,7 @@ def verify(browser, origin, width):
     assert 1 <= initial <= 144, initial
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     track=page.locator('.bb-gallery-window')
+    expect(page.locator("[data-gallery-complete=true]")).to_be_visible(timeout=60000)
     first=page.locator('.bb-mosaic button').first.get_attribute('aria-label')
     track.evaluate("(el)=>el.scrollIntoView({block:'end'})")
     expect(page.get_by_role('button', name='Goa beach.png', exact=True)).to_be_in_viewport()
@@ -156,7 +171,6 @@ def verify(browser, origin, width):
     if screenshot_dir:
         Path(screenshot_dir).mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(Path(screenshot_dir) / f"synthetic-photos-{width}.png"))
-    context.close()
     print(f"PASS production UI at {width}px; 10,000 fixture records, initial {initial} tiles, first tile {elapsed:.2f}s; synthetic API")
 
 

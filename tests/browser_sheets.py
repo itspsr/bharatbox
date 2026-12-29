@@ -1,3 +1,4 @@
+import uuid
 from playwright.sync_api import expect
 from browser_drive import workspace
 
@@ -47,6 +48,11 @@ def verify_sheets(browser, base):
     with page.expect_download() as localized_csv:
         active_frame.locator("#csv").click()
     assert b"Two,32" in localized_csv.value.path().read_bytes()
+    key = str(uuid.uuid4())
+    seeded = context.request.put(base + "/api/sheets/" + key, headers={"Origin": base},
+                                 data=formula_seed(key))
+    assert seeded.ok, seeded.status
+    verify_formula_conflict(context, base, key)
     context.close()
     print("PASS Chromium Sheets CSV, chart, save, reopen, XLSX round trip")
     context, page = workspace(browser, base)
@@ -108,3 +114,37 @@ def verify_sheet_rollback(page, frame):
     expect(frame.locator("#status")).to_have_text("Synthetic creation rejected")
     expect(frame.locator("#files option").filter(has_text="Rejected workbook creation")).to_have_count(0)
     page.unroute("**/api/sheets/*",hold)
+
+
+def verify_formula_conflict(context, base, key):
+    """Open the same saved revision twice. The stale writer must not win."""
+    pages = [context.new_page(), context.new_page()]
+    for tab in pages:
+        tab.goto(base + "/sheets.html?workbook=" + key)
+        expect(tab.locator("#title")).to_have_value("Totals", timeout=30000)
+    first, stale = pages
+    with first.expect_download() as download:
+        first.locator("#csv").click()
+    assert download.value.path().read_text().strip() == "19,32,51"
+    first.locator("#title").fill("Family totals")
+    first.locator("#save").click()
+    expect(first.locator("#status")).to_have_text("Saved revision 2")
+    stale.locator("#title").fill("Pending totals")
+    stale.locator("#save").click()
+    expect(stale.locator("#status")).to_have_text("This workbook changed. Reload before saving.")
+    expect(stale.locator("#title")).to_have_value("Pending totals")
+    stale.reload()
+    expect(stale.locator("#title")).to_have_value("Family totals", timeout=30000)
+    with stale.expect_download() as download:
+        stale.locator("#csv").click()
+    assert download.value.path().read_text().strip() == "19,32,51"
+    for tab in pages:
+        tab.close()
+    print("PASS Chromium SUM result and concurrent tab conflict with preserved draft")
+
+
+def formula_seed(key):
+    sheet = dict(id="totals", name="Totals", rowCount=100, columnCount=26,
+                 cellData={"0": {"0": {"v": 19}, "1": {"v": 32}, "2": {"f": "=SUM(A1:B1)"}}})
+    return dict(title="Totals", revision=0, snapshot=dict(id=key, name="Totals",
+                sheets={"totals": sheet}, sheetOrder=["totals"]))
