@@ -1,0 +1,6 @@
+#!/bin/bash
+source _common.sh
+source /usr/share/yunohost/helpers
+domain="$new_domain"
+bb_compose up -d --wait --wait-timeout 240
+ynh_config_change_url_nginx

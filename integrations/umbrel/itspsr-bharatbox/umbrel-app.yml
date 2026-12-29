@@ -1,0 +1,28 @@
+manifestVersion: 1.1
+id: itspsr-bharatbox
+storage:
+  dataRoot: data
+category: files
+name: BharatBox
+version: 78301f6
+tagline: Browse family photos and manage files on your server
+description: Organize photos, notes and files in a single workspace. Use the local Umbrel hostname and HTTP port
+  18480. Sign up inside BharatBox after opening the app. This preview is for sample data on a trusted private network.
+  The Umbrel gateway also protects shared links.
+releaseNotes: Initial preview with seven collections and Drive thumbnails.
+developer: Pratik Kumar
+website: https://itspsr.github.io/bharatbox/
+dependencies: []
+repo: https://github.com/itspsr/bharatbox
+support: https://github.com/itspsr/bharatbox/issues
+port: 18480
+icon: https://itspsr.github.io/bharatbox/icon.svg
+gallery:
+- https://itspsr.github.io/bharatbox/tour/collections.jpg
+- https://itspsr.github.io/bharatbox/tour/drive-grid.jpg
+- https://itspsr.github.io/bharatbox/tour/photo-viewer.jpg
+path: ''
+defaultUsername: ''
+defaultPassword: ''
+submitter: Pratik Kumar
+submission: https://github.com/itspsr/bharatbox

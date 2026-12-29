@@ -1,0 +1,1 @@
+Experimental package. Requires a running Docker Engine with Compose v2 and a dedicated domain. Use a disposable host and sample files. Retain the default YunoHost user restriction. Visitors would be able to register accounts. BharatBox uses separate accounts and credentials. Phone and public link access through the YunoHost portal are unverified.

@@ -1,0 +1,13 @@
+#!/bin/bash
+source ../settings/scripts/_common.sh
+source /usr/share/yunohost/helpers
+bb_check
+ynh_backup "/etc/$app"
+ynh_backup "/etc/nginx/conf.d/$domain.d/$app.conf"
+umask 077
+# Produce a consistent snapshot before YunoHost collects the archive.
+(
+    trap 'bb_compose up -d --wait --wait-timeout 240' EXIT
+    bb_compose stop
+    tar --numeric-owner -C "$data_dir" -cf bharatbox-data.tar .
+)
