@@ -2,6 +2,11 @@ import type {Language} from "./polish-copy";
 
 // Keep user data separate from static interface copy.
 export const workspaceCopy = {
+  "Newest batch": {hi:"सबसे नए अपलोड",hinglish:"Sabse naye uploads"},
+  "Older uploads": {hi:"पुराने अपलोड",hinglish:"Purane uploads"},
+  "Load full library (uses more memory)": {hi:"पूरी लाइब्रेरी लोड करें (अधिक मेमोरी लगेगी)",hinglish:"Puri library load karein (zyada memory lagegi)"},
+  "Full library loaded": {hi:"पूरी लाइब्रेरी लोड हुई",hinglish:"Puri library load hui"},
+  "Search, albums and duplicate counts cover this batch only.": {hi:"खोज, एल्बम और डुप्लिकेट की गिनती केवल इन अपलोड के लिए है।",hinglish:"Search, albums aur duplicate ki ginti sirf is batch ke liye hai."},
   "Today": {
     "hi": "आज",
     "hinglish": "Aaj"

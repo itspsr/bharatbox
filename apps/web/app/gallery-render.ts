@@ -1,8 +1,8 @@
 import {decode,isBlurhashValid} from 'blurhash';
 
-// Keep a row margin and move the window in viewport-sized
+// Keep a row margin and move the window in small
 // increments rather than reconciling on every scroll pixel.
-export const galleryStep=(height:number)=>Math.max(128,Math.min(768,Math.floor(height*.6)));
+export const galleryStep=(height:number)=>Math.max(128,Math.min(256,Math.floor(height*.24)));
 export const scrollWindowY=(y:number,step=128)=>Math.floor(y/step)*step;
 
 export const placeholderEdge=24;
@@ -52,4 +52,31 @@ export class GalleryCatalogPool {
       camera:this.text(photo.camera)??null,color:this.text(photo.color),blurhash:this.text(photo.blurhash),
       labels:this.tags(photo.labels),manual:this.tags(photo.manual),albums:this.tags(photo.albums),folders:this.tags(photo.folders)};
   }
+}
+
+type Photo=import('./photo-library').Photo;
+type CatalogPage={items:Photo[];next:string|null};
+export const catalogBatch=20000;
+
+// The API returns at most 500 items. Keep its opaque cursor, never a slice
+// of the next batch. Only an explicit whole-library operation lifts the cap.
+export async function readCatalog(range:{after:string|null;all:boolean},
+  fetchPage:(after:string|null)=>Promise<CatalogPage>,onFirst?:(photos:Photo[])=>void,signal?:AbortSignal){
+  const photos=new Map<string,Photo>(),seen=new Set<string>();
+  const pool=new GalleryCatalogPool();
+  let next=range.after,received=0;
+  do {
+    signal?.throwIfAborted();
+    if(next)seen.add(next);
+    const page=await fetchPage(next);
+    signal?.throwIfAborted();
+    if(page.items.length>500||page.next&&(!page.items.length||seen.has(page.next)))
+      throw new Error('Gallery cursor did not advance');
+    const compact=page.items.map(photo=>pool.compact(photo));
+    if(!received&&page.next)onFirst?.(compact);
+    for(const photo of compact)photos.set(photo.id,photo);
+    received+=compact.length;
+    next=page.next;
+  }while(next&&(range.all||received<catalogBatch));
+  return {photos:Array.from(photos.values()),next};
 }

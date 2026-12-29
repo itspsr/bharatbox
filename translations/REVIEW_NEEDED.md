@@ -63,3 +63,4 @@ do not promise a resumable restore on platforms where it restarts from the begin
 Review Hindi and Hinglish dates, duplicate labels, trash counts, incomplete restore
 messages and workbook revision, delete and undo prompts. Keep {n} and {title}
 unchanged. Check singular and plural selection with long filenames.
+Review the gallery batch scope warning, older uploads and whole-library memory prompt in both languages.

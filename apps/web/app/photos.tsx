@@ -8,34 +8,22 @@ import { Readers, Incoming, readPeople } from './photo-tools';
 import { Thumbnail } from './file-preview';
 import { ShareDialog } from './share-dialog';
 import { request } from './api';
-import {scrollWindowY,galleryStep,GalleryCatalogPool} from './gallery-render';
+import {scrollWindowY,galleryStep,readCatalog} from './gallery-render';
 import {changePhoto,withoutPhotos,type PhotoChange} from './photo-optimistic';
 import { DriveDialog } from './drive-dialog';
 
 import { type Photo, type Album, photoCollections as collections,
   duplicateSummary, groupGallery, matchesCollection, metadataMatcher, memoryMatches, takenDate, parseLocalRanking } from './photo-library';
 
-async function pages(signal?:AbortSignal,onFirst?:(photos:Photo[])=>void){
-  const photos=new Map<string,Photo>();
-  const pool=new GalleryCatalogPool();
-  let next:string|null=null;
-  do {
-    if(signal?.aborted)throw new DOMException('Aborted','AbortError');
+type CatalogRange={after:string|null;all:boolean};
+const latest:CatalogRange={after:null,all:false};
+async function library(range:CatalogRange,signal?:AbortSignal,onFirst?:(photos:Photo[])=>void) {
+  const [catalog, albums] = await Promise.all([readCatalog(range,async next=>{
     const response=await fetch('/api/collections?limit=500'+(next?'&after='+encodeURIComponent(next):''),{cache:'no-store',signal});
     if(!response.ok)throw new Error('Unable to load photos.');
-    const page:{items:Photo[],next:string|null}=await response.json();
-    const compact=page.items.map(photo=>pool.compact(photo));
-    if(!next&&page.next&&onFirst&&!signal?.aborted)onFirst(compact);
-    if(page.next && page.next===next) throw new Error('Gallery cursor did not advance');
-    for(const photo of compact) photos.set(photo.id,photo);
-    next=page.next;
-  } while(next);
-  return Array.from(photos.values());
-}
-
-async function library(signal?:AbortSignal,onFirst?:(photos:Photo[])=>void) {
-  const [photos, albums] = await Promise.all([pages(signal,onFirst), request<Album[]>('albums')]);
-  return { photos, albums };
+    return response.json();
+  },onFirst,signal), request<Album[]>('albums')]);
+  return {...catalog,albums};
 }
 
 const memories = [['on-this-day','On this day'],['one-year-ago','One year ago'],['monthly','This month']] as const;
@@ -81,7 +69,7 @@ function GalleryWindow({sections,gridSize,render,heading,timeline,restoreOffset,
       publish(Math.floor(rect.width),window.innerHeight);
     };
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};
-    // The window moves lazily in large steps. Scrolling no longer performs a
+    // The window moves lazily in small steps. Scrolling no longer performs a
     // forced layout read or React state update on each frame.
     const scroll=()=>publish(measured.width,measured.height,true);
     const observer=new ResizeObserver(schedule);
@@ -168,7 +156,16 @@ const GalleryTile=memo(function GalleryTile({photo,selectionMode,selected,duplic
 export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
   const tr=useWorkspaceText();
   const lang=useContext(WorkspaceLanguage);
-  const [{ photos, albums }, setLibrary] = useState<{ photos: Photo[]; albums: Album[] }>({ photos: [], albums: [] });
+  const [range,setRange]=useState(latest);
+  const [{ photos, albums, next }, setLibrary] = useState<{ photos: Photo[]; albums: Album[]; next:string|null }>({ photos: [], albums: [],next:null });
+  function navigate(target:CatalogRange){
+    setBusy(true);setCatalogLoading(true);setRange(target);
+    setLibrary({photos:[],albums:[],next:null});
+    setSelectedIds(new Set());setSelected('');setSelectionMode(false);
+    setGroups([]);setPersonNames({});setLocalRanking(null);setMessage('');
+    setUndoPhoto(undefined);setUndoIds([]);setFilter('');setQuery('');
+    window.scrollTo(0,0);
+  }
   const [busy, setBusy] = useState(true);
   const [catalogLoading,setCatalogLoading]=useState(true);
   const [jobs,setJobs]=useState<{counts:Record<string,number>;paused:boolean}>();
@@ -282,18 +279,18 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
     const controller=new AbortController();
     // Show a recent preview while subsequent catalog pages arrive. A restored
     // scroll offset waits for the full track so it cannot jump to a shorter one.
-    library(controller.signal,restoreOffset>0?undefined:photos=>setLibrary(current=>({...current,photos})))
+    library(range,controller.signal,restoreOffset>0?undefined:photos=>setLibrary(current=>({...current,photos})))
       .then(data => { if (!controller.signal.aborted) setLibrary(data); })
-      .catch(() => { if (!controller.signal.aborted) {setLibrary({photos:[],albums:[]});setMessage('Unable to load photos.');} })
+      .catch(() => { if (!controller.signal.aborted) {setLibrary({photos:[],albums:[],next:null});setMessage('Unable to load photos.');} })
       .finally(() => { if (!controller.signal.aborted) {setBusy(false);setCatalogLoading(false);} });
     return () => controller.abort();
-  }, [restoreOffset]);
+  }, [restoreOffset,range]);
   async function run(task?: () => Promise<unknown>) {
     setBusy(true);
     setMessage('');
     try {
       await task?.();
-      setLibrary(await library());
+      setLibrary(await library(range));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not update photos.');
     } finally { setBusy(false); }
@@ -358,6 +355,14 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
       {filter!=='incoming' && filter!=='collections' && filter!=='trash' && <><input type="search" className="grow" aria-label={tr("Search photos")} placeholder={tr("Search names, albums or dates")} maxLength={200} list="photo-suggestions" value={query} onChange={e=>{setQuery(e.target.value);setSelectedIds(new Set());}}/>
       <datalist id="photo-suggestions">{suggestionNames.map(name=><option key={name} value={name}/>)}</datalist></>}
     </div>
+    {(next||range.after||range.all)&&<aside className="grid gap-2">
+      <p>{tr(range.all?'Full library loaded':'Search, albums and duplicate counts cover this batch only.')}</p>
+      <div className="bb-collections">
+        {(range.after||range.all)&&<button disabled={busy} onClick={()=>navigate(latest)}>{tr('Newest batch')}</button>}
+        {next&&<button disabled={busy} onClick={()=>navigate({after:next,all:false})}>{tr('Older uploads')}</button>}
+        {!range.all&&<button disabled={busy} onClick={()=>navigate({after:null,all:true})}>{tr('Load full library (uses more memory)')}</button>}
+      </div>
+    </aside>}
     <div className="bb-collections">{[['','Timeline'],['collections','Collections'],['people','People'],['incoming','Shared with me'],['trash','Trash']].map(([value,label])=>
       <button key={value} disabled={busy} aria-pressed={value===filter} onClick={()=>choose(value)}>{tr(label)}</button>)}</div>
     {filter==='incoming' ? <Incoming/> : filter==='trash' ? <section className="grid gap-3">
@@ -505,7 +510,7 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
     {busy&&photos.length===0&&<div role="status" aria-label={tr("Loading photo library")} className="bb-mosaic">{Array.from({length:8},(_,i)=><span key={i} className="bb-photo-skeleton"/>)}</div>}
     {!busy && filter!=="collections" && !visible.length && <p>{tr("No items in this collection.")}</p>}
     {!pictures.length && !busy && <p>{tr("Upload JPEG, PNG, GIF or WebP files in Drive. Previews support up to 32 MiB and 50 megapixels.")}</p>}
-    <GalleryWindow sections={sections} catalogLoading={catalogLoading} gridSize={gridSize} timeline={!filter&&!query&&gridSize==='comfortable'&&grouping==='day'} restoreOffset={restoreOffset} heading={date=><h3>{filter==='duplicates'?tr('Exact match')+' · '+(counts.get(date)??0)+' '+tr('copies'):tr(date)}</h3>} render={(_date,list,columns,rowHeight)=>
+    <GalleryWindow sections={sections} catalogLoading={catalogLoading} gridSize={gridSize} timeline={range===latest&&!filter&&!query&&gridSize==='comfortable'&&grouping==='day'} restoreOffset={range===latest?restoreOffset:0} heading={date=><h3>{filter==='duplicates'?tr('Exact match')+' · '+(counts.get(date)??0)+' '+tr('copies'):tr(date)}</h3>} render={(_date,list,columns,rowHeight)=>
       <div className={'bb-mosaic bb-grid-'+gridSize}
         style={{gridTemplateColumns:'repeat('+columns+',minmax(0,1fr))',gridAutoRows:rowHeight}}
         onKeyDown={e=>{
