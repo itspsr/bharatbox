@@ -1,0 +1,67 @@
+name: Publish Android Pocket Server beta.3
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pocket-android-beta3.yml']
+  workflow_dispatch:
+
+permissions: {}
+concurrency: pocket-android-beta3
+jobs:
+  publish:
+    if: github.repository == 'itspsr/bharatbox' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: itspsr/bharatbox
+      SOURCE: 76b1d0edafddc21801abf10de2e7e7e57ad6a7b3
+      TAG: v3.1.0-beta.3
+      APK: BharatBox-v3.1.0-beta.3-debug.apk
+    steps:
+      - name: Verify exact Android run and original archive
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/52529689977" |
+            jq -e --arg sha "$SOURCE" '.head_sha == $sha and .conclusion == "success" and .name == "Flutter"'
+          gh api "repos/$GH_REPO/actions/artifacts/18147598289/zip" > android.zip
+          echo 'ae4e0b614ec9113a647cfe78d821119247dc2f5108ca9625d9d252f41cf1b4c2  android.zip' | sha256sum -c -
+          mkdir package
+          unzip -p android.zip "$APK" > "package/$APK"
+          cd package
+          echo "a32734d2e978ae7017519e5a07eaa330ca9922a61539af16e71451598727a6e5  $APK" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$verifier" verify --verbose "$APK"
+          aapt=$(dirname "$verifier")/aapt
+          "$aapt" dump badging "$APK" > ../manifest.txt
+          grep '^package: ' ../manifest.txt | grep -F "versionCode='24'" | grep -F "versionName='3.1.0-beta.3'"
+      - name: Stage the Android-only preview without replacing existing releases
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo 'This tag already has a release. Stopping without changes.'
+            exit 1
+          fi
+          cat > notes.md <<'NOTES'
+          Android only · Debug APK · Build 24
+
+          Download **BharatBox-v3.1.0-beta.3-debug.apk** under Assets. Back up local files before switching builds. A different debug signature can prevent an in-place update. Uninstalling clears app storage.
+
+          Open **Pocket Server** for browser file access, phone vitals or a single self-contained HTML page (4 MiB maximum, 30-minute sessions). Use trusted Wi-Fi. Keep the unencrypted HTTP link private.
+
+          **Home server modules** connects to [Homedroid 2.1+](https://github.com/sudiptacmd/homedroid/releases/latest) installed separately on the same phone. SSH/SFTP, Jellyfin, Immich, Home Assistant and qBittorrent run in Homedroid with separate storage. Configure Tailscale and Cloudflare there.
+
+          [Build and automated tests](https://github.com/itspsr/bharatbox/actions/runs/52529689977) · [Setup guide](https://bharatbox.cloud/#pocket-server)
+          Physical Android and real companion service tests remain pending. Other platforms retain their existing release.
+          NOTES
+          gh release create "$TAG" "package/$APK" package/SHA256SUMS --target "$SOURCE" --draft --prerelease --title "BharatBox v3.1.0-beta.3 · Android Pocket Server" --notes-file notes.md
+          gh release download "$TAG" -D downloaded -p "$APK" -p SHA256SUMS
+          diff -qr package downloaded
+          (cd downloaded && sha256sum -c SHA256SUMS)
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+          gh release view "$TAG" --json isDraft,isPrerelease,assets,url |
+            jq -e --arg apk "$APK" 'select(.isDraft == false and .isPrerelease == true) | .assets[] | select(.name==$apk) | .url'
