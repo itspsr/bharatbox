@@ -32,6 +32,8 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      - name: Test both session dashboards in headless Chrome
+        run: dart run tool/pocket_browser.dart
       - name: Build Android preview with Maven Central fallback
         shell: bash
         run: |
