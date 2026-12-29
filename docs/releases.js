@@ -20,12 +20,12 @@
  try{
   const response=await fetch('https://api.github.com/repos/itspsr/bharatbox/releases?per_page=15',{referrerPolicy:'no-referrer'})
   if(!response.ok)return
-  const releases=await response.json()
+  const releases=(await response.json()).filter(r=>!r.draft)
   for(const [os,regex] of Object.entries(platforms)){
-   const release=releases.find(r=>!r.draft&&r.assets.some(a=>regex.test(a.name)))
+   const release=releases.find(r=>r.assets.some(a=>regex.test(a.name)))
    if(!release)continue
    const {card,status}=entries[os]
-   status.textContent=os==='iOS'?'Developer distribution · App Store coming soon':os==='Android'?(release.assets.some(a=>a.name.endsWith('-debug.apk'))?'Debug build · test device only':'Android preview'):'Portable · Family Cloud Beta'
+   status.textContent=os==='iOS'?'Developer distribution · App Store coming soon':os==='Android'?(release.assets.some(a=>a.name.endsWith('-debug.apk'))?release.tag_name+' · Debug build · test device only':'Android preview'):'Portable · Family Cloud Beta'
    for(const file of release.assets.filter(a=>regex.test(a.name))){
     if(!file.browser_download_url?.startsWith(base+'download/'))continue
     const a=document.createElement('a')
