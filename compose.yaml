@@ -1,5 +1,10 @@
+x-update-policy: &update-policy
+  com.centurylinklabs.watchtower.enable: "${BB_WATCHTOWER_NOTIFY:-false}"
+  com.centurylinklabs.watchtower.monitor-only: "true"
+
 services:
   initialize:
+    labels: *update-policy
     image: node:24-bookworm-slim
     volumes:
       - db-credentials:/run/bharatbox/db
@@ -51,6 +56,7 @@ services:
           renameSync(temporary, pushPath);
         }
   db:
+    labels: *update-policy
     restart: "${BHARATBOX_RESTART:-no}"
     image: postgres:17
     environment:
@@ -69,6 +75,7 @@ services:
       timeout: 3s
       retries: 20
   storage:
+    labels: *update-policy
     restart: "${BHARATBOX_RESTART:-no}"
     build:
       context: .
@@ -92,6 +99,7 @@ services:
       timeout: 3s
       retries: 20
   api:
+    labels: *update-policy
     restart: "${BHARATBOX_RESTART:-no}"
     build:
       context: .
@@ -124,6 +132,7 @@ services:
       timeout: 3s
       retries: 20
   redis:
+    labels: *update-policy
     restart: "${BHARATBOX_RESTART:-no}"
     image: redis:8-alpine
     command: [redis-server, --appendonly, "yes", --maxmemory-policy, noeviction]
@@ -137,6 +146,7 @@ services:
       timeout: 3s
       retries: 20
   worker:
+    labels: *update-policy
     build:
       context: .
       target: app
@@ -171,6 +181,7 @@ services:
       timeout: 3s
       retries: 20
   media:
+    labels: *update-policy
     restart: unless-stopped
     build:
       context: .
@@ -191,6 +202,7 @@ services:
       api:
         condition: service_healthy
   web:
+    labels: *update-policy
     restart: "${BHARATBOX_RESTART:-no}"
     build:
       context: .

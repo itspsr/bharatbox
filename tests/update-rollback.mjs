@@ -12,6 +12,22 @@ const project='bharatbox-update-ci',origin='http://localhost:8080';
 const docker=(...args)=>execFileSync('docker',args,{stdio:'pipe',timeout:120_000}).toString().trim();
 const checksum=bytes=>createHash('sha256').update(bytes).digest('hex');
 
+test('Compose opts out of Watchtower unless monitoring is explicitly requested',()=>{
+  for(const enabled of [false,true]){
+    const env={...process.env};
+    delete env.BB_WATCHTOWER_NOTIFY;
+    if(enabled)env.BB_WATCHTOWER_NOTIFY='true';
+    const output=execFileSync('docker',['compose','-f','compose.yaml','config','--format','json'],
+      {env,stdio:'pipe',timeout:30000});
+    const {services}=JSON.parse(output.toString());
+    assert.ok(services.web&&services.api&&services.db);
+    for(const service of Object.values(services)){
+      assert.equal(service.labels['com.centurylinklabs.watchtower.enable'],String(enabled));
+      assert.equal(service.labels['com.centurylinklabs.watchtower.monitor-only'],'true');
+    }
+  }
+});
+
 test('healthy synthetic image update and failed image restore pre-update data in a new Compose project',{timeout:30*60_000},async()=>{
   assert.equal(process.env.GITHUB_ACTIONS,'true');
   assert.equal(process.env.COMPOSE_PROJECT_NAME,project);
