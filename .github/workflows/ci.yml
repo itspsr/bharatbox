@@ -27,6 +27,12 @@ jobs:
       - run: npm run build
       - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: npm test
+      - name: Verify local Vault round trip and interrupted recovery in Chromium
+        run: |
+          python -m pip install --disable-pip-version-check "playwright==$PLAYWRIGHT_VERSION" psutil
+          python -m playwright install --with-deps chromium
+          python tests/browser_resume.py
+          python tests/browser_vault.py
       - run: npm ci --prefix portable && node --test portable/test.mjs tests/portable-restart.mjs
       - run: sudo apt-get update -qq && sudo apt-get install -y restic shellcheck && python -m unittest scripts.test_media scripts.test_mirror scripts.test_backup_retention scripts.test_safe_update scripts.test_online scripts.test_backup_schedule scripts.test_health_alerts scripts.test_host_operations scripts.test_database_integrity scripts.test_update_status scripts.test_online_restore
       - run: python -m unittest scripts.test_install_env scripts.test_smart_alert
