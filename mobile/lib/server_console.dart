@@ -1,0 +1,566 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart' show MethodChannel;
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'pocket.dart';
+
+/// BharatBox's own server console.
+///
+/// This is an original BharatBox interface: an overview with live phone
+/// vitals, a library of the services built into this app, and a settings
+/// area for appearance, language, access and storage. No third-party
+/// server app is installed, embedded or contacted.
+class ServerConsole extends StatefulWidget {
+  const ServerConsole({super.key});
+
+  @override
+  State<ServerConsole> createState() => _ServerConsoleState();
+}
+
+class _ConsoleSettings {
+  String theme = 'system'; // system | light | dark | oled
+  String language = 'EN'; // EN | हिन्दी | বাংলা
+  int refreshSeconds = 4; // 0 = manual only
+  bool activityLog = true;
+
+  Map<String, Object?> toJson() => {
+        'theme': theme,
+        'language': language,
+        'refreshSeconds': refreshSeconds,
+        'activityLog': activityLog,
+      };
+
+  void load(Map<String, dynamic> json) {
+    if (json['theme'] is String) theme = json['theme'] as String;
+    if (json['language'] is String) language = json['language'] as String;
+    if (json['refreshSeconds'] is int) {
+      refreshSeconds = json['refreshSeconds'] as int;
+    }
+    if (json['activityLog'] is bool) activityLog = json['activityLog'] as bool;
+  }
+}
+
+class _Service {
+  const _Service(this.icon, this.name, this.category, this.summary, this.detail);
+  final IconData icon;
+  final String name;
+  final String category;
+  final String summary;
+  final String detail;
+}
+
+const _services = <_Service>[
+  _Service(Icons.cloud_upload_outlined, 'Personal Cloud receiver', 'Backup',
+      'Receive photos and files from your other phone over home Wi-Fi.',
+      'Create a private QR session in Pocket Server. Files land in the Pocket inbox on the drive you selected.'),
+  _Service(Icons.photo_library_outlined, 'Automatic backup', 'Backup',
+      'Watch a media folder and send new photos and videos by itself.',
+      'Scan the receiver QR, choose a folder, and new media is checked every 15 seconds while both phones stay open.'),
+  _Service(Icons.dashboard_outlined, 'Browser dashboard', 'Access',
+      'Live phone vitals and transfer progress in any browser.',
+      'A private, short-lived link on trusted Wi-Fi shows battery, temperature, storage, RAM and transfer progress.'),
+  _Service(Icons.folder_open_outlined, 'Browser file access', 'Access',
+      'Read and upload Pocket inbox files from a browser.',
+      'Anyone with the link can read the selected inbox and upload, so keep it private and use trusted Wi-Fi only.'),
+  _Service(Icons.web_outlined, 'Host a local website', 'Hosting',
+      'Serve one self-contained HTML page on your home network.',
+      'Pick a trusted HTML file up to 4 MiB. It is served read-only for 30 minutes with no access to your inbox.'),
+  _Service(Icons.inbox_outlined, 'Pocket inbox', 'Storage',
+      'Everything this phone has received, ready to export.',
+      'Export copies to Downloads, send a file to another phone, or delete an inbox copy. Export before uninstalling.'),
+  _Service(Icons.copy_all_outlined, 'Verified second copy', 'Storage',
+      'Mirror every received file to a second drive.',
+      'Connect a second drive and BharatBox writes and verifies a second copy of each file it receives.'),
+  _Service(Icons.nightlight_outlined, 'Background receiver', 'Backup',
+      'Keep receiving with the screen off.',
+      'A foreground service keeps the receiver alive for the session window. Android may still stop it to save battery.'),
+];
+
+class _ServerConsoleState extends State<ServerConsole> {
+  static const _device = MethodChannel('bharatbox/pocket');
+  final _settings = _ConsoleSettings();
+  final _sampler = PocketVitals();
+  final _search = TextEditingController();
+  final List<String> _log = [];
+  Timer? _timer;
+  int _tab = 0;
+  bool _loading = true;
+  Map<String, dynamic>? _health;
+  Map<String, String> _readings = {};
+  List<Map> _drives = [];
+  String? _wifi;
+
+  String _t(String en, String hi, String bn) =>
+      _settings.language == 'हिन्दी' ? hi : _settings.language == 'বাংলা' ? bn : en;
+
+  @override
+  void initState() {
+    super.initState();
+    _restore();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<File?> _settingsFile() async {
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      return File('${dir.path}/server-console.json');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _restore() async {
+    try {
+      final file = await _settingsFile();
+      if (file != null && await file.exists()) {
+        final decoded = jsonDecode(await file.readAsString());
+        if (decoded is Map<String, dynamic>) _settings.load(decoded);
+      }
+    } catch (_) {
+      // Defaults stay in place if settings cannot be read.
+    }
+    _note('Console opened');
+    await _refresh();
+    _restartTimer();
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _save() async {
+    try {
+      final file = await _settingsFile();
+      await file?.writeAsString(jsonEncode(_settings.toJson()));
+    } catch (_) {
+      // A failed save must never break the console.
+    }
+  }
+
+  void _restartTimer() {
+    _timer?.cancel();
+    if (_settings.refreshSeconds > 0) {
+      _timer = Timer.periodic(
+          Duration(seconds: _settings.refreshSeconds), (_) => _refresh());
+    }
+  }
+
+  void _note(String event) {
+    if (!_settings.activityLog) return;
+    final now = DateTime.now();
+    final stamp =
+        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}';
+    _log.insert(0, '$stamp · $event');
+    if (_log.length > 30) _log.removeLast();
+  }
+
+  Future<void> _refresh() async {
+    Map<String, dynamic>? health;
+    List<Map> drives = _drives;
+    String? wifi = _wifi;
+    try {
+      health = await _device.invokeMapMethod<String, dynamic>('health');
+    } catch (_) {}
+    try {
+      drives = await _device.invokeListMethod<Map>('volumes') ?? drives;
+    } catch (_) {}
+    try {
+      wifi = await _device.invokeMethod<String>('wifi');
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _health = health ?? _health;
+      _drives = drives;
+      _wifi = wifi;
+      if (health != null) {
+        final free = drives.isEmpty ? null : drives.first['free'];
+        _readings = _sampler.sample(health,
+            freeBytes: free is int ? free : null);
+      }
+    });
+  }
+
+  ThemeData _theme(BuildContext context) {
+    final seed = const Color(0xff147457);
+    switch (_settings.theme) {
+      case 'light':
+        return ThemeData(colorSchemeSeed: seed, brightness: Brightness.light);
+      case 'dark':
+        return ThemeData(colorSchemeSeed: seed, brightness: Brightness.dark);
+      case 'oled':
+        return ThemeData(
+          colorSchemeSeed: seed,
+          brightness: Brightness.dark,
+          scaffoldBackgroundColor: Colors.black,
+          cardTheme: const CardThemeData(color: Color(0xff0d1512)),
+        );
+      default:
+        return Theme.of(context);
+    }
+  }
+
+  bool get _ready => _health?['ready'] == true;
+  bool get _hot => _health?['overheating'] == true;
+
+  String _gib(Object? bytes) => bytes is int && bytes >= 0
+      ? '${(bytes / 1073741824).toStringAsFixed(1)} GiB'
+      : '—';
+
+  Widget _statusBanner() {
+    final color = _hot
+        ? const Color(0xff5c1a12)
+        : _ready
+            ? const Color(0xff103c34)
+            : const Color(0xff3a3423);
+    final icon = _hot
+        ? Icons.thermostat_outlined
+        : _ready
+            ? Icons.check_circle_outline
+            : Icons.info_outline;
+    final title = _hot
+        ? _t('Phone is hot', 'फ़ोन गर्म है', 'ফোন গরম')
+        : _ready
+            ? _t('Ready to serve', 'सर्वर तैयार है', 'সার্ভার প্রস্তুত')
+            : _t('Check this phone', 'फ़ोन जाँचें', 'ফোন পরীক্ষা করুন');
+    final detail = _hot
+        ? _t('Let it cool before starting the receiver.',
+            'रिसीवर शुरू करने से पहले ठंडा होने दें।',
+            'রিসিভার চালুর আগে ঠান্ডা হতে দিন।')
+        : _wifi == null
+            ? _t('Connect to private home Wi-Fi to receive files.',
+                'फ़ाइल लेने के लिए घर के वाई-फ़ाई से जोड़ें।',
+                'ফাইল নিতে বাড়ির ওয়াই-ফাইয়ে যুক্ত হোন।')
+            : '${_t('On your home network', 'आपके घर के नेटवर्क पर', 'আপনার হোম নেটওয়ার্কে')} · $_wifi';
+    return Card(
+      color: color,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(children: [
+          Icon(icon, color: const Color(0xffadf6ce), size: 36),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700)),
+                  Text(detail, style: const TextStyle(color: Colors.white70)),
+                ]),
+          ),
+          IconButton(
+            onPressed: _refresh,
+            icon: const Icon(Icons.refresh, color: Colors.white),
+            tooltip: _t('Refresh', 'ताज़ा करें', 'রিফ্রেশ'),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _tile(String label, String value, IconData icon) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, size: 22),
+            const SizedBox(height: 8),
+            Text(value,
+                style: const TextStyle(
+                    fontSize: 17, fontWeight: FontWeight.w700)),
+            Text(label, style: Theme.of(context).textTheme.bodySmall),
+          ]),
+        ),
+      );
+
+  Widget _overview() {
+    final percent = _health?['percent'];
+    final temp = _health?['temperature'];
+    final tiles = <Widget>[
+      _tile(_t('Battery', 'बैटरी', 'ব্যাটারি'),
+          percent is int ? '$percent%' : '—', Icons.battery_charging_full),
+      _tile(
+          _t('Temperature', 'तापमान', 'তাপমাত্রা'),
+          temp is num ? '${temp.toStringAsFixed(1)} °C' : '—',
+          Icons.thermostat_outlined),
+      _tile(_t('RAM available', 'उपलब्ध RAM', 'উপলব্ধ RAM'),
+          _readings['RAM available'] ?? '—', Icons.memory),
+      _tile(
+          _t('Storage free', 'खाली स्टोरेज', 'খালি স্টোরেজ'),
+          _drives.isEmpty ? '—' : _gib(_drives.first['free']),
+          Icons.storage_outlined),
+      _tile('App CPU', _readings['App CPU (1 core)'] ?? '—',
+          Icons.speed_outlined),
+      _tile(_t('Network', 'नेटवर्क', 'নেটওয়ার্ক'),
+          '${_readings['App receive'] ?? '—'} ↓', Icons.wifi_outlined),
+    ];
+    return ListView(padding: const EdgeInsets.all(18), children: [
+      _statusBanner(),
+      const SizedBox(height: 14),
+      GridView.count(
+        crossAxisCount: 2,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 4,
+        crossAxisSpacing: 4,
+        childAspectRatio: 1.55,
+        children: tiles,
+      ),
+      const SizedBox(height: 10),
+      Text(_t('Activity', 'गतिविधि', 'কার্যকলাপ'),
+          style: Theme.of(context).textTheme.titleMedium),
+      if (_log.isEmpty)
+        Text(_t('Nothing yet this session.', 'इस सत्र में अभी कुछ नहीं।',
+            'এই সেশনে এখনো কিছু নেই।')),
+      for (final entry in _log)
+        ListTile(
+          dense: true,
+          leading: const Icon(Icons.circle, size: 8),
+          title: Text(entry),
+        ),
+    ]);
+  }
+
+  Widget _services() {
+    final query = _search.text.trim().toLowerCase();
+    final visible = _services.where((s) =>
+        query.isEmpty ||
+        s.name.toLowerCase().contains(query) ||
+        s.category.toLowerCase().contains(query) ||
+        s.summary.toLowerCase().contains(query));
+    return ListView(padding: const EdgeInsets.all(18), children: [
+      Text(
+          _t('Built into BharatBox. Nothing extra to install.',
+              'BharatBox में ही बना है। अलग से कुछ इंस्टॉल नहीं करना।',
+              'BharatBox-এর মধ্যেই তৈরি। আলাদা কিছু ইনস্টল করতে হবে না।'),
+          style: Theme.of(context).textTheme.bodyMedium),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _search,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search),
+          labelText: _t('Search services', 'सेवा खोजें', 'সেবা খুঁজুন'),
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      const SizedBox(height: 8),
+      for (final service in visible)
+        Card(
+          child: ListTile(
+            leading: Icon(service.icon, size: 30),
+            title: Text(service.name),
+            subtitle: Text('${service.category} · ${service.summary}'),
+            trailing: Chip(
+                label: Text(_t('Built-in', 'अंदर बना', 'ভেতরে তৈরি'))),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                title: Text(service.name),
+                content: Text(service.detail),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: Text(_t('Close', 'बंद करें', 'বন্ধ করুন'))),
+                  FilledButton(
+                    onPressed: () {
+                      Navigator.pop(dialogContext);
+                      Navigator.pop(context);
+                    },
+                    child: Text(_t('Open Pocket Server', 'Pocket Server खोलें',
+                        'Pocket Server খুলুন')),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      if (visible.isEmpty)
+        Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(_t('No service matches that search.',
+              'इस खोज से कोई सेवा नहीं मिली।', 'এই খোঁজে কোনো সেবা মেলেনি।')),
+        ),
+    ]);
+  }
+
+  Widget _section(String title, List<Widget> children) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
+            child: Text(title,
+                style: Theme.of(context).textTheme.titleMedium),
+          ),
+          Card(child: Column(children: children)),
+        ],
+      );
+
+  Widget _choice(String label, bool selected, VoidCallback onTap) =>
+      ChoiceChip(label: Text(label), selected: selected, onSelected: (_) => onTap());
+
+  Widget _settingsTab() {
+    return ListView(padding: const EdgeInsets.all(18), children: [
+      _section(_t('Appearance', 'दिखावट', 'চেহারা'), [
+        ListTile(
+          leading: const Icon(Icons.palette_outlined),
+          title: Text(_t('Console theme', 'कंसोल थीम', 'কনসোল থিম')),
+          subtitle: Wrap(spacing: 8, children: [
+            _choice(_t('System', 'सिस्टम', 'সিস্টেম'),
+                _settings.theme == 'system', () => _setTheme('system')),
+            _choice(_t('Light', 'हल्का', 'হালকা'), _settings.theme == 'light',
+                () => _setTheme('light')),
+            _choice(_t('Dark', 'गहरा', 'গাঢ়'), _settings.theme == 'dark',
+                () => _setTheme('dark')),
+            _choice('OLED black', _settings.theme == 'oled',
+                () => _setTheme('oled')),
+          ]),
+        ),
+        ListTile(
+          leading: const Icon(Icons.language_outlined),
+          title: Text(_t('Language', 'भाषा', 'ভাষা')),
+          subtitle: Wrap(spacing: 8, children: [
+            for (final code in ['EN', 'हिन्दी', 'বাংলা'])
+              _choice(code, _settings.language == code, () {
+                setState(() => _settings.language = code);
+                _note('Language set to $code');
+                _save();
+              }),
+          ]),
+        ),
+      ]),
+      _section(_t('Access & safety', 'पहुँच और सुरक्षा', 'অ্যাক্সেস ও নিরাপত্তা'), [
+        ListTile(
+          leading: const Icon(Icons.wifi_outlined),
+          title: Text(_t('Home network', 'घर का नेटवर्क', 'হোম নেটওয়ার্ক')),
+          subtitle: Text(_wifi ??
+              _t('Not on private Wi-Fi right now.',
+                  'अभी निजी वाई-फ़ाई पर नहीं है।',
+                  'এখন ব্যক্তিগত ওয়াই-ফাইয়ে নেই।')),
+        ),
+        ListTile(
+          leading: const Icon(Icons.lock_outline),
+          title: Text(_t('Private QR sessions', 'निजी QR सत्र', 'ব্যক্তিগত QR সেশন')),
+          subtitle: Text(_t(
+              'Receiving only starts when you create a Personal Cloud. Links expire and stay on trusted Wi-Fi.',
+              'लेना तभी शुरू होता है जब आप Personal Cloud बनाएँ। लिंक समय के बाद बंद हो जाते हैं।',
+              'Personal Cloud তৈরি করলেই নেওয়া শুরু হয়। লিঙ্কের মেয়াদ শেষ হয়ে যায়।')),
+        ),
+        ListTile(
+          leading: const Icon(Icons.thermostat_outlined),
+          title: Text(_t('Battery & heat guard', 'बैटरी और गर्मी सुरक्षा',
+              'ব্যাটারি ও তাপ সুরক্ষা')),
+          subtitle: Text(_t(
+              'The receiver stops itself on low battery or high temperature.',
+              'कम बैटरी या ज़्यादा गर्मी पर रिसीवर खुद रुक जाता है।',
+              'কম ব্যাটারি বা বেশি তাপে রিসিভার নিজে থেমে যায়।')),
+        ),
+      ]),
+      _section(_t('Storage', 'स्टोरेज', 'স্টোরেজ'), [
+        if (_drives.isEmpty)
+          ListTile(
+            leading: const Icon(Icons.storage_outlined),
+            title: Text(_t('No drive detected', 'कोई ड्राइव नहीं मिली',
+                'কোনো ড্রাইভ পাওয়া যায়নি')),
+          ),
+        for (final drive in _drives)
+          ListTile(
+            leading: const Icon(Icons.storage_outlined),
+            title: Text('${drive['name']}'),
+            subtitle: Text(
+                '${_gib(drive['free'])} ${_t('free of', 'खाली, कुल', 'খালি, মোট')} ${_gib(drive['total'])}'),
+          ),
+      ]),
+      _section(_t('Console', 'कंसोल', 'কনসোল'), [
+        ListTile(
+          leading: const Icon(Icons.refresh_outlined),
+          title: Text(_t('Vitals refresh', 'वाइटल ताज़ा करना', 'ভাইটাল রিফ্রেশ')),
+          subtitle: Wrap(spacing: 8, children: [
+            _choice('4s', _settings.refreshSeconds == 4,
+                () => _setRefresh(4)),
+            _choice('10s', _settings.refreshSeconds == 10,
+                () => _setRefresh(10)),
+            _choice(_t('Manual', 'हाथ से', 'হাতে'),
+                _settings.refreshSeconds == 0, () => _setRefresh(0)),
+          ]),
+        ),
+        SwitchListTile(
+          secondary: const Icon(Icons.receipt_long_outlined),
+          title: Text(_t('Activity log', 'गतिविधि लॉग', 'কার্যকলাপ লগ')),
+          subtitle: Text(_t('Keep a short list on the Overview tab.',
+              'Overview पर छोटी सूची रखें।', 'Overview-তে ছোট তালিকা রাখুন।')),
+          value: _settings.activityLog,
+          onChanged: (value) {
+            setState(() {
+              _settings.activityLog = value;
+              if (!value) _log.clear();
+            });
+            _save();
+          },
+        ),
+        const ListTile(
+          leading: Icon(Icons.info_outline),
+          title: Text('BharatBox Server Console'),
+          subtitle: Text(
+              'Built by BharatBox, inside BharatBox. No other server app needed.'),
+        ),
+      ]),
+      const SizedBox(height: 24),
+    ]);
+  }
+
+  void _setTheme(String theme) {
+    setState(() => _settings.theme = theme);
+    _note('Theme set to $theme');
+    _save();
+  }
+
+  void _setRefresh(int seconds) {
+    setState(() => _settings.refreshSeconds = seconds);
+    _restartTimer();
+    _save();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: _theme(context),
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_t('Server Console', 'सर्वर कंसोल', 'সার্ভার কনসোল')),
+        ),
+        body: SafeArea(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : IndexedStack(
+                  index: _tab,
+                  children: [_overview(), _services(), _settingsTab()],
+                ),
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: (index) => setState(() => _tab = index),
+          destinations: [
+            NavigationDestination(
+                icon: const Icon(Icons.monitor_heart_outlined),
+                label: _t('Overview', 'झलक', 'সারসংক্ষেপ')),
+            NavigationDestination(
+                icon: const Icon(Icons.apps_outlined),
+                label: _t('Services', 'सेवाएँ', 'সেবা')),
+            NavigationDestination(
+                icon: const Icon(Icons.settings_outlined),
+                label: _t('Settings', 'सेटिंग', 'সেটিংস')),
+          ],
+        ),
+      ),
+    );
+  }
+}
