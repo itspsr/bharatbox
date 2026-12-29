@@ -34,7 +34,7 @@ Purane laptop aur hard drive ko ghar ka photo cloud aur family locker banayein. 
 
 SSD par OS/database, HDD par files, family ke liye private Tailscale access aur ek separate Restic backup rakho. Published download abhi purana development preview hai; 3.1 source candidate nayi public release nahi hai.
 
-dde9eb36 par paanch core CI jobs pass hue. WebDAV, 2 GiB upload recovery aur MinIO se 128 objects restore hue. Dono Apple builds cancel hue. Gallery ek batch mein 20,000 tak records load karti hai. Search aur duplicate count usi batch ke hain. Memory ho to puri library load karein. 75 local Node tests pass hue. 60 fps target, real devices aur offsite accounts ki jaanch baaki hai. [3.1 Beta · Jaanch](docs/POLISH_RELEASE_STATUS.md)
+dde9eb36 par paanch core CI jobs pass hue. WebDAV, 2 GiB upload recovery aur MinIO se 128 objects restore hue. Dono Apple builds cancel hue. Gallery ek batch mein 20,000 tak records load karti hai. Search aur duplicate count usi batch ke hain. Memory ho to puri library load karein. 76 local Node tests pass hue. 60 fps target, real devices aur offsite accounts ki jaanch baaki hai. [3.1 Beta · Jaanch](docs/POLISH_RELEASE_STATUS.md)
 
 | Feature | Status | Guide |
 | --- | --- | --- |

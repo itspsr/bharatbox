@@ -10,7 +10,7 @@ The branch prepares a minor-version candidate, not a new published download. Kee
 | A4 Localization | Partial | Photos dates, recovery counts and Sheets revision prompts now support English, Hindi and Hinglish. Placeholder tests passed. Some dynamic errors and vendor formula help remain in English. Native review pending. |
 | A5 Media queue | Complete | Persistent leased jobs, retries, backfill/pause and WebP processing; FFmpeg poster and preview jobs with cancellation. Interrupted jobs retry from the original; real CI worker termination and recovery verified. One job at a time, bounded preview sizes; physical 4 GiB laptop performance Untested. See item 1. |
 | A6 Progressive gallery | Partial | Default batches of up to 20,000 uploads. A 20,001-item Chromium fixture reached older uploads, returned to newest and explicitly loaded the entire library. Search and duplicates are batch-scoped until full load, which uses more memory. Frame target pending. |
-| A7 Resumable upload | Complete | Real 2 GiB HTTP interruption, API restart, 256 part receipts and full download digest verified in CI. Expired multipart cleanup passed in Docker integration. |
+| A7 Resumable upload | Complete | 6de9db41 real HTTP transfer of 2 GiB synthetic data in 256 parts, network interruption after 230, Compose restart and exact download verification in 46 s. Expired parts tested in API integration. |
 | A8 WebDAV | Complete | ad22a589 actual rclone and all four Class 1 litmus suites passed with exact-case credential lookup and representative client fixtures tested in Docker API. Case-only sibling duplicates remain disallowed by design; optional Class 2 locks unsupported. Real vendor apps Untested. |
 | A9 Installer | Complete | Actual Linux guarded installer/re-run/stop checks passed at 8067988. Windows runner at 1d15529 passed PowerShell dry-run, separate storage validation, missing Docker, port conflict, fresh project, re-run and stop using a mocked Docker boundary. Physical Windows/HDD install Untested. |
 | A10 Health | Complete | Mock provider delivery, retry and cooldown, in-app alert and policy settings, actual PostgreSQL integrity check previously passed. Added opt-in scheduled integrity and notify-only release detection; local summary and schedule tests, build and lint pass. Real provider delivery and published-feed reachability Untested. |
@@ -22,8 +22,8 @@ The branch prepares a minor-version candidate, not a new published download. Kee
 | B4 Storage | Untested | Opt-in fresh-project binding and installer prompts; real SSD/HDD validation pending. |
 | B5 Power | Untested | Power recovery guidance and automated API/worker restart tests pass; physical BIOS AC recovery, UPS and power-cut tests need real hardware. |
 | B6 SMART | Untested | Mock smartctl parsing/threshold, sanitized report and mock dispatcher tests; real USB bridge and live notification delivery need hardware/account. |
-| B7 Restic | Partial | Real MinIO/Restic backup and recovery with 128 verified originals, login and download passed at dde9eb36. Browser scheduling and selective restore are available. Destination configuration, retention and full workspace import are host-managed. R2/B2 Untested. |
-| B8 Update | Partial | Healthy and broken Docker candidates with cached image and digest recovery passed at dde9eb36. All eight services now opt out by default and request monitoring only on opt-in. Local policy inspection and 13 controller tests passed. Compose runtime check pending. |
+| B7 Restic | Partial | The admin panel now selects host-approved USB, S3 and rclone destinations, UTC schedules and retention opt-out. Local Restic, SQL and Chromium fixture checks passed. MinIO recovery verified 128 originals at dde9eb36. New integrated checks pending. Fresh-project import remains host-side. |
+| B8 Update | Complete | 6de9db41 passed both Compose Watchtower monitoring policy and Docker healthy/broken update recovery with cached image and matching digest. Local controller tests 13/13. Physical server Untested. |
 | C1 Guides | Complete | English operator guides with Hindi and Hinglish quick guidance for all 13 requested topics. Physical setup remains Untested. |
 | C2 README | Complete | Three READMEs, changelog and translation review list updated. Public downloads unchanged. |
 | C3 Website | Partial | Three localized candidate pages now include self-hosting, backup, updates and mobile sync as sections to preserve the URL inventory. 1,597 local destinations and 70 canonical pages checked. Local performance varied below target. Live deployment pending. |
@@ -32,20 +32,24 @@ The branch prepares a minor-version candidate, not a new published download. Kee
 
 | Item | Status | Evidence and open work |
 | --- | --- | --- |
-| 1 Video | Complete | Real worker restart at dde9eb36 with synthetic 42,073,885-byte 1080p input, two attempts and 57 s recovery. Original digest preserved. Restart re-encodes from source. Physical 4 GiB machine Untested. |
+| 1 Video | Complete | 6de9db41 real worker restart with synthetic 42,073,885-byte 1080p input, two attempts, 56 s recovery and matching original digest. Physical 4 GiB laptop Untested. |
 | 2 Gallery | Partial | See A6 and the synthetic measurements below. The stricter frame target is still open. |
 | 3 Optimistic changes | Complete | ad22a589 Chromium passed all five app rollback/Undo fixture groups, including Photos favourite, album, Trash and Drive copy, star, share. |
 | 4 WebDAV | Complete | ad22a589 actual rclone and four scoped Class 1 litmus suites, representative Docker API and Chromium upload-to-UI passed. Case-only sibling names disallowed; optional locks unsupported and real vendor apps Untested. |
 | 5 Alerts and retention | Complete | Export-confirmed retention, mock Telegram/SMTP/HTTPS delivery, retry/cooldown, configurable thresholds and opt-in weekly DB integrity and daily notify-only update checks. Local schedule/report tests pass; actual PostgreSQL check passed previously. Live providers Untested. |
-| 6 Workspace recovery | Partial | See B7. Real MinIO and fresh-project recovery passed. Full destination and import controls are host-side. |
-| 7 Update rollback | Partial | See B8. Real synthetic Docker drill took 146 s at dde9eb36. New monitoring checks need Compose verification. |
+| 6 Workspace recovery | Partial | See B7. Verified the schedule and selection controls with an intercepted API and the database operations separately. Full server import uses an isolated project. Real R2/B2 Untested. |
+| 7 Update rollback | Complete | 6de9db41 passed two Docker tests. The synthetic rollback drill took 147 seconds. No live server was updated. |
 | 8 Acceptance | Partial | See A12. SUM returned 51 and a stale write preserved the local draft against a fixture API. Two synthetic traces verified. Current integrated runner result required. |
 
 ## Evidence and open gates
 
 [Core CI on dde9eb36](https://github.com/itspsr/bharatbox/actions/runs/52291076076) passed all five jobs, including the previously failing snapshot selector and smart-photo origin. Six workflows passed, while both Apple jobs were cancelled in Development beta. Newer source requires its own checks.
 
-The follow-up adds localized feedback, bounded default gallery batches, synthetic browser traces, a two-tab Sheets test, a Vault browser check and opt-in monitoring labels. Production build, ESLint and 75 Node tests passed locally with zero skips. All four production npm audits returned zero findings. The 128 MiB Chromium Vault round trip and separate interrupted restore passed. These are software checks on synthetic data.
+The follow-up adds localized feedback, bounded default gallery batches, synthetic browser traces, a two-tab Sheets test, a Vault browser check and opt-in monitoring labels. Production build, ESLint and 76 Node tests passed locally with zero skips. All four production npm audits returned zero findings. The 128 MiB Chromium Vault round trip and separate interrupted restore passed. These are software checks on synthetic data.
+
+[Website checks at 6de9db41](https://github.com/itspsr/bharatbox/actions/runs/52472275556) scored 100 in performance, accessibility, best practices and SEO for all six homepage runs with CLS 0. Local mobile performance scores were 79, 99 and 90 for English, Hindi and Hinglish. The local setup tests passed at 360, 768 and 1,440 px. CodeQL and hygiene passed at that checkpoint. No claim about all open repository alerts is made.
+
+The backup follow-up adds database columns with backward-compatible defaults. Keep file and database backups before upgrading. Upgrade the host helper together with the API. The default repository remains selected until an administrator chooses another. Local verification covered SQL initialization twice, scheduled backup and retention controls, rejected destinations, a mocked admin browser workflow and the separate real local Restic test.
 
 Latest local gallery measurements use a production build with an intercepted catalog API. The Chromium process RSS includes shared pages. Under 4× CPU slowdown the default gallery met its DOM and RSS limits and restored scroll, but missed 16.7 ms p95. Compare measurements only within the same runner configuration.
 
