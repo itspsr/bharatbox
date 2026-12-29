@@ -26,7 +26,7 @@ The branch prepares a minor-version candidate, not a new published download. Kee
 | B8 Update | Complete | 6de9db41 passed both Compose Watchtower monitoring policy and Docker healthy/broken update recovery with cached image and matching digest. Local controller tests 13/13. Physical server Untested. |
 | C1 Guides | Complete | English operator guides with Hindi and Hinglish quick guidance for all 13 requested topics. Physical setup remains Untested. |
 | C2 README | Complete | Three READMEs, changelog and translation review list updated. Public downloads unchanged. |
-| C3 Website | Partial | Three localized candidate pages now include self-hosting, backup, updates and mobile sync as sections to preserve the URL inventory. 1,597 local destinations and 70 canonical pages checked. Local performance varied below target. Live deployment pending. |
+| C3 Website | Partial | Three localized candidate pages now include self-hosting, backup, updates and mobile sync as sections to preserve the URL inventory. 1,596 local destinations and 70 canonical pages checked. Local performance varied below target. Live deployment pending. |
 
 ## Additional acceptance criteria
 
@@ -45,7 +45,7 @@ The branch prepares a minor-version candidate, not a new published download. Kee
 
 [Core CI on dde9eb36](https://github.com/itspsr/bharatbox/actions/runs/52291076076) passed all five jobs, including the previously failing snapshot selector and smart-photo origin. Six workflows passed, while both Apple jobs were cancelled in Development beta. Newer source requires its own checks.
 
-The follow-up adds localized feedback, bounded default gallery batches, synthetic browser traces, a two-tab Sheets test, a Vault browser check and opt-in monitoring labels. Production build, ESLint and 76 Node tests passed locally with zero skips. All four production npm audits returned zero findings. The 128 MiB Chromium Vault round trip and separate interrupted restore passed. These are software checks on synthetic data.
+The follow-up adds localized feedback, bounded default gallery batches, synthetic browser traces, a two-tab Sheets test, a Vault browser check and opt-in monitoring labels. Production build, ESLint and 79 Node tests passed locally with zero skips. All four production npm audits returned zero findings. The 128 MiB Chromium Vault round trip and separate interrupted restore passed. These are software checks on synthetic data.
 
 [Website checks at 6de9db41](https://github.com/itspsr/bharatbox/actions/runs/52472275556) scored 100 in performance, accessibility, best practices and SEO for all six homepage runs with CLS 0. Local mobile performance scores were 79, 99 and 90 for English, Hindi and Hinglish. The local setup tests passed at 360, 768 and 1,440 px. CodeQL and hygiene passed at that checkpoint. No claim about all open repository alerts is made.
 

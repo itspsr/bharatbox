@@ -24,7 +24,7 @@ Back up family photos and files to a spare laptop and hard drive over home Wi-Fi
 
 Use an SSD for the operating system/database, a larger HDD for file storage, Tailscale for private family access and an independent Restic backup with a restore drill. The existing published download remains the development preview; the 3.1 source candidate is not a published release.
 
-At dde9eb36, all five core CI jobs passed, including real WebDAV, a 2 GiB upload restart and recovery of 128 objects from MinIO. Both Apple build jobs were cancelled. The new gallery loads up to 20,000 records per batch. Search and duplicate counts apply to that batch. Choose Load full library for cross-batch results if memory allows. Local checks passed 76 Node tests. The 60 fps target, physical devices and real offsite accounts still need verification. [3.1 Beta · Verification](docs/POLISH_RELEASE_STATUS.md)
+At dde9eb36, all five core CI jobs passed, including real WebDAV, a 2 GiB upload restart and recovery of 128 objects from MinIO. Both Apple build jobs were cancelled. The new gallery loads up to 20,000 records per batch. Search and duplicate counts apply to that batch. Choose Load full library for cross-batch results if memory allows. Local checks passed 79 Node tests. The 60 fps target, physical devices and real offsite accounts still need verification. [3.1 Beta · Verification](docs/POLISH_RELEASE_STATUS.md)
 
 | Setup | Status | Guide |
 | --- | --- | --- |
