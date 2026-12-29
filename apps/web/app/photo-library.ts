@@ -154,13 +154,13 @@ export function galleryDate(photo: Photo, now: Date, filter: string, grouping = 
   return date.toLocaleDateString(undefined,{dateStyle:'long'});
 }
 
-export function groupGallery(photos: Photo[], now: Date, filter: string, limit: number, grouping = 'day') {
+export function groupGallery(photos: Photo[], now: Date, filter: string, limit: number, grouping = 'day', locale?:string) {
   const sections = new Map<string,Photo[]>();
   // Intl date formatting is costly on low-end CPUs. Format once for each
   // calendar section, not once for every photo in that section.
   const labels=new Map<string,string>();
-  const dayFormatter=new Intl.DateTimeFormat(undefined,{dateStyle:'long'});
-  const monthFormatter=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'});
+  const dayFormatter=new Intl.DateTimeFormat(locale,{dateStyle:'long'});
+  const monthFormatter=new Intl.DateTimeFormat(locale,{month:'long',year:'numeric'});
   const yesterday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
   for(let index=0;index<Math.min(limit,photos.length);index++){
     const photo=photos[index];

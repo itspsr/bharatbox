@@ -30,3 +30,11 @@ test('extended gallery and recovery labels preserve meaning in all three locales
  // File/album names aren't dictionary keys, even if they resemble interface copy.
  assert.equal(workspaceText('hi','Family trip 2026.jpg'),'Family trip 2026.jpg');
 });
+
+test('workspace prompts preserve every substitution in both translations',async()=>{
+ const {workspaceCopy}=await import('../apps/web/app/workspace-copy');
+ const fields=(s:string)=>(s.match(/\{\w+\}/g)??[]).sort();
+ for(const [key,translations] of Object.entries(workspaceCopy)){
+  for(const translation of Object.values(translations))assert.deepEqual(fields(translation),fields(key),key);
+ }
+});

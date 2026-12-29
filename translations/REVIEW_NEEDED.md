@@ -57,3 +57,9 @@ do not promise a resumable restore on platforms where it restarts from the begin
 - Review the 206 added workspace dictionary entries, including gallery collections and statuses, recovery/retention warnings, Vault, WebDAV, mobile pairing and PWA labels; confirm role labels, phrasing and safety-critical warnings with native Hindi/Hinglish reviewers.
 
 - Review the additional spreadsheet ribbon and menu overlay (133 entries), including destructive/merge warnings and placeholder-bearing freeze commands. Formula help and uncommon vendor strings deliberately fall back to English.
+
+### Photos and Sheets feedback
+
+Review Hindi and Hinglish dates, duplicate labels, trash counts, incomplete restore
+messages and workbook revision, delete and undo prompts. Keep {n} and {title}
+unchanged. Check singular and plural selection with long filenames.

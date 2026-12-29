@@ -2,6 +2,138 @@ import type {Language} from "./polish-copy";
 
 // Keep user data separate from static interface copy.
 export const workspaceCopy = {
+  "Today": {
+    "hi": "आज",
+    "hinglish": "Aaj"
+  },
+  "Yesterday": {
+    "hi": "कल",
+    "hinglish": "Kal"
+  },
+  "Exact match": {
+    "hi": "हूबहू मिलान",
+    "hinglish": "Bilkul same"
+  },
+  "Ranked local results": {
+    "hi": "क्रमबद्ध स्थानीय नतीजे",
+    "hinglish": "Rank ke hisaab se local results"
+  },
+  "Change undone.": {
+    "hi": "बदलाव वापस लिया गया।",
+    "hinglish": "Badlav undo ho gaya."
+  },
+  "Photo updated.": {
+    "hi": "फ़ोटो अपडेट हुई।",
+    "hinglish": "Photo update ho gayi."
+  },
+  "Photo change could not be confirmed. Previous view restored; refresh to check server state.": {
+    "hi": "बदलाव की पुष्टि नहीं हुई। पिछला दृश्य वापस आ गया है। सर्वर की स्थिति देखने के लिए रीफ़्रेश करें।",
+    "hinglish": "Badlav confirm nahi hua. Pichhla view wapas aa gaya. Server ki sthiti ke liye refresh karein."
+  },
+  "Unable to load photos.": {
+    "hi": "फ़ोटो लोड नहीं हुईं।",
+    "hinglish": "Photos load nahi hui."
+  },
+  "Unable to load Trash. Open Drive to retry.": {
+    "hi": "ट्रैश लोड नहीं हुआ। फिर से कोशिश करने के लिए Drive खोलें।",
+    "hinglish": "Trash load nahi hua. Dobara koshish ke liye Drive kholein."
+  },
+  "Move {n} selected item to Trash? You can restore from Trash.": {
+    "hi": "चुनी हुई {n} चीज़ ट्रैश में भेजें? इसे वापस ला सकते हैं।",
+    "hinglish": "{n} chuni hui item Trash mein bhejein? Ise restore kar sakte hain."
+  },
+  "Move {n} selected items to Trash? You can restore from Trash.": {
+    "hi": "चुनी हुई {n} चीज़ें ट्रैश में भेजें? इन्हें वापस ला सकते हैं।",
+    "hinglish": "{n} chuni hui items Trash mein bhejein? Inhe restore kar sakte hain."
+  },
+  "{n} moved to Trash.": {
+    "hi": "{n} ट्रैश में भेजे गए।",
+    "hinglish": "{n} Trash mein bheje gaye."
+  },
+  "{n} could not be confirmed; previous view restored for these items.": {
+    "hi": "{n} की पुष्टि नहीं हुई। इनके लिए पिछला दृश्य वापस आ गया है।",
+    "hinglish": "{n} confirm nahi hue. Inka pichhla view wapas aa gaya."
+  },
+  "{n} restored.": {
+    "hi": "{n} वापस लाए गए।",
+    "hinglish": "{n} restore hue."
+  },
+  "Some could not be restored. Check original locations in Drive.": {
+    "hi": "कुछ वापस नहीं आए। Drive में मूल स्थान देखें।",
+    "hinglish": "Kuch restore nahi hue. Drive mein original location dekhein."
+  },
+  "Reading metadata": {
+    "hi": "मेटाडेटा पढ़ रहे हैं",
+    "hinglish": "Metadata padh rahe hain"
+  },
+  "Unable to read": {
+    "hi": "पढ़ नहीं सके",
+    "hinglish": "Padh nahi sake"
+  },
+  "Index updated.": {
+    "hi": "सूची अपडेट हुई।",
+    "hinglish": "Index update hua."
+  },
+  "Restored": {
+    "hi": "वापस लाए",
+    "hinglish": "Restore hua"
+  },
+  "{n} older photos queued": {
+    "hi": "{n} पुरानी फ़ोटो कतार में हैं",
+    "hinglish": "{n} purani photos queue mein hain"
+  },
+  "Save before switching tabs. CSV exports the active sheet.": {
+    "hi": "टैब बदलने से पहले सहेजें। CSV में सक्रिय शीट निर्यात होगी।",
+    "hinglish": "Tab badalne se pehle save karein. CSV mein active sheet export hogi."
+  },
+  "Saving workbook…": {
+    "hi": "वर्कबुक सहेज रहे हैं…",
+    "hinglish": "Workbook save ho rahi hai…"
+  },
+  "Deleting workbook…": {
+    "hi": "वर्कबुक हटा रहे हैं…",
+    "hinglish": "Workbook delete ho rahi hai…"
+  },
+  "Updating workbook list…": {
+    "hi": "वर्कबुक सूची अपडेट हो रही है…",
+    "hinglish": "Workbook list update ho rahi hai…"
+  },
+  "Saved revision {n}": {
+    "hi": "संस्करण {n} सहेजा गया",
+    "hinglish": "Revision {n} save hua"
+  },
+  "Saved revision {n}. Refresh to update the workbook list.": {
+    "hi": "संस्करण {n} सहेजा गया। सूची के लिए रीफ़्रेश करें।",
+    "hinglish": "Revision {n} save hua. List ke liye refresh karein."
+  },
+  "Deleted. Undo available.": {
+    "hi": "हटा दिया। वापस ला सकते हैं।",
+    "hinglish": "Delete ho gaya. Undo kar sakte hain."
+  },
+  "Deleted. Refresh to update the workbook list.": {
+    "hi": "हटा दिया। सूची के लिए रीफ़्रेश करें।",
+    "hinglish": "Delete ho gaya. List ke liye refresh karein."
+  },
+  "Workbook change undone.": {
+    "hi": "वर्कबुक का बदलाव वापस लिया गया।",
+    "hinglish": "Workbook ka badlav undo hua."
+  },
+  "Undone. Refresh to update the workbook list.": {
+    "hi": "बदलाव वापस लिया गया। सूची के लिए रीफ़्रेश करें।",
+    "hinglish": "Undo hua. List ke liye refresh karein."
+  },
+  "Replace the open workbook? Unsaved edits will be lost.": {
+    "hi": "खुली वर्कबुक बदलें? बिना सहेजे बदलाव खो जाएँगे।",
+    "hinglish": "Khuli workbook badlein? Unsaved badlav kho jayenge."
+  },
+  "Delete {title}? Undo is available for up to 24 hours.": {
+    "hi": "{title} हटाएँ? 24 घंटे तक वापस ला सकते हैं।",
+    "hinglish": "{title} delete karein? 24 ghante tak undo kar sakte hain."
+  },
+  "Undo creation of this workbook?": {
+    "hi": "इस वर्कबुक का निर्माण वापस लें?",
+    "hinglish": "Is workbook ko banana undo karein?"
+  },
   "About BharatBox": {
     "hi": "BharatBox के बारे में",
     "hinglish": "BharatBox ke baare mein"

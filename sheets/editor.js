@@ -15,7 +15,10 @@ const title=el('title'), files=el('files')
 let lang='en'
 try{lang=language(localStorage.getItem('bharatbox-language'))}catch{/* storage unavailable */}
 const tr=text=>workspaceText(lang,text)
+let statusKey='',statusNumber
+function renderStatus(){el('status').textContent=tr(statusKey).replace('{n}',()=>String(statusNumber))}
 function localize(){
+ if(statusKey)renderStatus()
  document.documentElement.lang=lang==='hinglish'?'hi-Latn':lang
  for(const [id,label] of Object.entries({save:'Save',new:'New',plot:'Chart A/B',remove:'Delete',undo:'Undo workbook change'}))el(id).textContent=tr(label)
  files.setAttribute('aria-label',tr('Saved workbooks'))
@@ -30,7 +33,7 @@ window.addEventListener('message',event=>{
 })
 localize()
 
-const message=text=>{el('status').textContent=text}
+const message=(key,n)=>{statusKey=key;statusNumber=n;renderStatus()}
 let id, revision, chart, book, confirmedTitle, undo, busy=false
 // The pinned core also uses locale metadata for document fields and bidi
 // handling. Register our two custom locale IDs before activating them.
@@ -92,7 +95,7 @@ function action(key,fn,event='onclick'){
  finally{busy=false;files.value=revision?id:''}
  }
 }
-const discard=()=>confirm('Replace the open workbook? Unsaved edits will be lost.')
+const discard=()=>confirm(tr('Replace the open workbook? Unsaved edits will be lost.'))
 action('new',()=>{if(discard())open()})
 action('files',async()=>{if(discard())open(files.value?await call('/'+files.value):{})},'onchange')
 // Preview metadata only. Never change the document revision before an ACK.
@@ -128,10 +131,10 @@ action('save',async()=>{
  setUndo(oldRevision===0?{kind:'create',id,revision}:oldTitle!==row.title?{kind:'rename',id,revision,title:oldTitle}:null)
  el('remove').disabled=false
  message('Updating workbook list…')
- try{await list();message('Saved revision '+revision)}catch{message('Saved revision '+revision+'. Refresh to update the workbook list.')}
+ try{await list();message('Saved revision {n}',revision)}catch{message('Saved revision {n}. Refresh to update the workbook list.',revision)}
 })
 action('remove',async()=>{
- if(!revision||!confirm('Delete '+title.value+'? Undo is available for up to 24 hours.'))return
+ if(!revision||!confirm(tr('Delete {title}? Undo is available for up to 24 hours.').replace('{title}',()=>title.value)))return
  const deleted={kind:'delete',id,revision:revision+1}
  await updateMetadata(null,()=>call('/'+id+'?revision='+revision,'DELETE'))
  open();setUndo(deleted)
@@ -147,7 +150,7 @@ action('undo',async()=>{
  }else if(change.id!==id||change.revision!==revision){
   throw Error('Workbook changed. Undo is no longer available.')
  }else if(change.kind==='create'){
-  if(!confirm('Undo creation of this workbook?'))return
+  if(!confirm(tr('Undo creation of this workbook?')))return
   await updateMetadata(null,()=>call('/'+id+'?revision='+revision,'DELETE'))
   open()
  }else{

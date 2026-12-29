@@ -1,9 +1,9 @@
 'use client';
 
-import {useWorkspaceText} from './workspace-language';
+import {WorkspaceLanguage,useWorkspaceText} from './workspace-language';
 import Image from 'next/image';
 import {VideoControls} from './video-controls';
-import { memo,startTransition,useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo,useContext,startTransition,useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Readers, Incoming, readPeople } from './photo-tools';
 import { Thumbnail } from './file-preview';
 import { ShareDialog } from './share-dialog';
@@ -167,6 +167,7 @@ const GalleryTile=memo(function GalleryTile({photo,selectionMode,selected,duplic
 
 export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
   const tr=useWorkspaceText();
+  const lang=useContext(WorkspaceLanguage);
   const [{ photos, albums }, setLibrary] = useState<{ photos: Photo[]; albums: Album[] }>({ photos: [], albums: [] });
   const [busy, setBusy] = useState(true);
   const [catalogLoading,setCatalogLoading]=useState(true);
@@ -246,7 +247,7 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
     }
     return matching;
   },[photos,albums,query,filter,counts,matches,now,searchGroups,ranking]);
-  const sections=useMemo(()=>groupGallery(visible,now,filter,visible.length,grouping),[visible,now,filter,grouping]);
+  const sections=useMemo(()=>groupGallery(visible,now,filter,visible.length,grouping,lang==='hi'?'hi-IN':'en-IN'),[visible,now,filter,grouping,lang]);
   const ordered=useMemo(()=>visible.filter(p=>p.media==='photo'),[visible]);
   const suggestionNames=useMemo(()=>[...new Set([...albums.map(a=>a.name),...photos.flatMap(p=>p.camera?[p.camera]:[]),
     ...photos.map(p=>String(takenDate(p).getFullYear())),
@@ -321,7 +322,7 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
     }finally{pendingMutation.current=false;setBusy(false);}
   }
   async function trashItems(ids:string[]){
-    if(busy||pendingMutation.current||!ids.length||!window.confirm('Move '+ids.length+' selected item'+(ids.length===1?'':'s')+' to Trash? You can restore from Trash.'))return;
+    if(busy||pendingMutation.current||!ids.length||!window.confirm(tr(ids.length===1?'Move {n} selected item to Trash? You can restore from Trash.':'Move {n} selected items to Trash? You can restore from Trash.').replace('{n}',String(ids.length))))return;
     pendingMutation.current=true;setBusy(true);setMessage('');setSlideshow(false);setSelected('');
     const before=photos;
     setLibrary(current=>({...current,photos:withoutPhotos(current.photos,ids)}));
@@ -330,7 +331,7 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
       for(const id of ids){try{await request('drive/items/'+id+'/trash','POST');moved.push(id);}catch{/* Report below. */}}
       setLibrary(current=>({...current,photos:withoutPhotos(before,moved)}));
       setUndoIds(moved);setSelectedIds(new Set());setSelectionMode(false);
-      setMessage(moved.length+' moved to Trash.'+(moved.length<ids.length?' '+(ids.length-moved.length)+' could not be confirmed; previous view restored for these items.':''));
+      setMessage(tr('{n} moved to Trash.').replace('{n}',String(moved.length))+(moved.length<ids.length?' '+tr('{n} could not be confirmed; previous view restored for these items.').replace('{n}',String(ids.length-moved.length)):''));
     }finally{pendingMutation.current=false;setBusy(false);}
   }
   async function undoTrash(){
@@ -338,19 +339,19 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
       const failed:string[]=[];
       for(const id of undoIds){try{await request('drive/items/'+id+'/restore','POST');}catch{failed.push(id);}}
       setUndoIds(failed);
-      setMessage((undoIds.length-failed.length)+' restored.'+(failed.length?' Some could not be restored. Check original locations in Drive.':''));
+      setMessage(tr('{n} restored.').replace('{n}',String(undoIds.length-failed.length))+(failed.length?' '+tr('Some could not be restored. Check original locations in Drive.'):''));
     });
   }
   async function scan() {
     const failed: string[] = [];
     for (const [i,p] of pending.entries()) {
-      setMessage('Reading metadata ' + (i + 1) + ' / ' + pending.length);
+      setMessage(tr('Reading metadata')+' ' + (i + 1) + ' / ' + pending.length);
       try { await request('photos/' + p.id + '/index', 'POST'); }
       catch { failed.push(p.name); }
     }
-    setMessage(failed.length ? 'Unable to read ' + failed.join(', ') : 'Index updated.');
+    setMessage(failed.length ? tr('Unable to read')+' ' + failed.join(', ') : 'Index updated.');
   }
-  const status = message && <p role="status" className="break-all">{message}</p>;
+  const status = message && <p role="status" className="break-all">{tr(message)}</p>;
   return <section className="bb-photos grid gap-4" aria-label={tr("Photos")}>
     <div className="flex flex-wrap items-center gap-3">
       <h2 className="text-2xl font-semibold">{tr("Photos")}</h2>
@@ -362,11 +363,11 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
     {filter==='incoming' ? <Incoming/> : filter==='trash' ? <section className="grid gap-3">
       <h3>{tr("Photo & video Trash")}</h3>
       <p>{tr("Items remain recoverable. For photos inside a trashed folder, restore the folder in Drive.")}</p>
-      {trashError && <p role="alert">{trashError}</p>}
+      {trashError && <p role="alert">{tr(trashError)}</p>}
       {!trash.length&&!trashError&&<p>{tr("No individually trashed photos or videos.")}</p>}
       {trash.map(item=><div className="panel rounded-xl p-3 flex flex-wrap justify-between items-center gap-2" key={item.id}>
         <span className="break-all">{item.name}</span><button disabled={busy} onClick={()=>void run(async()=>{
-          await request('drive/items/'+item.id+'/restore','POST');setTrash(old=>old.filter(row=>row.id!==item.id));setUndoIds(old=>old.filter(id=>id!==item.id));setMessage('Restored '+item.name);
+          await request('drive/items/'+item.id+'/restore','POST');setTrash(old=>old.filter(row=>row.id!==item.id));setUndoIds(old=>old.filter(id=>id!==item.id));setMessage(tr('Restored')+' '+item.name);
         })}>{tr("Restore")}</button>
       </div>)}
       {status}
@@ -491,7 +492,7 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
     {status}
     {jobs&&<details className="panel rounded-xl p-3"><summary>{tr("Photo processing ·")}{" "}{jobs.counts.ready??0}{" "}{tr("ready")}</summary>
       <p>{jobs.counts.queued??0}{" "}{tr("queued ·")}{" "}{jobs.counts.running??0}{" "}{tr("processing ·")}{" "}{jobs.counts.failed??0}{" "}{tr("failed")}</p>
-      <button onClick={()=>void request<{queued:number}>('photos/jobs/backfill','POST').then(r=>{setMessage(r.queued+' older photos queued');void loadJobs()}).catch(()=>setMessage('Could not queue older photos.'))}>{tr("Process older photos (up to 100)")}</button>
+      <button onClick={()=>void request<{queued:number}>('photos/jobs/backfill','POST').then(r=>{setMessage(tr('{n} older photos queued').replace('{n}',String(r.queued)));void loadJobs()}).catch(()=>setMessage('Could not queue older photos.'))}>{tr("Process older photos (up to 100)")}</button>
       <button onClick={()=>void request('photos/jobs/pause','PUT',{paused:!jobs.paused}).then(loadJobs).catch(()=>setMessage('Could not change processing preference.'))}>{tr(jobs.paused?'Resume older photos':'Pause older photos')}</button>
     </details>}
     {undoPhoto&&!active&&!movie&&<div className="bb-collections"><button disabled={busy} onClick={()=>void optimistic(undoPhoto,true)}>{tr("Undo photo change")}</button><button onClick={()=>setUndoPhoto(undefined)}>{tr("Dismiss")}</button></div>}
@@ -504,7 +505,7 @@ export function Photos({restoreOffset=0}:{restoreOffset?:number}) {
     {busy&&photos.length===0&&<div role="status" aria-label={tr("Loading photo library")} className="bb-mosaic">{Array.from({length:8},(_,i)=><span key={i} className="bb-photo-skeleton"/>)}</div>}
     {!busy && filter!=="collections" && !visible.length && <p>{tr("No items in this collection.")}</p>}
     {!pictures.length && !busy && <p>{tr("Upload JPEG, PNG, GIF or WebP files in Drive. Previews support up to 32 MiB and 50 megapixels.")}</p>}
-    <GalleryWindow sections={sections} catalogLoading={catalogLoading} gridSize={gridSize} timeline={!filter&&!query&&gridSize==='comfortable'&&grouping==='day'} restoreOffset={restoreOffset} heading={date=><h3>{filter==='duplicates'?'Exact match · '+(counts.get(date)??0)+' copies':tr(date)}</h3>} render={(_date,list,columns,rowHeight)=>
+    <GalleryWindow sections={sections} catalogLoading={catalogLoading} gridSize={gridSize} timeline={!filter&&!query&&gridSize==='comfortable'&&grouping==='day'} restoreOffset={restoreOffset} heading={date=><h3>{filter==='duplicates'?tr('Exact match')+' · '+(counts.get(date)??0)+' '+tr('copies'):tr(date)}</h3>} render={(_date,list,columns,rowHeight)=>
       <div className={'bb-mosaic bb-grid-'+gridSize}
         style={{gridTemplateColumns:'repeat('+columns+',minmax(0,1fr))',gridAutoRows:rowHeight}}
         onKeyDown={e=>{
