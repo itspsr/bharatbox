@@ -53,7 +53,7 @@ class _Service {
   final String detail;
 }
 
-const _services = <_Service>[
+const _catalog = <_Service>[
   _Service(Icons.cloud_upload_outlined, 'Personal Cloud receiver', 'Backup',
       'Receive photos and files from your other phone over home Wi-Fi.',
       'Create a private QR session in Pocket Server. Files land in the Pocket inbox on the drive you selected.'),
@@ -331,7 +331,7 @@ class _ServerConsoleState extends State<ServerConsole> {
 
   Widget _services() {
     final query = _search.text.trim().toLowerCase();
-    final visible = _services.where((s) =>
+    final visible = _catalog.where((s) =>
         query.isEmpty ||
         s.name.toLowerCase().contains(query) ||
         s.category.toLowerCase().contains(query) ||
