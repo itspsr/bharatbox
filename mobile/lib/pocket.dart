@@ -167,7 +167,50 @@ Future<void> sendPocketFile(PocketPair pair,String name,File source,
   }
 }
 
+// Only formatted counters cross the browser boundary. Never publish paths or IDs.
+class PocketVitals {
+  Map<String, dynamic>? _previous;
+
+  Map<String, String> sample(Map<String, dynamic> now, {int? freeBytes}) {
+    final previous = _previous;
+    _previous = now;
+    int? delta(String key) {
+      final a = previous?[key], b = now[key];
+      return a is int && b is int && a >= 0 && b >= a ? b - a : null;
+    }
+
+    final ms = delta('elapsed') ?? 0;
+    String rate(String key, double factor, String unit) {
+      final change = delta(key);
+      if (change == null || ms < 500 || ms > 30000) return '—';
+      return '${(change * factor / ms).toStringAsFixed(1)}$unit';
+    }
+
+    String gib(dynamic n) => n is int && n >= 0
+        ? '${(n / 1073741824).toStringAsFixed(2)} GiB' : '—';
+    final battery = now['percent'], temp = now['temperature'];
+    return {
+      'Battery': battery is int ? '$battery%${now['charging'] == true ? " · charging" : ""}' : '—',
+      'Battery temp': temp is num ? '${temp.toStringAsFixed(1)} °C' : '—',
+      'RAM available': gib(now['availableRam']),
+      'Drive free': gib(freeBytes),
+      'App CPU (1 core)': rate('cpu', 100, '%'),
+      'App receive': rate('rx', 1000 / 1024, ' KiB/s'),
+      'App send': rate('tx', 1000 / 1024, ' KiB/s'),
+    };
+  }
+}
+
 class PocketInbox {
+  Map<String, String> vitals = {};
+  final _sampleAge = Stopwatch();
+  void updateVitals(Map<String, String> values) {
+    vitals = Map.unmodifiable(values);
+    _sampleAge..reset()..start();
+  }
+
+  Map<String, String> get _live => _sampleAge.elapsed.inSeconds < 15 ? vitals : {};
+
   final Directory directory;
   final void Function(String) notify;
   final Future<bool> Function()? ready;
@@ -196,16 +239,17 @@ class PocketInbox {
         if(req.method!='GET'||req.uri.path!=path){out.statusCode=404;return;}
         final percent=total==0?0:received*100~/total;
         out.headers.contentType=ContentType.html;
-        out.write("""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+        out.write("""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pocket Server · BharatBox</title><style>
 body{background:#0a2620;color:#f6fff9;font:18px system-ui;margin:12vh auto;padding:24px;max-width:590px}
 main{padding:28px;background:#123f35;border-radius:24px}b{color:#a1f0c1}h1{font-size:36px}
-progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}</style>
-<main><b>BHARATBOX / POCKET 3.0</b><h1>${total==0?'Waiting for sender':'Transfer · $percent%'}</h1>
+progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:14px}dt{font-size:14px;color:#b4d9cb}dd{margin:4px 0;font-weight:600}</style>
+<main><b>BHARATBOX / POCKET SERVER</b><h1>${total==0?'Waiting for sender':'Transfer · $percent%'}</h1>
 <progress value="$percent" max="100"></progress>
 <p>${(received/1048576).toStringAsFixed(1)} / ${(total/1048576).toStringAsFixed(1)} MiB</p>
+<dl>${_live.entries.map((e)=>'<div><dt>${htmlEscape.convert(e.key)}</dt><dd>${htmlEscape.convert(e.value)}</dd></div>').join()}</dl>
 <small>Read-only · Refreshes every 3 seconds. Confirm final storage on the phone.</small></main>
-<script>setInterval(async()=>{try{const r=await fetch(location.href,{cache:'no-store'});if(!r.ok)throw Error();const view=new DOMParser().parseFromString(await r.text(),'text/html');for(const tag of ['h1','p'])document.querySelector(tag).textContent=view.querySelector(tag).textContent;document.querySelector('progress').value=view.querySelector('progress').value}catch{document.querySelector('small').textContent='Session closed or offline. Check the receiving phone.'}},3000)</script>""");
+<script>setInterval(async()=>{try{const r=await fetch(location.href,{cache:'no-store'});if(!r.ok)throw Error();const view=new DOMParser().parseFromString(await r.text(),'text/html');for(const tag of ['h1','p'])document.querySelector(tag).textContent=view.querySelector(tag).textContent;document.querySelector('dl').replaceChildren(...view.querySelector('dl').children);document.querySelector('small').textContent=view.querySelector('small').textContent;document.querySelector('progress').value=view.querySelector('progress').value}catch{document.querySelector('dl').replaceChildren();document.querySelector('small').textContent='Session closed or offline. Check the receiving phone.'}},3000)</script>""");
       }finally{try{await out.close();}on IOException{out.done.ignore();}}
     });
   }

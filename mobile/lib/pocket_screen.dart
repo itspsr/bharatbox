@@ -26,6 +26,8 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
   String message='';
   bool busy=false,background=false,web=false,stopping=false;
   double? fraction;
+  final sampler = PocketVitals();
+  Map<String,String> readings = {};
   Map<String,dynamic>? health;
   DateTime? receiverStarted;
   Future<void> endService() async {
@@ -73,7 +75,13 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
           return;
         }
         try{
-          if(await free()<16777216)throw StateError('Storage low');
+          final remaining = await free();
+          if (mounted && pair == activePair && nextHealth != null) {
+            final values = sampler.sample(nextHealth, freeBytes: remaining);
+            inbox?.updateVitals(values);
+            setState(() => readings = values);
+          }
+          if(remaining<16777216)throw StateError('Storage low');
         }catch(_){
           if(pair==activePair)await stop('Storage disconnected or low. Reconnect the selected drive to resume.');
         }
@@ -223,6 +231,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
       await checkStorage(second,drives.firstWhere((v)=>v['path']==mirror)['free'] as int);
     }
     if(!mounted||ticket!=generation)return;
+    readings = {};
     final newPair=await inbox!.start(InternetAddress(ip),duration:window,web:web,manage:manage,batch:true,second:second);
     if(background){
       try{await device.invokeMethod<bool>('background',window.inMinutes>30?'extended':true);}
@@ -378,9 +387,9 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
         if(!manage&&!web)SwitchListTile(value:extended,onChanged:busy?null:(v)=>setState(()=>extended=v),
           title:const Text('Two-hour QR session'),
           subtitle:const Text('Turn on on both phones for longer backups. Anyone with this QR can send files until you stop. Browser access stays limited to 30 minutes.')),
-        SwitchListTile(value:manage,onChanged:busy?null:(v)=>setState((){manage=v;if(v){web=false;extended=false;}}),title:const Text('Browser file access'),subtitle:const Text('Anyone with the link can read the entire selected Pocket inbox and upload. Unencrypted HTTP · trusted Wi-Fi only.')),
+        SwitchListTile(value:manage,onChanged:busy?null:(v)=>setState((){manage=v;if(v){web=false;extended=false;}}),title:const Text('Browser file access'),subtitle:const Text('Anyone with the link can see phone vitals, read the entire selected Pocket inbox and upload. Unencrypted HTTP · trusted Wi-Fi only.')),
         SwitchListTile(value:background,onChanged:busy?null:(v)=>setState(()=>background=v),title:const Text('Background receiver'),subtitle:Text('Keep receiving with the screen off for up to ${window.inMinutes} minutes. Uses extra battery. Android may stop it earlier.')),
-        if(!manage)SwitchListTile(value:web,onChanged:busy?null:(v)=>setState((){web=v;if(v)extended=false;}),title:const Text('Browser dashboard'),subtitle:const Text('Progress only over local HTTP. Use trusted Wi-Fi.')),
+        if(!manage)SwitchListTile(value:web,onChanged:busy?null:(v)=>setState((){web=v;if(v)extended=false;}),title:const Text('Browser dashboard'),subtitle:const Text('Share live phone vitals and transfer progress over unencrypted HTTP. Trusted Wi-Fi only.')),
         ]),
         ]else ...[
           Text('Automatic backup',style:Theme.of(context).textTheme.titleLarge),
@@ -409,6 +418,11 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
         (health!['charging']==true?'Charging':'Not charging')+' · '+
         (health!['temperature']==null?'Temperature unavailable':"${health!['temperature']}°C"),
         style:Theme.of(context).textTheme.bodySmall),
+      if(pair!=null && readings.isNotEmpty)
+        Wrap(spacing:12,runSpacing:6,children:[
+          for(final item in readings.entries.skip(2))
+            Text('${item.key} · ${item.value}',style:Theme.of(context).textTheme.bodySmall),
+        ]),
       if(health?['overheating']==true)const Text('Phone temperature is high. Allow it to cool before starting the receiver.'),
       if(busy || fraction!=null)LinearProgressIndicator(value:fraction),
       if(fraction!=null)Text('${(fraction!*100).floor()}% transferred'),

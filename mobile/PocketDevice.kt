@@ -65,7 +65,18 @@ class PocketDevice(private val ctx: Context, messenger: BinaryMessenger) {
         val hot = (Build.VERSION.SDK_INT >= 29 &&
             power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE) ||
             (temperature != null && temperature >= 45.0)
-        return mapOf("percent" to percent, "temperature" to temperature, "charging" to charging,
+        val memory = runCatching {
+            val info = android.app.ActivityManager.MemoryInfo()
+            (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(info)
+            info.availMem
+        }.getOrNull()
+        return mapOf(
+            "availableRam" to memory,
+            "elapsed" to android.os.SystemClock.elapsedRealtime(),
+            "cpu" to android.os.Process.getElapsedCpuTime(),
+            "rx" to runCatching { android.net.TrafficStats.getUidRxBytes(android.os.Process.myUid()) }.getOrNull(),
+            "tx" to runCatching { android.net.TrafficStats.getUidTxBytes(android.os.Process.myUid()) }.getOrNull(),
+            "percent" to percent, "temperature" to temperature, "charging" to charging,
             "overheating" to hot, "serviceRunning" to PocketService.running,
             "ready" to (!hot && percent != null && percent >= 15))
     }

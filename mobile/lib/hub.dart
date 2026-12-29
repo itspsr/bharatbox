@@ -5,8 +5,9 @@ const hubPage=r'''<!doctype html><html lang="en"><meta charset="utf-8"><meta nam
 <style>
 *{box-sizing:border-box}body{background:#0c1918;color:#e8f6ef;font:16px/1.55 system-ui;margin:auto;padding:4vw;max-width:980px}header,nav,.file{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header b{font-size:22px}small,a{color:#99e6be}section{margin:32px 0;background:#16332d;padding:clamp(18px,4vw,42px);border-radius:24px}h1{font-size:clamp(30px,6vw,54px);letter-spacing:-.05em;margin:0}button,input,.pick{font:inherit;background:#a3efc2;color:#11251e;border:0;border-radius:12px;padding:12px 16px;font-weight:650;cursor:pointer}input[type=search]{min-width:0;width:100%;background:#1c312e;color:white}button:disabled{opacity:.5}nav{justify-content:flex-start}.file{border-bottom:1px solid #34504a;padding:15px 0}.file span{flex:1;min-width:140px;overflow-wrap:anywhere}progress{accent-color:#86e7b1;width:100%}#msg{overflow-wrap:anywhere}video,img{width:100%;max-height:50vh;object-fit:contain}dialog{width:min(800px,95vw);background:#162f29;border:none;border-radius:14px}dialog::backdrop{background:#000c}
 </style>
-<header><b>BharatBox</b><small>POCKET SERVER 3.2 · LOCAL WI-FI</small></header>
+<header><b>BharatBox</b><small>POCKET SERVER · LOCAL WI-FI</small></header>
 <section><h1>Storage Hub</h1><p id="usage">Connecting to your phone…</p>
+<div id="vitals" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:16px"></div>
 <nav><button id="add">Upload files</button><button id="tree">Upload folder</button><button id="refresh">Refresh</button></nav>
 <input id="files" type="file" multiple hidden><input id="folder" type="file" webkitdirectory multiple hidden>
 <p id="msg" role="status">512 MiB per file · Keep this tab open while uploading.</p><progress id="bar" hidden></progress>
@@ -16,6 +17,21 @@ const hubPage=r'''<!doctype html><html lang="en"><meta charset="utf-8"><meta nam
 <script>
 const el=id=>document.getElementById(id),base=location.pathname;
 const size=n=>(n/1048576).toFixed(1)+' MiB';
+async function pollVitals(){
+ const panel=el('vitals');
+ try{
+  const response=await fetch(base+'/vitals',{cache:'no-store'});
+  if(!response.ok)throw Error();
+  const data=await response.json();
+  panel.replaceChildren(...Object.entries(data).map(([name,value])=>{
+   const cell=document.createElement('small');
+   cell.textContent=name+' · '+value;
+   return cell;
+  }));
+ }catch{panel.textContent='Vitals offline';}
+ setTimeout(pollVitals,4000);
+}
+pollVitals();
 let entries=[];
 function render(){
  const list=el('list');list.replaceChildren();
@@ -128,6 +144,11 @@ extension _Browser on PocketInbox {
         if(request.method=='GET'&&path==base){
           out.headers.contentType=ContentType.html;
           out.write(hubPage);
+          return;
+        }
+        if(request.method=='GET'&&path=='$base/vitals'){
+          out.headers.contentType=ContentType.json;
+          out.write(jsonEncode(_live));
           return;
         }
         if(!await directory.exists()||!active()){out.statusCode=503;return;}

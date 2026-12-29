@@ -6,6 +6,40 @@ import 'package:crypto/crypto.dart' as hashes;
 import 'package:flutter_test/flutter_test.dart';
 
 void main(){
+  test('Phone vitals handle warmup, resets and missing sensors', () {
+    final sampler = PocketVitals();
+    expect(sampler.sample({'elapsed':1000,'rx':0,'cpu':100})['App receive'], '—');
+    final values = sampler.sample({'elapsed':5000,'rx':8192,'cpu':1100,
+      'availableRam':1073741824,'path':'private'}, freeBytes:2147483648);
+    expect(values['App receive'], '2.0 KiB/s');
+    expect(values['App CPU (1 core)'], '25.0%');
+    expect(values['RAM available'], '1.00 GiB');
+    expect(values['Drive free'], '2.00 GiB');
+    expect(values['Battery temp'], '—');
+    expect(values.containsKey('path'), isFalse);
+    expect(sampler.sample({'elapsed':9000,'rx':1})['App receive'], '—');
+  });
+
+  test('Vitals require the active Storage Hub link', () async {
+    final dir = await Directory.systemTemp.createTemp();
+    final box = PocketInbox(dir, (_) {});
+    final client = HttpClient();
+    try {
+      await box.start(InternetAddress.loopbackIPv4, manage:true);
+      box.updateVitals({'Battery':'77%'});
+      final url = Uri.parse('${box.dashboard!}/vitals');
+      final bad = await (await client.getUrl(url.replace(path:'/vitals'))).close();
+      expect(bad.statusCode, 404);
+      await bad.drain();
+      final good = await (await client.getUrl(url)).close();
+      expect(good.headers.value('cache-control'), 'no-store');
+      expect(jsonDecode(await utf8.decoder.bind(good).join()), {'Battery':'77%'});
+    } finally {
+      client.close(force:true);
+      await box.stop();
+      await dir.delete(recursive:true);
+    }
+  });
   test('Long QR sessions require opt-in and do not extend browser access',() async {
     expect(pocketLimit,4294967295);
     expect(pocketBrowserLimit,512*1024*1024);
@@ -62,9 +96,10 @@ void main(){
       for(var i=0;i<bytes.length;i+=997){bytes[i]=i%251;}
       await source.writeAsBytes(bytes);
       final first=await box.start(InternetAddress.loopbackIPv4,web:true);
+      box.updateVitals({'Battery':'66%'});
       final response=await (await client.getUrl(Uri.parse(box.dashboard!))).close();
       expect(response.statusCode,200);
-      expect(await response.transform(utf8.decoder).join(),contains('Waiting for sender'));
+      expect(await response.transform(utf8.decoder).join(),allOf(contains('Waiting for sender'),contains('66%')));
       await expectLater(sendPocketFile(first,'sample.mp4',source),throwsA(anything));
       expect((dest.listSync().single as File).lengthSync(),pocketChunk);
       final next=await box.start(InternetAddress.loopbackIPv4);
