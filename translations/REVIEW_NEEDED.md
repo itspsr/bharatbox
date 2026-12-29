@@ -64,3 +64,5 @@ Review Hindi and Hinglish dates, duplicate labels, trash counts, incomplete rest
 messages and workbook revision, delete and undo prompts. Keep {n} and {title}
 unchanged. Check singular and plural selection with long filenames.
 Review the gallery batch scope warning, older uploads and whole-library memory prompt in both languages.
+
+Review the three candidate summaries and setup, recovery, mobile sync and update guidance, including the meaning of batch-scoped search.

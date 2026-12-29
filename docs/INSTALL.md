@@ -39,3 +39,9 @@ Before using family photos, [restore a disposable sample image](RECOVERY_DRILL.m
 - [Storage layout](STORAGE_LAYOUT.md) and [power recovery](POWER_RECOVERY.md)
 - [Drive health](SMART_ALERTS.md), [Restic backups](BACKUP_RESTIC.md), [safe updates](SAFE_UPDATES.md)
 - [Mobile sync](MOBILE_SYNC.md) and [browser installation](PWA_INSTALL.md)
+
+## Quick guide
+
+**हिन्दी** — पहले ./install.sh --dry-run चलाएँ। ड्राइव का स्थान और पोर्ट जाँचें। फिर इंस्टॉल करके एक छोटी फ़ाइल खोलें।
+
+**Hinglish** — Pehle ./install.sh --dry-run chalayein. Drive ka path aur port check karein. Install ke baad ek chhoti file kholein.

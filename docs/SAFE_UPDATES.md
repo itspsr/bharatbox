@@ -38,3 +38,9 @@ After the isolated recovery project is healthy, select that project on the host
 and run the optional host helper again to reconcile the saved update receipt.
 Do not re-run the failed update automatically. The earlier disposable Docker
 rollback test passed; the expanded queued-update drill requires fresh CI.
+
+## Quick guide
+
+**हिन्दी** — अपडेट से पहले अलग बैकअप से फ़ाइल वापस लाकर देखें। अपडेट के बाद लॉगिन और डाउनलोड जाँचें।
+
+**Hinglish** — Update se pehle alag backup se file restore karein. Update ke baad login aur download check karein.

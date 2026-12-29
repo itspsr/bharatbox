@@ -34,7 +34,7 @@ Purane laptop aur hard drive ko ghar ka photo cloud aur family locker banayein. 
 
 SSD par OS/database, HDD par files, family ke liye private Tailscale access aur ek separate Restic backup rakho. Published download abhi purana development preview hai; 3.1 source candidate nayi public release nahi hai.
 
-Disposable CI par [video previews](docs/VIDEO_PROCESSING.md), 2 GiB upload recovery, [WebDAV](docs/MOBILE_SYNC.md) (rclone aur litmus Class 1), MinIO/Restic recovery aur Docker rollback pass hue. 149b6060 par chaaron core CI jobs pass hue. Naye source mein Drive copy/star/share aur Undo, Hindi/Hinglish workspace controls, exact-case WebDAV lookup, scheduled health checks aur fresh-project recovery jode gaye hain. 46e174a5 par Windows/Linux installer, rollback, HTTP upload recovery, 17 Docker API tests aur Chromium Drive/Notes/Reminders/Sheets mutation tests pass hue. ad22a589 par MinIO se fresh Compose recovery, 128 original objects, login aur download verify hue. Follow-up mein sheet grid controls samet 339 localized entries aur gallery improvements hain; 73 local Node tests pass hue. Full browser CI aur gallery strict frame target pending hain. Real devices aur offsite accounts Untested hain. Update se pehle [status](docs/POLISH_RELEASE_STATUS.md) dekho.
+dde9eb36 par paanch core CI jobs pass hue. WebDAV, 2 GiB upload recovery aur MinIO se 128 objects restore hue. Dono Apple builds cancel hue. Gallery ek batch mein 20,000 tak records load karti hai. Search aur duplicate count usi batch ke hain. Memory ho to puri library load karein. 75 local Node tests pass hue. 60 fps target, real devices aur offsite accounts ki jaanch baaki hai. [3.1 Beta · Jaanch](docs/POLISH_RELEASE_STATUS.md)
 
 | Feature | Status | Guide |
 | --- | --- | --- |
