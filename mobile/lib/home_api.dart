@@ -21,8 +21,9 @@ class HomeModule {
 class HomeApi {
   final int port;
   final String _token;
-  final _client = HttpClient()..findProxy = (_) => 'DIRECT'
-      ..connectionTimeout = const Duration(seconds: 4);
+  final _client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 4)
+      ..findProxy = (_) => 'DIRECT';
   HomeApi(this._token, {this.port=8800}) {
     if (!RegExp(r'^hdt_[a-zA-Z0-9_=-]+$').hasMatch(_token)) {
       throw StateError('Use a Homedroid API token starting with hdt_.');
