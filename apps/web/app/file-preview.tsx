@@ -1,4 +1,5 @@
 'use client';
+import {bookmarkPage,pdfSource} from './pdf-page';
 import {useWorkspaceText} from './workspace-language';
 
 import Image from 'next/image';
@@ -103,12 +104,12 @@ function PDF({endpoint}:{endpoint:string}){
   const [url,setUrl]=useState('');
   const [night,toggle]=useState(false);
   const [page,setPage]=useState('1');
-  const [saved,save]=useState('');
+  const [saved,save]=useState<number|null>(null);
   const key='bb-page:'+endpoint;
   useEffect(()=>{
     try{
-      const prior=localStorage.getItem(key);
-      if(prior)queueMicrotask(()=>{setPage(prior);save(prior)});
+      const prior=bookmarkPage(localStorage.getItem(key));
+      if(prior)queueMicrotask(()=>{setPage(String(prior));save(prior)});
     }catch{}
   },[key]);
   useEffect(()=>{
@@ -127,9 +128,9 @@ function PDF({endpoint}:{endpoint:string}){
   },[endpoint]);
   return url==='failed'?<p>{tr("PDF unavailable.")}</p>:url?<><div className="my-3 flex flex-wrap gap-3">
     <label>{tr("Page")}{" "}<input type="number" min={1} className="w-20 border p-2" value={page} onChange={e=>setPage(e.target.value)}/></label>
-    <button disabled={!/^[1-9]\d{0,5}$/.test(page)} onClick={()=>{save(page);try{localStorage.setItem(key,page)}catch{}}}>{tr("Bookmark & open")}</button>
+    <button disabled={!bookmarkPage(page)} onClick={()=>{save(bookmarkPage(page));try{localStorage.setItem(key,page)}catch{}}}>{tr("Bookmark & open")}</button>
     <button aria-pressed={night} onClick={()=>toggle(!night)}>{tr("Night reading")}</button>
-    </div><iframe key={saved} style={{filter:night?'invert(1) hue-rotate(180deg)':'none'}} className="w-full h-[55vh]" src={url+'#page='+(saved||1)} title={tr("PDF preview")}/></>:<p>{tr("Loading PDF…")}</p>;
+    </div><iframe key={saved} style={{filter:night?'invert(1) hue-rotate(180deg)':'none'}} className="w-full h-[55vh]" src={pdfSource(url,saved)} title={tr("PDF preview")}/></>:<p>{tr("Loading PDF…")}</p>;
 }
 
 export function PreviewDialog({item,files,change,onClose}:{item:Item;files:Item[];change:(item:Item)=>void;onClose:()=>void}){

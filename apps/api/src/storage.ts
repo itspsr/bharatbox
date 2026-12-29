@@ -1,3 +1,4 @@
+import {validUploadPart} from './input-shapes';
 import {recordVaultRequest} from './vault-audit';
 import {
   AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateBucketCommand, CreateMultipartUploadCommand, HeadBucketCommand,
@@ -128,10 +129,8 @@ function ensureUploadActive(upload: Upload) {
 }
 
 function validatePart(upload: Upload, part: number, content: unknown): asserts content is Buffer {
-  const remaining = Number(upload.bytes) - (part - 1) * partBytes;
   ensureUploadActive(upload);
-  if (upload.completed_item || !Number.isInteger(part) || part < 1 || remaining <= 0 ||
-      !Buffer.isBuffer(content) || content.length !== Math.min(remaining, partBytes)) {
+  if (upload.completed_item || !validUploadPart(Number(upload.bytes),part,content,partBytes)) {
     throw new BadRequestException('Invalid upload part');
   }
 }

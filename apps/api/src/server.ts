@@ -1,3 +1,4 @@
+import {validAccountEmail} from './input-shapes';
 import { limits,retain,archiveLimits,exportedSequences,confirmExport } from './maintenance';
 import {recordVaultRequest} from './vault-audit';
 import 'reflect-metadata';
@@ -43,7 +44,7 @@ const credentialsSchema = {
 function credentials(body: Record<string, unknown> | undefined) {
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
   const password = body?.password;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
+  if (!validAccountEmail(email) ||
       typeof password !== 'string' || password.length < 12 || password.length > 128) {
     throw new BadRequestException('Enter a valid email and a password of 12–128 characters.');
   }

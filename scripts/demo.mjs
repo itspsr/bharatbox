@@ -5,7 +5,6 @@ import { totp } from '../tests/totp.mjs';
 const verifyOnly = process.argv[2] === '--verify';
 const local = process.env.BHARATBOX_LOCAL_DEMO === '1';
 if (!local && !verifyOnly) throw Error('Start the dedicated demo stack first.');
-if (!verifyOnly && !process.stdout.isTTY) throw Error('Use an interactive terminal for demo credentials.');
 const origin = local ? (process.env.DEMO_ORIGIN ?? 'http://localhost:8181') : 'http://localhost:8080';
 if (local && origin !== 'http://localhost:8181' && (!origin.startsWith('https://') || new URL(origin).origin !== origin)) throw Error('Use a bare HTTPS demo origin without a trailing slash.');
 let cookie;
@@ -41,14 +40,6 @@ await call('auth/session', 'DELETE', undefined, 204);
 await call('auth/login', 'POST', { ...credentials, code }, 401);
 console.log('PASS demo sign-in, authenticated account, logout and code replay rejection.');
 if (!verifyOnly) {
-  console.log('Test data only. Open a private browser window at', origin);
-  console.log('Email:', email, '\nPassword:', password);
-  console.log('Sign in, then use the next code below. Press Ctrl+C to stop displaying codes.');
-  const end = Date.now() + 15 * 60 * 1000;
-  while (Date.now() < end) {
-    await nextWindow();
-    if (Date.now() >= end) break;
-    process.stdout.write('\\rCurrent single-use code: ' + totp(secret) + '    ');
-  }
-  console.log('\nCode display ended. Sign out and stop the demo server separately.');
+  console.log('Open the demo in a private window. Choose Create an account for your own test data.');
+  console.log('Use Security settings to enroll your authenticator before testing a second device.');
 }
