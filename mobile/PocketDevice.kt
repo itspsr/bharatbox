@@ -44,6 +44,17 @@ class PocketDevice(private val ctx: Context, messenger: BinaryMessenger) {
                             mapOf("name" to label, "path" to dir.absolutePath, "free" to dir.usableSpace, "total" to dir.totalSpace)
                         })
                     }
+                    "companion" -> {
+                        val target = call.arguments as? String
+                        val intent = when (target) {
+                            "app" -> ctx.packageManager.getLaunchIntentForPackage("dev.homedroid")
+                            "release" -> Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/sudiptacmd/homedroid/releases/latest"))
+                            "ssh", "settings", "modules" -> Intent(Intent.ACTION_VIEW, android.net.Uri.parse("http://127.0.0.1:8800/#$target"))
+                            else -> null
+                        }
+                        if (intent != null) ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        result.success(intent != null)
+                    }
                     "wifi" -> result.success(address())
                     "ready" -> result.success(health()["ready"])
                     "health" -> result.success(health())

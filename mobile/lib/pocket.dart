@@ -254,8 +254,41 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}dl{disp
     });
   }
 
-  Future<PocketPair> start(InternetAddress address,{Duration duration=const Duration(minutes:30),bool web=false,bool manage=false,bool batch=false,Directory? second}) async {
-    if(duration<=Duration.zero || duration>pocketWindow(extended:true,browser:manage||web)){
+  // Serve only the chosen snapshot. No directory routes, uploads or inbox access.
+  Future<void> _host(InternetAddress address, Uint8List html) async {
+    final page = Uint8List.fromList(html);
+    final server = await HttpServer.bind(address, 0);
+    _web = server;
+    server.idleTimeout = const Duration(seconds: 10);
+    final path = '/${base64Url.encode(_bytes(24))}/index.html';
+    dashboard = 'http://${address.address}:${server.port}$path';
+    server.listen((request) async {
+      final out = request.response;
+      try {
+        out.headers.set('Cache-Control', 'no-store');
+        out.headers.set('Referrer-Policy', 'no-referrer');
+        out.headers.set('X-Content-Type-Options', 'nosniff');
+        out.headers.set('Content-Security-Policy',
+          "sandbox allow-scripts; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+        if (_web != server || request.uri.path != path) {
+          out.statusCode = 404;
+        } else if (request.method != 'GET' && request.method != 'HEAD') {
+          out.statusCode = 405;
+          out.headers.set('Allow', 'GET, HEAD');
+        } else {
+          out.headers.contentType = ContentType.html;
+          out.contentLength = page.length;
+          if (request.method == 'GET') out.add(page);
+        }
+      } finally {
+        try { await out.close(); } on IOException { /* browser left */ }
+      }
+    });
+  }
+
+  Future<PocketPair> start(InternetAddress address,{Duration duration=const Duration(minutes:30),bool web=false,bool manage=false,bool batch=false,Directory? second,Uint8List? site}) async {
+    if(site!=null && (site.isEmpty || site.length>4194304 || web || manage)) throw ArgumentError("Choose one HTML page up to 4 MiB and no other browser mode");
+    if(duration<=Duration.zero || duration>pocketWindow(extended:true,browser:manage||web||site!=null)){
       throw ArgumentError.value(duration,'duration');
     }
     await stop();
@@ -263,7 +296,9 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}dl{disp
     final server=await ServerSocket.bind(address,0,backlog:2);
     _server=server;
     received=total=0;
-    if(manage){
+    if(site!=null){
+      try{await _host(address,site);}catch(_){await stop();rethrow;}
+    }else if(manage){
       try{await _manage(address,second);}catch(_){await stop();rethrow;}
     }else if(web){
       try{await _status(address);}catch(_){await stop();rethrow;}

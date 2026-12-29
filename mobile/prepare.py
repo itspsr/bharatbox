@@ -15,6 +15,7 @@ with tempfile.TemporaryDirectory() as tmp:
     activity.write_text(activity.read_text().replace("FlutterActivity", "FlutterFragmentActivity"))
     manifest = android / "AndroidManifest.xml"
     manifest.write_text(manifest.read_text().replace("<application", """
+    <queries><package android:name="dev.homedroid"/></queries>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>

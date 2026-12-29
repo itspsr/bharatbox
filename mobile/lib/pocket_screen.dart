@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'easy.dart';
+import 'home_modules.dart';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart' show MethodChannel;
@@ -22,6 +23,19 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
   PocketInbox? inbox;
   PocketPair? pair;
   List<File> files=[];
+  Uint8List? site;
+  Future<void> choosePage() async {
+    final result = await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['html','htm']);
+    final file = result?.files.single;
+    if (file == null || !mounted) return;
+    if (file.path == null || file.size < 1 || file.size > 4194304) {
+      throw StateError('Select a local HTML file up to 4 MiB.');
+    }
+    final bytes = await File(file.path!).readAsBytes();
+    if (!mounted) return;
+    site = bytes;
+    manage = web = extended = false;
+  }
   bool copyFailed=false;
   String message='';
   bool busy=false,background=false,web=false,stopping=false;
@@ -43,7 +57,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
   bool manual=false,checking=false;
   String signature='';
   bool manage=false,watching=false,extended=false;
-  Duration get window=>pocketWindow(extended:extended,browser:web||manage);
+  Duration get window=>pocketWindow(extended:extended,browser:web||manage||site!=null);
   String primary='',mirror='';
   List<Map> drives=[];
   Future<List<Map>> scan() async => await device.invokeListMethod<Map>('volumes')??[];
@@ -232,7 +246,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     }
     if(!mounted||ticket!=generation)return;
     readings = {};
-    final newPair=await inbox!.start(InternetAddress(ip),duration:window,web:web,manage:manage,batch:true,second:second);
+    final newPair=await inbox!.start(InternetAddress(ip),duration:window,web:web,manage:manage,site:site,batch:true,second:second);
     if(background){
       try{await device.invokeMethod<bool>('background',window.inMinutes>30?'extended':true);}
       catch(_){await inbox!.stop();message='Background receiver unavailable. Try with the switch off.';return;}
@@ -240,6 +254,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     if(!mounted || ticket!=generation){await inbox!.stop();await endService();return;}
     fraction=null;
     pair=newPair;
+    site=null;
     receiverStarted=DateTime.now();
   }
 
@@ -348,7 +363,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Pocket Server 3.2')),
+    appBar:AppBar(title:const Text('Pocket Server')),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
       if(pair==null)...[
         if(!watching)...[
@@ -382,8 +397,15 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
         if(drives.length==1)const Text('Phone storage selected. For USB, connect a powered drive and wait for its name before starting.'),
         if(drives.length>1)storage(true),
         const Text('App folders are erased on uninstall. Stop transfers and eject USB in Android settings.'),
+        if(Platform.isAndroid)ListTile(leading:const Icon(Icons.apps),title:const Text('Home server modules'),
+          subtitle:const Text('SSH/SFTP, Jellyfin, Immich and more via Homedroid'),
+          onTap:busy?null:()=>Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>const HomeModules()))),
+        ListTile(leading:const Icon(Icons.web),title:Text(site==null?'Host a local website':'HTML ready · tap Create Personal Cloud'),
+          subtitle:const Text('Choose one trusted, self-contained HTML file up to 4 MiB. Private link over unencrypted Wi-Fi for 30 minutes.'),
+          onTap:busy?null:()=>run(choosePage),
+          trailing:site==null?null:IconButton(icon:const Icon(Icons.close),onPressed:busy?null:()=>setState(()=>site=null))),
         FilledButton.icon(onPressed:busy||stopping||inbox==null?null:()=>run(receive),icon:const Icon(Icons.wifi),label:const Text('Create Personal Cloud')),
-        ExpansionTile(title:const Text('Optional browser and background access'),children:[
+        if(site==null)ExpansionTile(title:const Text('Optional browser and background access'),children:[
         if(!manage&&!web)SwitchListTile(value:extended,onChanged:busy?null:(v)=>setState(()=>extended=v),
           title:const Text('Two-hour QR session'),
           subtitle:const Text('Turn on on both phones for longer backups. Anyone with this QR can send files until you stop. Browser access stays limited to 30 minutes.')),
