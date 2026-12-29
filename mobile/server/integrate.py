@@ -87,6 +87,13 @@ for element in upstream:
         target.insert(0,element)
 application.set(android+"label","BharatBox Server")
 application.set(android+"supportsRtl","true")
+application.set(android+"networkSecurityConfig","@xml/server_network")
+(out / "res/xml/server_network.xml").write_text("""<network-security-config>
+  <base-config cleartextTrafficPermitted="false"/>
+  <domain-config cleartextTrafficPermitted="true">
+    <domain>localhost</domain><domain>127.0.0.1</domain><domain>127.0.0.2</domain>
+  </domain-config>
+</network-security-config>""")
 application.set(android+"requestLegacyExternalStorage","true")
 for item in upstream.find("application"):
     for attr in ("name","targetActivity","parentActivityName"):
@@ -106,7 +113,7 @@ kotlin = out / "kotlin/dev/homedroid"
 shutil.copytree(src / "java/dev/homedroid", kotlin)
 for file in kotlin.rglob("*.kt"):
     data = file.read_text().replace("dev.homedroid.R.", "com.itspsr.bharatbox.R.")
-    if re.search(r"(?<!\.)\bR\.",data):
+    if re.search(r"(?<!\.)\bR\.",data) and not re.search(r"(?m)^import .* as R$", data):
         data = re.sub(r"(?m)^(package [\w.]+)$",r"\1\nimport com.itspsr.bharatbox.R",data,count=1)
     file.write_text(data)
 for key in ("autostart","ssh","web"):

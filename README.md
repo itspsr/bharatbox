@@ -53,6 +53,14 @@ On your computer, select **Show QR**. Scan the code with BharatBox on your phone
 
 **Looking for 50 beta testers.** Can you mark a photo as a favourite and find it again? [Try the two-minute demo](https://bharatbox.cloud/try.html) with sample photos, then [tell me where you got stuck](https://github.com/itspsr/bharatbox/issues/115). No signup to try it. GitHub login required to comment.
 
+## Android Server Edition · 4.0.0-alpha.1
+
+**[Experimental source](https://github.com/itspsr/bharatbox/pull/150)** · [Setup and test scope](https://github.com/itspsr/bharatbox/blob/feat/server-edition-4-alpha/mobile/server/README.md) · [Build checks](https://github.com/itspsr/bharatbox/pull/150/checks)
+
+This opt-in build combines the BharatBox cloud UI and the native [Homedroid 2.1.1](https://github.com/sudiptacmd/homedroid/tree/v2.1.1) console in one Android app. Choose **Home Server → Overview** for vitals, logs, the dashboard and service controls. Open **Apps** for the 27-entry catalog and **Settings** for access, storage, networking and module backups. Extra services download on demand. No separate Homedroid installation is required in this edition.
+
+It installs alongside the existing beta with a separate app ID. Use sample data only. Server processes can access files in the preview app. SSH, web hosting and start on boot default off. Some tools require hardware, root access, accounts or another device. Automatic APK installation is excluded. Full module and physical device validation is pending. The beta.3 download below still uses a separate companion.
+
 ## Turn a spare Android phone into a Pocket Server
 
 **Android 3.1.0-beta.3 preview · build 24** · [Android build](https://github.com/itspsr/bharatbox/actions/runs/52529689977) · Physical phone testing pending. Sign into GitHub, open the build and download **android-test** under Artifacts. Extract the ZIP and verify the APK against SHA256SUMS. This is a temporary debug build. Back up your inbox before changing installations. The older APK in Downloads lacks these additions.
