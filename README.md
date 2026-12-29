@@ -55,7 +55,7 @@ On your computer, select **Show QR**. Scan the code with BharatBox on your phone
 
 ## Turn a spare Android phone into a Pocket Server
 
-**Android 3.1.0-beta.2 preview · build 23** · [Build and test results](https://github.com/itspsr/bharatbox/pull/146/checks) · Physical phone testing pending. The older release APK below does not include live vitals.
+**Android 3.1.0-beta.3 preview · build 24** · [Android build](https://github.com/itspsr/bharatbox/actions/runs/52529689977) · Physical phone testing pending. Sign into GitHub, open the build and download **android-test** under Artifacts. Extract the ZIP and verify the APK against SHA256SUMS. This is a temporary debug build. Back up your inbox before changing installations. The older APK in Downloads lacks these additions.
 
 1. On the spare phone, open **Pocket Server** and check the destination drive. Use a healthy battery and keep the phone ventilated. Never use a swollen or damaged battery.
 2. Expand **Optional browser and background access**. Pick **Browser dashboard** for read-only monitoring or **Browser file access** for the Storage Hub. Tap **Create Personal Cloud**.
@@ -63,7 +63,20 @@ On your computer, select **Show QR**. Scan the code with BharatBox on your phone
 
 The dashboard shows transfer progress, battery level and temperature, available RAM and free drive space. CPU and network rates cover BharatBox only. CPU is relative to one core. A dash means a reading is missing or warming up. Storage Hub also supports folder uploads, downloads and playback of browser-compatible MP4 and WebM files (512 MiB upload limit per file).
 
-**Keep the link private.** Local HTTP is unencrypted. Anyone with the file access link can read the selected inbox and upload to it. Stop the session when finished. Browser sessions expire after 30 minutes. Keep a separate backup because uninstalling clears app folders. This preview does not run SSH, containers or a transcoding server.
+**Keep the link private.** Local HTTP is unencrypted. Anyone with the file access link can read the selected inbox and upload to it. Stop the session when finished. Browser sessions expire after 30 minutes. Keep a separate backup because uninstalling clears app folders.
+
+### Host one HTML page
+
+Choose **Host a local website**, select a trusted, self-contained HTML file (up to 4 MiB) and tap **Create Personal Cloud**. Open the displayed HTTP link on your LAN. This mode serves a read-only snapshot with inline CSS and JavaScript. It blocks network resources and form submissions. Stop and restart to publish edits. For multi-file apps, use the separate Homedroid dashboard.
+
+### Add services with Homedroid
+
+1. Install [Homedroid 2.1+](https://github.com/sudiptacmd/homedroid/releases/latest) separately on the same Android phone. Start its server on port 8800 and set a dashboard password. Jellyfin, Immich and Home Assistant require 64-bit hardware.
+2. In **Pocket Server → Home server modules**, open **SSH keys** to register a public key. Enable SSH for SFTP as well (default port 8022). Homedroid manages its own files and cannot automatically see the private Pocket inbox.
+3. For status, use **API tokens** and create an expiring read token. To install or toggle Jellyfin, Immich, Home Assistant, qBittorrent or SSH, use an admin token. Confirm Homedroid is running before entering it. BharatBox sends it to loopback only and forgets it when you leave the module screen. Refresh to check the job, then finish account setup in Homedroid.
+4. Configure Tailscale or Cloudflare Tunnel in Homedroid's **Modules** dashboard. Keep Pocket links off public routes. Disconnecting BharatBox does not stop these services.
+
+The companion API is tested with a local fixture. Real module installs, hardware transcoding, remote access and physical device operation remain unverified.
 
 ## Project overview
 
