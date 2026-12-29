@@ -1,0 +1,103 @@
+name: Android Server Edition
+on:
+  pull_request:
+    paths: ['mobile/**', '.github/workflows/server-edition.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: server-edition-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: sudiptacmd/homedroid
+          ref: 5b86a4457c891c0bbd79b52dc6bb7d5cab4c75f9
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+      - name: Verify native inputs
+        run: |
+          set -euo pipefail
+          url=https://github.com/sudiptacmd/homedroid/releases/download/v2.1.1
+          curl --retry 3 -fsSL "$url/SHA256SUMS" -o checks
+          for arch in arm64-v8a x86_64; do
+            name="homedroid-2.1.1-$arch.apk"
+            curl --retry 3 -fsSL "$url/$name" -o "$name"
+            grep -F "  $name" checks | sha256sum -c -
+          done
+          mkdir -p dist
+          git -C upstream archive --format=tar.gz HEAD > dist/homedroid-source.tar.gz
+          git archive --format=tar.gz HEAD mobile LICENSE .github/workflows/server-edition.yml > dist/bharatbox-source.tar.gz
+          cp mobile/server/NOTICE.md upstream/THIRD_PARTY.md dist/
+      - name: Integrate the native console with Flutter
+        working-directory: mobile
+        run: |
+          python3 prepare.py
+          python3 server/integrate.py ../upstream ../homedroid-*.apk
+          flutter pub get
+          flutter analyze
+          flutter test --dart-define=BB_SERVER=true
+      - name: Assemble server APK
+        working-directory: mobile
+        run: |
+          flutter build apk --debug --target-platform android-arm64,android-x64 --dart-define=BB_SERVER=true --build-name=4.0.0-alpha.1 --build-number=25
+          cp build/app/outputs/flutter-apk/app-debug.apk ../dist/BharatBox-4.0.0-alpha.1-server.apk
+          cd ../dist
+          verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$verifier" verify --verbose *.apk
+          unzip -Z1 *.apk > ../entries
+          for arch in arm64-v8a x86_64; do
+            for lib in sshd caddy tailscaled cloudflared proot ffmpeg flutter; do
+              grep -Fx "lib/$arch/lib$lib.so" ../entries
+            done
+          done
+          grep -Fx assets/dashboard.html ../entries
+          sha256sum *.apk *.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: BharatBox-server-alpha
+          path: dist/
+          if-no-files-found: error
+      - name: Exercise native activities and start and stop the server on Android
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          cd mobile/android
+          ./gradlew :app:assembleDebugAndroidTest
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sudo chmod 666 /dev/kvm
+          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" >/dev/null
+          echo no | avdmanager create avd -n test -k 'system-images;android-35;google_apis;x86_64'
+          emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
+          timeout 240 adb wait-for-device
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb shell input keyevent 82
+          adb install ../../dist/*.apk
+          adb install ../build/app/outputs/apk/androidTest/debug/*.apk
+          adb shell am instrument -w com.itspsr.bharatbox.server.test/com.itspsr.bharatbox.ServerTest | tee /tmp/result
+          grep BB_SERVER_PASS /tmp/result || { adb logcat -d AndroidRuntime:E '*:S' | tail -80; exit 1; }
+  upstream-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: sudiptacmd/homedroid
+          ref: 5b86a4457c891c0bbd79b52dc6bb7d5cab4c75f9
+          persist-credentials: false
+      - run: node --test tests/*.test.cjs
+      - run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew testDebugUnitTest

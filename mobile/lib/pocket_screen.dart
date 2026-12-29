@@ -1,3 +1,4 @@
+import 'server_edition.dart';
 import 'dart:async';
 import 'dart:io';
 import 'easy.dart';
@@ -398,8 +399,8 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
         if(drives.length>1)storage(true),
         const Text('App folders are erased on uninstall. Stop transfers and eject USB in Android settings.'),
         if(Platform.isAndroid)ListTile(leading:const Icon(Icons.apps),title:const Text('Home server modules'),
-          subtitle:const Text('SSH/SFTP, Jellyfin, Immich and more via Homedroid'),
-          onTap:busy?null:()=>Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>const HomeModules()))),
+          subtitle:Text(serverEdition?'Open integrated services, apps and settings':'SSH/SFTP, Jellyfin, Immich and more via Homedroid'),
+          onTap:busy?null:()=>serverEdition?openNativeServer(context):Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>const HomeModules()))),
         ListTile(leading:const Icon(Icons.web),title:Text(site==null?'Host a local website':'HTML ready · tap Create Personal Cloud'),
           subtitle:const Text('Choose one trusted, self-contained HTML file up to 4 MiB. Private link over unencrypted Wi-Fi for 30 minutes.'),
           onTap:busy?null:()=>run(choosePage),

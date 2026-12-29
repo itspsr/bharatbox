@@ -1,3 +1,4 @@
+import 'server_edition.dart';
 import 'drop.dart';
 import 'dart:io';
 import 'dart:async';
@@ -243,6 +244,9 @@ class _BackupState extends State<BackupScreen> with WidgetsBindingObserver {
               TextButton.icon(onPressed:busy ? null : ()=>Navigator.push(context,
                 MaterialPageRoute<void>(builder:(_)=>const DemoScreen())),
                 icon:const Icon(Icons.play_circle_outline),label:const Text('Try demo')),
+              if(Platform.isAndroid && serverEdition) FilledButton.icon(
+                onPressed:busy ? null : ()=>openNativeServer(context),
+                icon:const Icon(Icons.dns),label:const Text('Home Server · Overview')),
               if(Platform.isAndroid) TextButton.icon(onPressed:busy ? null : ()=>Navigator.push(context,
                 MaterialPageRoute<void>(builder:(_)=>const PocketScreen())),
                 icon:const Icon(Icons.wifi),label:const Text('Pocket Server · Personal Cloud')),
