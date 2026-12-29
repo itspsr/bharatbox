@@ -44,6 +44,29 @@ class PocketDevice(private val ctx: Context, messenger: BinaryMessenger) {
                             mapOf("name" to label, "path" to dir.absolutePath, "free" to dir.usableSpace, "total" to dir.totalSpace)
                         })
                     }
+                    "keepScreenOn" -> {
+                        val activity = ctx as? android.app.Activity
+                        if (call.arguments == true) activity?.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        else activity?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        result.success(activity != null)
+                    }
+                    "shareText" -> {
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, call.arguments as? String ?: "")
+                        ctx.startActivity(Intent.createChooser(send, "Share BharatBox").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        result.success(true)
+                    }
+                    "batterySettings" -> {
+                        val intent = Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                        ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        result.success(true)
+                    }
+                    "appSettings" -> {
+                        val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.parse("package:" + ctx.packageName))
+                        ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        result.success(true)
+                    }
                     "wifi" -> result.success(address())
                     "ready" -> result.success(health()["ready"])
                     "health" -> result.success(health())
@@ -77,6 +100,13 @@ class PocketDevice(private val ctx: Context, messenger: BinaryMessenger) {
             "rx" to runCatching { android.net.TrafficStats.getUidRxBytes(android.os.Process.myUid()) }.getOrNull(),
             "tx" to runCatching { android.net.TrafficStats.getUidTxBytes(android.os.Process.myUid()) }.getOrNull(),
             "percent" to percent, "temperature" to temperature, "charging" to charging,
+            "model" to (Build.MANUFACTURER + " " + Build.MODEL).trim(),
+            "cores" to Runtime.getRuntime().availableProcessors(),
+            "totalRam" to runCatching {
+                val info = android.app.ActivityManager.MemoryInfo()
+                (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(info)
+                info.totalMem
+            }.getOrNull(),
             "overheating" to hot, "serviceRunning" to PocketService.running,
             "ready" to (!hot && percent != null && percent >= 15))
     }

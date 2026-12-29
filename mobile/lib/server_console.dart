@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData, MethodChannel;
+import 'package:http/http.dart' as http;
+import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -26,12 +28,20 @@ class _ConsoleSettings {
   String language = 'EN'; // EN | हिन्दी | বাংলা
   int refreshSeconds = 4; // 0 = manual only
   bool activityLog = true;
+  bool keepScreenOn = false;
+  bool burnInProtection = true;
+  bool appLock = false;
+  int standbyMinutes = 0; // 0 = never auto-open Dock
 
   Map<String, Object?> toJson() => {
         'theme': theme,
         'language': language,
         'refreshSeconds': refreshSeconds,
         'activityLog': activityLog,
+        'keepScreenOn': keepScreenOn,
+        'burnInProtection': burnInProtection,
+        'appLock': appLock,
+        'standbyMinutes': standbyMinutes,
       };
 
   void load(Map<String, dynamic> json) {
@@ -41,6 +51,14 @@ class _ConsoleSettings {
       refreshSeconds = json['refreshSeconds'] as int;
     }
     if (json['activityLog'] is bool) activityLog = json['activityLog'] as bool;
+    if (json['keepScreenOn'] is bool) keepScreenOn = json['keepScreenOn'] as bool;
+    if (json['burnInProtection'] is bool) {
+      burnInProtection = json['burnInProtection'] as bool;
+    }
+    if (json['appLock'] is bool) appLock = json['appLock'] as bool;
+    if (json['standbyMinutes'] is int) {
+      standbyMinutes = json['standbyMinutes'] as int;
+    }
   }
 }
 
@@ -93,6 +111,9 @@ class _ServerConsoleState extends State<ServerConsole> {
   Map<String, String> _readings = {};
   List<Map> _drives = [];
   String? _wifi;
+  bool _locked = false;
+  String _updateMessage = '';
+  Timer? _standby;
 
   String _t(String en, String hi, String bn) =>
       _settings.language == 'हिन्दी' ? hi : _settings.language == 'বাংলা' ? bn : en;
@@ -106,6 +127,7 @@ class _ServerConsoleState extends State<ServerConsole> {
   @override
   void dispose() {
     _timer?.cancel();
+    _standby?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -132,7 +154,15 @@ class _ServerConsoleState extends State<ServerConsole> {
     _note('Console opened');
     await _refresh();
     _restartTimer();
-    if (mounted) setState(() => _loading = false);
+    _restartStandby();
+    if (_settings.keepScreenOn) _applyKeepScreenOn(true);
+    if (mounted) {
+      setState(() {
+        _loading = false;
+        _locked = _settings.appLock;
+      });
+    }
+    if (_locked) _unlock();
   }
 
   Future<void> _save() async {
@@ -185,6 +215,75 @@ class _ServerConsoleState extends State<ServerConsole> {
             freeBytes: free is int ? free : null);
       }
     });
+  }
+
+  Future<void> _applyKeepScreenOn(bool on) async {
+    try {
+      await _device.invokeMethod<bool>('keepScreenOn', on);
+    } catch (_) {}
+  }
+
+  void _restartStandby() {
+    _standby?.cancel();
+    if (_settings.standbyMinutes > 0) {
+      _standby = Timer(Duration(minutes: _settings.standbyMinutes), () {
+        if (mounted && !_locked) _openDock();
+      });
+    }
+  }
+
+  Future<void> _unlock() async {
+    try {
+      final ok = await LocalAuthentication().authenticate(
+        localizedReason: 'Unlock BharatBox Server Console',
+        options: const AuthenticationOptions(biometricOnly: true),
+      );
+      if (mounted && ok) setState(() => _locked = false);
+    } catch (_) {
+      // Stay locked; the unlock button remains available.
+    }
+  }
+
+  void _openDock() {
+    _note('Dock opened');
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _DockScreen(
+          burnInProtection: _settings.burnInProtection,
+          health: _health,
+          wifi: _wifi,
+        ),
+      ),
+    ).then((_) => _restartStandby());
+  }
+
+  Future<void> _checkUpdates() async {
+    setState(() => _updateMessage = 'Checking GitHub releases…');
+    try {
+      final response = await http
+          .get(Uri.parse(
+              'https://api.github.com/repos/itspsr/bharatbox/releases/latest'))
+          .timeout(const Duration(seconds: 15));
+      final tag = response.statusCode == 200
+          ? (jsonDecode(response.body) as Map<String, dynamic>)['tag_name']
+          : null;
+      if (!mounted) return;
+      setState(() => _updateMessage = tag is String
+          ? 'Latest release on GitHub: $tag. This build: v3.1.0-beta.3.'
+          : 'Could not check right now. Try again on Wi-Fi.');
+    } catch (_) {
+      if (mounted) {
+        setState(() =>
+            _updateMessage = 'Could not check right now. Try again on Wi-Fi.');
+      }
+    }
+  }
+
+  Future<void> _native(String method) async {
+    try {
+      await _device.invokeMethod<bool>(method);
+    } catch (_) {}
   }
 
   ThemeData _theme(BuildContext context) {
@@ -255,6 +354,37 @@ class _ServerConsoleState extends State<ServerConsole> {
                           fontSize: 20,
                           fontWeight: FontWeight.w700)),
                   Text(detail, style: const TextStyle(color: Colors.white70)),
+                  if (_health?['model'] is String)
+                    Text('${_health!['model']} · ${_wifi == null ? 'Offline' : 'Online'}',
+                        style: const TextStyle(color: Colors.white54)),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 8, children: [
+                    FilledButton.icon(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.power_settings_new, size: 18),
+                      label: Text(_t('Start server', 'सर्वर शुरू करें', 'সার্ভার চালু করুন')),
+                    ),
+                    if (_wifi != null) ...[
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          await Clipboard.setData(ClipboardData(text: _wifi!));
+                          _note('Address copied');
+                        },
+                        icon: const Icon(Icons.copy, size: 18),
+                        label: const Text('Copy'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          try {
+                            await _device.invokeMethod<bool>(
+                                'shareText', 'BharatBox Pocket Server: $_wifi');
+                          } catch (_) {}
+                        },
+                        icon: const Icon(Icons.share_outlined, size: 18),
+                        label: const Text('Share'),
+                      ),
+                    ],
+                  ]),
                 ]),
           ),
           IconButton(
@@ -281,6 +411,28 @@ class _ServerConsoleState extends State<ServerConsole> {
         ),
       );
 
+  Widget _action(IconData icon, String title, String subtitle,
+          VoidCallback onTap) =>
+      Card(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icon, size: 24),
+                  const SizedBox(height: 6),
+                  Text(title,
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(subtitle,
+                      style: Theme.of(context).textTheme.bodySmall),
+                ]),
+          ),
+        ),
+      );
+
   Widget _overview() {
     final percent = _health?['percent'];
     final temp = _health?['temperature'];
@@ -291,16 +443,23 @@ class _ServerConsoleState extends State<ServerConsole> {
           _t('Temperature', 'तापमान', 'তাপমাত্রা'),
           temp is num ? '${temp.toStringAsFixed(1)} °C' : '—',
           Icons.thermostat_outlined),
-      _tile(_t('RAM available', 'उपलब्ध RAM', 'উপলব্ধ RAM'),
-          _readings['RAM available'] ?? '—', Icons.memory),
+      _tile(
+          _t('Memory free', 'खाली मेमोरी', 'খালি মেমোরি'),
+          '${_readings['RAM available'] ?? '—'} / ${_gib(_health?['totalRam'])}',
+          Icons.memory),
       _tile(
           _t('Storage free', 'खाली स्टोरेज', 'খালি স্টোরেজ'),
-          _drives.isEmpty ? '—' : _gib(_drives.first['free']),
+          _drives.isEmpty
+              ? '—'
+              : '${_gib(_drives.first['free'])} / ${_gib(_drives.first['total'])}',
           Icons.storage_outlined),
-      _tile('App CPU', _readings['App CPU (1 core)'] ?? '—',
+      _tile(
+          'App CPU${_health?['cores'] is int ? ' · ${_health!['cores']} cores' : ''}',
+          _readings['App CPU (1 core)'] ?? '—',
           Icons.speed_outlined),
       _tile(_t('Network', 'नेटवर्क', 'নেটওয়ার্ক'),
-          '${_readings['App receive'] ?? '—'} ↓', Icons.wifi_outlined),
+          '↓ ${_readings['App receive'] ?? '—'}  ↑ ${_readings['App send'] ?? '—'}',
+          Icons.wifi_outlined),
     ];
     return ListView(padding: const EdgeInsets.all(18), children: [
       _statusBanner(),
@@ -313,6 +472,60 @@ class _ServerConsoleState extends State<ServerConsole> {
         crossAxisSpacing: 4,
         childAspectRatio: 1.55,
         children: tiles,
+      ),
+      const SizedBox(height: 14),
+      Text(_t('Services', 'सेवाएँ', 'সেবা'),
+          style: Theme.of(context).textTheme.titleMedium),
+      Card(
+        child: ListTile(
+          leading: Icon(_health?['serviceRunning'] == true
+              ? Icons.cloud_done_outlined
+              : Icons.cloud_off_outlined),
+          title: Text(_health?['serviceRunning'] == true
+              ? _t('Receiver running', 'रिसीवर चल रहा है', 'রিসিভার চলছে')
+              : _t('No receiver running', 'कोई रिसीवर नहीं चल रहा',
+                  'কোনো রিসিভার চলছে না')),
+          subtitle: Text(_t(
+              'Personal Cloud, browser dashboard and hosted pages appear here while a session is live.',
+              'सत्र चलने पर Personal Cloud, ब्राउज़र डैशबोर्ड और होस्ट पेज यहाँ दिखेंगे।',
+              'সেশন চললে Personal Cloud, ব্রাউজার ড্যাশবোর্ড ও হোস্ট পেজ এখানে দেখা যাবে।')),
+        ),
+      ),
+      const SizedBox(height: 10),
+      Text(_t('Quick actions', 'झटपट काम', 'দ্রুত কাজ'),
+          style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 6),
+      GridView.count(
+        crossAxisCount: 2,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 4,
+        crossAxisSpacing: 4,
+        childAspectRatio: 1.9,
+        children: [
+          _action(Icons.folder_open_outlined,
+              _t('Files', 'फ़ाइलें', 'ফাইল'),
+              _t('Pocket inbox', 'Pocket इनबॉक्स', 'Pocket ইনবক্স'),
+              () => Navigator.pop(context)),
+          _action(Icons.apps_outlined, _t('Services', 'सेवाएँ', 'সেবা'),
+              _t('Built-in library', 'अंदर बनी लाइब्रेरी', 'ভেতরের লাইব্রেরি'),
+              () => setState(() => _tab = 1)),
+          _action(Icons.web_outlined,
+              _t('Host a page', 'पेज होस्ट करें', 'পেজ হোস্ট করুন'),
+              _t('One HTML file', 'एक HTML फ़ाइल', 'একটি HTML ফাইল'),
+              () => Navigator.pop(context)),
+          _action(Icons.nightlight_outlined, 'Dock',
+              _t('Standby clock', 'स्टैंडबाय घड़ी', 'স্ট্যান্ডবাই ঘড়ি'),
+              _openDock),
+          _action(Icons.settings_outlined,
+              _t('Control panel', 'कंट्रोल पैनल', 'কন্ট্রোল প্যানেল'),
+              _t('Every setting', 'हर सेटिंग', 'সব সেটিংস'),
+              () => setState(() => _tab = 2)),
+          _action(Icons.receipt_long_outlined,
+              _t('Service logs', 'सेवा लॉग', 'সেবা লগ'),
+              _t('Recent activity', 'हाल की गतिविधि', 'সাম্প্রতিক কার্যকলাপ'),
+              () => setState(() {})),
+        ],
       ),
       const SizedBox(height: 10),
       Text(_t('Activity', 'गतिविधि', 'কার্যকলাপ'),
@@ -479,6 +692,93 @@ class _ServerConsoleState extends State<ServerConsole> {
                 '${_gib(drive['free'])} ${_t('free of', 'खाली, कुल', 'খালি, মোট')} ${_gib(drive['total'])}'),
           ),
       ]),
+      _section(_t('Display', 'डिस्प्ले', 'ডিসপ্লে'), [
+        SwitchListTile(
+          secondary: const Icon(Icons.screen_lock_portrait_outlined),
+          title: Text(_t('Keep screen on', 'स्क्रीन चालू रखें', 'স্ক্রিন চালু রাখুন')),
+          subtitle: Text(_t('While the console is open.',
+              'जब तक कंसोल खुला है।', 'কনসোল খোলা থাকা পর্যন্ত।')),
+          value: _settings.keepScreenOn,
+          onChanged: (value) {
+            setState(() => _settings.keepScreenOn = value);
+            _applyKeepScreenOn(value);
+            _save();
+          },
+        ),
+        SwitchListTile(
+          secondary: const Icon(Icons.nightlight_outlined),
+          title: Text(_t('Burn-in protection', 'बर्न-इन सुरक्षा', 'বার্ন-ইন সুরক্ষা')),
+          subtitle: Text(_t('Dock clock drifts a little to protect OLED screens.',
+              'OLED स्क्रीन बचाने के लिए Dock घड़ी थोड़ी हिलती है।',
+              'OLED স্ক্রিন বাঁচাতে Dock ঘড়ি একটু সরে।')),
+          value: _settings.burnInProtection,
+          onChanged: (value) {
+            setState(() => _settings.burnInProtection = value);
+            _save();
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.bedtime_outlined),
+          title: Text(_t('Standby Dock after', 'इसके बाद स्टैंडबाय Dock',
+              'এর পরে স্ট্যান্ডবাই Dock')),
+          subtitle: Wrap(spacing: 8, children: [
+            _choice(_t('Never', 'कभी नहीं', 'কখনো নয়'),
+                _settings.standbyMinutes == 0, () => _setStandby(0)),
+            _choice('2 min', _settings.standbyMinutes == 2,
+                () => _setStandby(2)),
+            _choice('5 min', _settings.standbyMinutes == 5,
+                () => _setStandby(5)),
+            _choice('10 min', _settings.standbyMinutes == 10,
+                () => _setStandby(10)),
+          ]),
+        ),
+        ListTile(
+          leading: const Icon(Icons.nightlight_round),
+          title: const Text('Dock'),
+          subtitle: Text(_t('Standby clock and status while charging.',
+              'चार्ज करते समय स्टैंडबाय घड़ी और स्थिति।',
+              'চার্জের সময় স্ট্যান্ডবাই ঘড়ি ও অবস্থা।')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _openDock,
+        ),
+      ]),
+      _section(_t('Security', 'सुरक्षा', 'নিরাপত্তা'), [
+        SwitchListTile(
+          secondary: const Icon(Icons.fingerprint),
+          title: Text(_t('App lock', 'ऐप लॉक', 'অ্যাপ লক')),
+          subtitle: Text(_t('Ask for biometrics when the console opens.',
+              'कंसोल खुलने पर बायोमेट्रिक माँगें।',
+              'কনসোল খুললে বায়োমেট্রিক চান।')),
+          value: _settings.appLock,
+          onChanged: (value) {
+            setState(() => _settings.appLock = value);
+            _save();
+          },
+        ),
+      ]),
+      _section(_t('Phone & permissions', 'फ़ोन और अनुमतियाँ',
+          'ফোন ও অনুমতি'), [
+        ListTile(
+          leading: const Icon(Icons.battery_saver_outlined),
+          title: Text(_t('Background running', 'बैकग्राउंड में चलना',
+              'ব্যাকগ্রাউন্ডে চলা')),
+          subtitle: Text(_t(
+              'Allow BharatBox to keep receiving with the screen off.',
+              'स्क्रीन बंद होने पर भी BharatBox को लेने दें।',
+              'স্ক্রিন বন্ধ থাকলেও BharatBox-কে নিতে দিন।')),
+          trailing: const Icon(Icons.open_in_new, size: 18),
+          onTap: () => _native('batterySettings'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.admin_panel_settings_outlined),
+          title: Text(_t('App permissions', 'ऐप अनुमतियाँ', 'অ্যাপ অনুমতি')),
+          subtitle: Text(_t('Camera, notifications and storage in Android settings.',
+              'Android सेटिंग में कैमरा, नोटिफ़िकेशन और स्टोरेज।',
+              'Android সেটিংসে ক্যামেরা, নোটিফিকেশন ও স্টোরেজ।')),
+          trailing: const Icon(Icons.open_in_new, size: 18),
+          onTap: () => _native('appSettings'),
+        ),
+      ]),
       _section(_t('Console', 'कंसोल', 'কনসোল'), [
         ListTile(
           leading: const Icon(Icons.refresh_outlined),
@@ -512,6 +812,17 @@ class _ServerConsoleState extends State<ServerConsole> {
           subtitle: Text(
               'Built by BharatBox, inside BharatBox. No other server app needed.'),
         ),
+        ListTile(
+          leading: const Icon(Icons.system_update_outlined),
+          title: Text(_t('App updates', 'ऐप अपडेट', 'অ্যাপ আপডেট')),
+          subtitle: Text(_updateMessage.isEmpty
+              ? _t('Check GitHub for a newer BharatBox release.',
+                  'नए BharatBox रिलीज़ के लिए GitHub देखें।',
+                  'নতুন BharatBox রিলিজের জন্য GitHub দেখুন।')
+              : _updateMessage),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _checkUpdates,
+        ),
       ]),
       const SizedBox(height: 24),
     ]);
@@ -520,6 +831,12 @@ class _ServerConsoleState extends State<ServerConsole> {
   void _setTheme(String theme) {
     setState(() => _settings.theme = theme);
     _note('Theme set to $theme');
+    _save();
+  }
+
+  void _setStandby(int minutes) {
+    setState(() => _settings.standbyMinutes = minutes);
+    _restartStandby();
     _save();
   }
 
@@ -540,10 +857,28 @@ class _ServerConsoleState extends State<ServerConsole> {
         body: SafeArea(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
-              : IndexedStack(
+              : _locked
+                  ? Center(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.lock_outline, size: 56),
+                        const SizedBox(height: 16),
+                        Text(_t('Console locked', 'कंसोल लॉक है', 'কনসোল লক'),
+                            style: Theme.of(context).textTheme.titleLarge),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: _unlock,
+                          icon: const Icon(Icons.fingerprint),
+                          label: Text(_t('Unlock', 'खोलें', 'খুলুন')),
+                        ),
+                      ]),
+                    )
+                  : Listener(
+                      onPointerDown: (_) => _restartStandby(),
+                      child: IndexedStack(
                   index: _tab,
-                  children: [_overview(), _services(), _settingsTab()],
-                ),
+                        children: [_overview(), _services(), _settingsTab()],
+                      ),
+                    ),
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
@@ -559,6 +894,87 @@ class _ServerConsoleState extends State<ServerConsole> {
                 icon: const Icon(Icons.settings_outlined),
                 label: _t('Settings', 'सेटिंग', 'সেটিংস')),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Standby clock for a charging spare phone, with optional pixel drift.
+class _DockScreen extends StatefulWidget {
+  const _DockScreen({
+    required this.burnInProtection,
+    required this.health,
+    required this.wifi,
+  });
+  final bool burnInProtection;
+  final Map<String, dynamic>? health;
+  final String? wifi;
+
+  @override
+  State<_DockScreen> createState() => _DockScreenState();
+}
+
+class _DockScreenState extends State<_DockScreen> {
+  static const _device = MethodChannel('bharatbox/pocket');
+  Timer? _timer;
+  DateTime _now = DateTime.now();
+  int _shift = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _device.invokeMethod<bool>('keepScreenOn', true).catchError((_) => false);
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() {
+        _now = DateTime.now();
+        if (widget.burnInProtection && _now.second == 0) {
+          _shift = (_shift + 1) % 5;
+        }
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _device.invokeMethod<bool>('keepScreenOn', false).catchError((_) => false);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final percent = widget.health?['percent'];
+    final temp = widget.health?['temperature'];
+    final clock =
+        '${_now.hour.toString().padLeft(2, '0')}:${_now.minute.toString().padLeft(2, '0')}';
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: GestureDetector(
+        onTap: () => Navigator.pop(context),
+        child: Center(
+          child: Transform.translate(
+            offset: Offset((_shift - 2) * 3.0, (_shift % 3 - 1) * 3.0),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(clock,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 92,
+                      fontWeight: FontWeight.w200)),
+              Text(
+                '${_now.day}/${_now.month}/${_now.year}'
+                '${percent is int ? ' · $percent%' : ''}'
+                '${temp is num ? ' · ${temp.toStringAsFixed(0)} °C' : ''}'
+                '${widget.wifi == null ? '' : ' · ${widget.wifi}'}',
+                style: const TextStyle(color: Colors.white54, fontSize: 16),
+              ),
+              const SizedBox(height: 18),
+              const Text('BharatBox · tap to exit Dock',
+                  style: TextStyle(color: Colors.white38)),
+            ]),
+          ),
         ),
       ),
     );
