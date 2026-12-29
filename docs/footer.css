@@ -13,12 +13,12 @@
 #bbfoot .bbdiscover,#bbfoot .bbgrid,#bbfoot .bbbase{border-top:1px solid var(--rule);padding:28px 0}
 #bbfoot h2,#bbfoot b{color:white;font:650 16px/1.4 system-ui;letter-spacing:0;margin:0 0 6px}
 #bbfoot .bbbadges{grid-template-columns:repeat(6,minmax(0,1fr))}
-#bbfoot .bbbadges a{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:1px solid var(--rule);background:#ffffff08;min-height:58px;font-weight:650;color:white}
+#bbfoot .bbbadges a{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:1px solid var(--rule);background:#ffffff08;min-height:58px;padding:6px 10px;box-sizing:border-box;font-weight:650;color:white}
 #bbfoot .bbbadges a:hover{background:#154239;text-decoration:none}
-#bbfoot .bbbadges img{max-width:94%;max-height:48px;object-fit:contain}
+#bbfoot .bbbadges img{display:block;width:auto;height:40px;max-width:100%;object-fit:contain;border-radius:6px;background:#fff}
 #bbfoot .bbbadges span{display:grid;place-items:center;border-radius:8px;width:29px;height:29px;color:#102721;font:bold 12px system-ui}
 #bbfoot .bbbadges i{font-style:normal;color:#97b4aa}
-#bbfoot .bbnotes a{font-size:13px}
+#bbfoot .bbnotes{justify-content:flex-start;gap:10px 22px;padding-top:16px}#bbfoot .bbnotes a{font-size:13px}
 #bbfoot .bbgrid{grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:28px}
 #bbfoot .bbgrid>div{min-width:0;gap:12px;overflow-wrap:anywhere}
 #bbfoot #support p{font:14px/1.5 system-ui;color:var(--muted);margin:0 0 6px}

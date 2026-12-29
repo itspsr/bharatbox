@@ -75,13 +75,13 @@ header .navtoggle[aria-expanded=true]+.navlinks{display:grid;gap:2px}
 #bbfoot strong{font-size:21px;color:#aef0c8;font-variant-numeric:tabular-nums}
 #bbfoot .bbdiscover,#bbfoot .bbgrid,#bbfoot .bbbase{border-top:1px solid var(--rule);padding:28px 0}
 #bbfoot h2,#bbfoot b{color:white;font:650 16px/1.4 system-ui;letter-spacing:0;margin:0 0 6px}
-#bbfoot .bbbadges{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+#bbfoot .bbbadges{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:1100px){#bbfoot .bbbadges{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #bbfoot .bbbadges a{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:1px solid var(--rule);background:#ffffff08;min-height:58px;padding:6px 10px;box-sizing:border-box;font-weight:650;color:white}
 #bbfoot .bbbadges a:hover{background:#154239;text-decoration:none}
 #bbfoot .bbbadges img{display:block;width:auto;height:40px;max-width:100%;object-fit:contain;border-radius:6px;background:#fff}
 #bbfoot .bbbadges span{display:grid;place-items:center;border-radius:8px;width:29px;height:29px;color:#102721;font:bold 12px system-ui}
 #bbfoot .bbbadges i{font-style:normal;color:#97b4aa}
-#bbfoot .bbnotes a{font-size:13px}
+#bbfoot .bbnotes{justify-content:flex-start;gap:10px 22px;padding-top:16px}#bbfoot .bbnotes a{font-size:13px}
 #bbfoot .bbgrid{grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:28px}
 #bbfoot .bbgrid>div{min-width:0;gap:12px;overflow-wrap:anywhere}
 #bbfoot #support p{font:14px/1.5 system-ui;color:var(--muted);margin:0 0 6px}
@@ -159,16 +159,17 @@ header .repo-star{display:inline-flex;align-items:center;justify-content:center;
 <div class="bbdiscover"><h2>Find BharatBox</h2>
 <div class="bbbadges"><a href="https://www.producthunt.com/products/bharatbox" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true" focusable="false" width="29" height="29" style="flex:none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#DA552F"/><path fill="#fff" d="M13 6H8v12h2.5v-4H13a4 4 0 0 0 0-8Zm0 5.5h-2.5v-3H13a1.5 1.5 0 0 1 0 3Z"/></svg>Product Hunt <i aria-hidden="true">↗</i></a>
 <a href="https://peerlist.io/itspsr0107/project/bharatbox" rel="noopener noreferrer" target="_blank"><span aria-hidden="true" style="background:#74e9a0">P</span>Peerlist <i aria-hidden="true">↗</i></a>
-<a href="https://freshcode.club/projects/bharatbox" rel="noopener noreferrer" target="_blank"><span aria-hidden="true" style="background:#a6ddfa">&lt;/&gt;</span>Freshcode <i aria-hidden="true">↗</i></a>
-<a href="https://www.codetriage.com/itspsr/bharatbox" rel="noopener noreferrer" target="_blank"><span aria-hidden="true" style="background:#cfbcff">CT</span>CodeTriage <i aria-hidden="true">↗</i></a>
 <a href="https://dev.to/itspsr/where-did-my-upload-go-testing-bharatbox-on-android-with-and-without-a-server-3504" rel="noopener noreferrer" target="_blank"><span aria-hidden="true" style="background:#fff">DEV</span>DEV Community <i aria-hidden="true">↗</i></a>
 <a aria-label="BharatBox launch on Fazier" href="https://fazier.com/launches/bharatbox" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true" focusable="false" width="29" height="29" style="flex:none" viewBox="0 0 280 280"><path d="M139.928 279.855C217.208 279.855 279.855 217.208 279.855 139.928C279.855 62.6478 217.208 0 139.928 0C62.6478 0 0 62.6478 0 139.928C0 217.208 62.6478 279.855 139.928 279.855Z" fill="#0048FF"/><path d="M209.293 56.519H112.406V90.2262H209.293V56.519ZM170.313 125.314H112.406V159.021H170.313V125.314ZM112.504 90.583H75.0806V125.414H112.504V90.583ZM112.504 159.105H75.0806V223.408H112.504V159.105Z" fill="white"/></svg>Fazier <i aria-hidden="true">↗</i></a>
+<a href="https://startupbase.io/products/bharatbox?utm_source=startupbase&amp;utm_medium=badge&amp;utm_campaign=launch-badge" target="_blank" rel="noopener noreferrer"><span aria-hidden="true" style="background:#bdb2ff">SB</span>StartupBase <i aria-hidden="true">↗</i></a>
+<a href="https://smollaunch.com/products/bharatbox" target="_blank" rel="noopener noreferrer"><span aria-hidden="true" style="background:#ffd6a5">SL</span>Smol Launch <i aria-hidden="true">↗</i></a>
 <a href="https://semilaunch.com/product/bharatbox-2" target="_blank" rel="noopener"><img src="https://semilaunch.com/assets/badge.png" alt="Featured on SemiLaunch" width="140" height="49" loading="lazy"></a>
 <a href="https://huzzler.so/products/U0CLlkAKAi/bharatbox-cloud?utm_source=huzzler_product_website&amp;utm_medium=badge&amp;utm_campaign=free_listing" target="_blank" rel="noopener noreferrer"><img alt="Huzzler Embed Badge" src="https://huzzler.so/assets/images/embeddable-badges/featured.png" width="130" height="45" loading="lazy" /></a>
 <a href="https://launchigniter.com/product/bharatbox" target="_blank" rel="noopener noreferrer"><img src="https://launchigniter.com/api/badge/bharatbox?theme=light" alt="Featured on LaunchIgniter" width="140" height="30" loading="lazy" /></a>
-<a href="https://smollaunch.com/products/bharatbox" target="_blank" rel="noopener noreferrer"><span aria-hidden="true" style="background:#ffd6a5">SL</span>Smol Launch <i aria-hidden="true">↗</i></a>
-<a href="https://startupbase.io/products/bharatbox?utm_source=startupbase&amp;utm_medium=badge&amp;utm_campaign=launch-badge" target="_blank" rel="noopener noreferrer"><span aria-hidden="true" style="background:#bdb2ff">SB</span>StartupBase <i aria-hidden="true">↗</i></a>
-<a href="https://nicklaunches.com/products/bharatbox/?utm_source=bharatbox.cloud&amp;utm_medium=badge&amp;utm_campaign=featured" target="_blank" rel="noopener"><span aria-hidden="true" style="background:#ffc6ff">NL</span>NickLaunches <i aria-hidden="true">↗</i></a></div>
+<a href="https://nicklaunches.com/products/bharatbox/?utm_source=bharatbox.cloud&amp;utm_medium=badge&amp;utm_campaign=featured" target="_blank" rel="noopener"><span aria-hidden="true" style="background:#ffc6ff">NL</span>NickLaunches <i aria-hidden="true">↗</i></a>
+<a href="https://freshcode.club/projects/bharatbox" rel="noopener noreferrer" target="_blank"><span aria-hidden="true" style="background:#a6ddfa">&lt;/&gt;</span>Freshcode <i aria-hidden="true">↗</i></a>
+<a href="https://www.codetriage.com/itspsr/bharatbox" rel="noopener noreferrer" target="_blank"><span aria-hidden="true" style="background:#cfbcff">CT</span>CodeTriage <i aria-hidden="true">↗</i></a>
+</div>
 <div class="bbnotes"><a href="https://www.indiehackers.com/product/bharatbox" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;font-weight:650;color:white" target="_blank"><span aria-hidden="true" style="padding:4px 7px;background:#155b97;color:white;border-radius:6px">IH</span> Indie Hackers ↗</a><a href="https://dev.to/itspsr/what-can-an-mcp-client-see-in-a-self-hosted-bharatbox-drive-55l8">Read the MCP walkthrough on DEV ↗</a>
 <a href="https://fazier.com/launches/bharatbox">Fazier launch · 19 Jan 2027</a></div></div>
 <div id="support"><div class="bbintro"><h2>Support BharatBox</h2><p>Free and open source. Help fund testing and development.</p>
