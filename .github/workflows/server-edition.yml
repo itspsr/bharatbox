@@ -73,24 +73,66 @@ jobs:
           name: BharatBox-server-alpha
           path: dist/
           if-no-files-found: error
-      - name: Exercise native activities and start and stop the server on Android
-        timeout-minutes: 15
+      - name: Assemble matching instrumentation
         run: |
-          set -euo pipefail
           cd mobile/android
           ./gradlew :app:assembleDebugAndroidTest
+          mkdir -p ../../instrumentation
+          cp ../build/app/outputs/apk/androidTest/debug/*.apk ../../instrumentation/test.apk
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: server-instrumentation
+          path: instrumentation/test.apk
+          if-no-files-found: error
+  emulator:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Fetch the matching APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n server-instrumentation -D test
+          gh run download "$GITHUB_RUN_ID" -n BharatBox-server-alpha -D dist
+          (cd dist && sha256sum -c SHA256SUMS)
+      - name: Boot Android and exercise the native server
+        run: |
+          set -euo pipefail
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          sudo chmod 666 /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm || sudo chown "$(id -u)" /dev/kvm
           sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" >/dev/null
-          echo no | avdmanager create avd -n test -k 'system-images;android-35;google_apis;x86_64'
-          emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
-          timeout 240 adb wait-for-device
-          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          echo no | avdmanager create avd --force -n bb -k 'system-images;android-35;google_apis;x86_64' --device pixel_5
+          emulator -list-avds
+          emulator -accel-check
+          df -h "$RUNNER_TEMP"
+          adb start-server
+          for gpu in swiftshader software auto; do
+            emulator -avd bb -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu "$gpu" -memory 3072 -cores 2 -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+            pid=$!
+            for i in $(seq 1 100); do
+              kill -0 "$pid" 2>/dev/null || break
+              if timeout 6 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break 2; fi
+              sleep 4
+            done
+            tail -60 /tmp/emulator.log
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" || true
+          done
+          tail -25 /tmp/emulator.log
+          adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
-          adb install ../../dist/*.apk
-          adb install ../build/app/outputs/apk/androidTest/debug/*.apk
+          adb install -t dist/*.apk
+          adb install -t test/test.apk
           adb shell am instrument -w com.itspsr.bharatbox.server.test/com.itspsr.bharatbox.ServerTest | tee /tmp/result
           grep BB_SERVER_PASS /tmp/result || { adb logcat -d AndroidRuntime:E '*:S' | tail -80; exit 1; }
+          adb emu kill
   upstream-tests:
     runs-on: ubuntu-24.04
     steps:
