@@ -222,6 +222,44 @@ class PocketInbox {
   Completer<void>? _clientFinished;
   HttpServer? _web;
   String? dashboard;
+  String dashboardPassword='';
+  String viewerPassword='';
+  String apiToken=base64Url.encode(_bytes(24));
+  final List<String> accessLog=[];
+  void logAccess(HttpRequest request,String role){
+    final now=DateTime.now();
+    accessLog.insert(0,'${now.hour.toString().padLeft(2,'0')}:${now.minute.toString().padLeft(2,'0')} · ${request.connectionInfo?.remoteAddress.address??'?'} · $role · ${request.method}');
+    if(accessLog.length>50)accessLog.removeLast();
+  }
+  /// Returns 'owner', 'viewer', or null when a password is set and wrong.
+  /// With no password set, the private link itself is the key ('owner').
+  String? roleFor(HttpRequest request){
+    if(dashboardPassword.isEmpty&&viewerPassword.isEmpty)return 'owner';
+    final auth=request.headers.value('authorization')??'';
+    if(auth=='Bearer $apiToken')return 'owner';
+    if(auth.startsWith('Basic ')){
+      try{
+        final decoded=utf8.decode(base64Decode(auth.substring(6)));
+        final split=decoded.indexOf(':');
+        if(split>0){
+          final user=decoded.substring(0,split),pass=decoded.substring(split+1);
+          if(user=='owner'&&dashboardPassword.isNotEmpty&&pass==dashboardPassword)return 'owner';
+          if(user=='viewer'&&viewerPassword.isNotEmpty&&pass==viewerPassword)return 'viewer';
+        }
+      }catch(_){}
+    }
+    return null;
+  }
+  bool requireRole(HttpRequest request){
+    final role=roleFor(request);
+    if(role==null){
+      request.response.statusCode=401;
+      request.response.headers.set('WWW-Authenticate','Basic realm="BharatBox"');
+      return false;
+    }
+    logAccess(request,role);
+    return true;
+  }
   int received=0,total=0;
   Timer? _expiry;
   bool get running=>_server!=null;
@@ -237,6 +275,7 @@ class PocketInbox {
         out.headers.set('Cache-Control','no-store');
         out.headers.set('Referrer-Policy','no-referrer');
         if(req.method!='GET'||req.uri.path!=path){out.statusCode=404;return;}
+        if(!requireRole(req))return;
         final percent=total==0?0:received*100~/total;
         out.headers.contentType=ContentType.html;
         out.write("""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -286,7 +325,36 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}dl{disp
     });
   }
 
-  Future<PocketPair> start(InternetAddress address,{Duration duration=const Duration(minutes:30),bool web=false,bool manage=false,bool batch=false,Directory? second,Uint8List? site}) async {
+  Future<void> _hostSite(InternetAddress address, Map<String,Uint8List> files) async {
+    final server=await HttpServer.bind(address,0);
+    _web=server;
+    server.idleTimeout=const Duration(seconds:10);
+    final base='/${base64Url.encode(_bytes(24))}';
+    dashboard='http://${address.address}:${server.port}$base/';
+    const types={'html':'text/html','css':'text/css','js':'text/javascript','json':'application/json','svg':'image/svg+xml','png':'image/png','jpg':'image/jpeg','jpeg':'image/jpeg','webp':'image/webp','gif':'image/gif','ico':'image/x-icon','txt':'text/plain','woff2':'font/woff2'};
+    server.listen((request) async {
+      final out=request.response;
+      try{
+        out.headers.set('Cache-Control','no-store');
+        out.headers.set('Referrer-Policy','no-referrer');
+        out.headers.set('X-Content-Type-Options','nosniff');
+        var rel=request.uri.path;
+        if(_web!=server||!(rel==base||rel.startsWith('$base/'))){out.statusCode=404;return;}
+        rel=Uri.decodeComponent(rel.substring(base.length)).replaceFirst(RegExp(r'^/'),'');
+        if(rel.isEmpty||rel.endsWith('/'))rel='${rel}index.html';
+        if(rel.split('/').any((part)=>part=='..'||part.startsWith('.'))){out.statusCode=404;return;}
+        final bytes=files[rel];
+        if(bytes==null){out.statusCode=404;return;}
+        if(request.method!='GET'&&request.method!='HEAD'){out.statusCode=405;return;}
+        out.headers.contentType=ContentType.parse(types[rel.split('.').last.toLowerCase()]??'application/octet-stream');
+        out.contentLength=bytes.length;
+        if(request.method=='GET')out.add(bytes);
+      }finally{try{await out.close();}on IOException{}}
+    });
+  }
+
+  Future<PocketPair> start(InternetAddress address,{Duration duration=const Duration(minutes:30),bool web=false,bool manage=false,bool batch=false,Directory? second,Uint8List? site,Map<String,Uint8List>? siteFiles,String password='',String viewer=''}) async {
+    dashboardPassword=password;viewerPassword=viewer;
     if(site!=null && (site.isEmpty || site.length>4194304 || web || manage)) throw ArgumentError("Choose one HTML page up to 4 MiB and no other browser mode");
     if(duration<=Duration.zero || duration>pocketWindow(extended:true,browser:manage||web||site!=null)){
       throw ArgumentError.value(duration,'duration');
@@ -296,7 +364,9 @@ progress{width:100%;height:22px;accent-color:#a1f0c1}small{color:#c9e4da}dl{disp
     final server=await ServerSocket.bind(address,0,backlog:2);
     _server=server;
     received=total=0;
-    if(site!=null){
+    if(siteFiles!=null){
+      try{await _hostSite(address,siteFiles);}catch(_){await stop();rethrow;}
+    }else if(site!=null){
       try{await _host(address,site);}catch(_){await stop();rethrow;}
     }else if(manage){
       try{await _manage(address,second);}catch(_){await stop();rethrow;}

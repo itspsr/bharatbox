@@ -67,6 +67,19 @@ class PocketDevice(private val ctx: Context, messenger: BinaryMessenger) {
                         ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         result.success(true)
                     }
+                    "accentColor" -> {
+                        val color = if (Build.VERSION.SDK_INT >= 31) {
+                            runCatching { ctx.getColor(android.R.color.system_accent1_500) }.getOrNull()
+                        } else null
+                        result.success(color)
+                    }
+                    "startOnBoot" -> {
+                        val prefs = ctx.getSharedPreferences("bharatbox", Context.MODE_PRIVATE)
+                        if (call.arguments is Boolean) {
+                            prefs.edit().putBoolean("startOnBoot", call.arguments as Boolean).apply()
+                        }
+                        result.success(prefs.getBoolean("startOnBoot", false))
+                    }
                     "wifi" -> result.success(address())
                     "ready" -> result.success(health()["ready"])
                     "health" -> result.success(health())
@@ -171,5 +184,17 @@ class PocketService : Service() {
         releaseWake()
         timer.removeCallbacksAndMessages(null)
         super.onDestroy()
+    }
+}
+
+
+class BootReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val prefs = context.getSharedPreferences("bharatbox", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("startOnBoot", false)) return
+        val launch = Intent(context, Class.forName("com.itspsr.bharatbox.MainActivity"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(launch) }
     }
 }

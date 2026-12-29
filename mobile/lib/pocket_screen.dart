@@ -3,7 +3,9 @@ import 'dart:io';
 import 'easy.dart';
 import 'server_console.dart';
 import 'dart:typed_data';
+import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -23,17 +25,99 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
   PocketInbox? inbox;
   PocketPair? pair;
   List<File> files=[];
+  String fileQuery='';
+  String fileSort='newest';
+  List<File> get visibleFiles{
+    final list=files.where((f)=>display(f).toLowerCase().contains(fileQuery.toLowerCase())).toList();
+    int size(File f){try{return f.lengthSync();}catch(_){return 0;}}
+    DateTime modified(File f){try{return f.lastModifiedSync();}catch(_){return DateTime(1970);}}
+    switch(fileSort){
+      case 'name': list.sort((a,b)=>display(a).toLowerCase().compareTo(display(b).toLowerCase()));
+      case 'size': list.sort((a,b)=>size(b).compareTo(size(a)));
+      default: list.sort((a,b)=>modified(b).compareTo(modified(a)));
+    }
+    return list;
+  }
+  String fileMeta(File f){
+    try{
+      final bytes=f.lengthSync();
+      final size=bytes>=1073741824?'${(bytes/1073741824).toStringAsFixed(1)} GB':bytes>=1048576?'${(bytes/1048576).toStringAsFixed(1)} MB':bytes>=1024?'${(bytes/1024).toStringAsFixed(0)} KB':'$bytes B';
+      final d=f.lastModifiedSync();
+      return '$size · ${d.day}/${d.month}/${d.year}';
+    }catch(_){return '';}
+  }
+  bool isImage(File f)=>RegExp(r'\.(jpg|jpeg|png|webp|gif)$',caseSensitive:false).hasMatch(f.path);
+  void preview(File f){
+    showDialog<void>(context:context,builder:(_)=>AlertDialog(
+      title:Text(display(f),maxLines:2,overflow:TextOverflow.ellipsis),
+      content:isImage(f)?Image.file(f,fit:BoxFit.contain,errorBuilder:(_,__,___)=>Text(fileMeta(f))):Text(fileMeta(f)),
+      actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Close'))]));
+  }
   Uint8List? site;
+  Map<String,Uint8List>? siteFiles;
+  Map<String,Uint8List> unzipSite(Uint8List bytes){
+    final archive=ZipDecoder().decodeBytes(bytes);
+    final files=<String,Uint8List>{};
+    var total=0;
+    for(final entry in archive){
+      if(!entry.isFile)continue;
+      var name=entry.name.replaceAll('\\','/');
+      if(name.split('/').any((part)=>part=='..'||part.startsWith('.')))continue;
+      final data=entry.content as List<int>;
+      total+=data.length;
+      if(files.length>=500||total>33554432)throw StateError('Site ZIP is too large (max 500 files / 32 MiB).');
+      files[name]=Uint8List.fromList(data);
+    }
+    // Strip a single shared root folder, as GitHub archives have.
+    if(files.isNotEmpty&&!files.containsKey('index.html')){
+      final roots=files.keys.map((k)=>k.split('/').first).toSet();
+      if(roots.length==1){
+        final root='${roots.first}/';
+        final stripped={for(final e in files.entries) e.key.substring(root.length):e.value};
+        if(stripped.containsKey('index.html'))return stripped;
+      }
+    }
+    if(!files.containsKey('index.html'))throw StateError('ZIP needs an index.html at its root.');
+    return files;
+  }
+  Future<void> chooseGithubSite() async {
+    final controller=TextEditingController();
+    final url=await showDialog<String>(context:context,builder:(_)=>AlertDialog(
+      title:const Text('Host from GitHub'),
+      content:TextField(controller:controller,decoration:const InputDecoration(hintText:'github.com/owner/repo')),
+      actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Cancel')),
+        FilledButton(onPressed:()=>Navigator.pop(context,controller.text.trim()),child:const Text('Download'))]));
+    if(url==null||url.isEmpty||!mounted)return;
+    final match=RegExp(r'github\.com[/:]([\w.-]+)/([\w.-]+?)(?:\.git)?/?$').firstMatch(url);
+    if(match==null)throw StateError('Enter a github.com/owner/repo link.');
+    for(final branch in ['main','master']){
+      final response=await http.get(Uri.parse('https://codeload.github.com/${match[1]}/${match[2]}/zip/refs/heads/$branch'))
+          .timeout(const Duration(seconds:60));
+      if(response.statusCode==200){
+        siteFiles=unzipSite(response.bodyBytes);
+        site=null;manage=web=extended=false;
+        return;
+      }
+    }
+    throw StateError('Could not download that repo (public main/master only).');
+  }
   Future<void> choosePage() async {
-    final result = await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['html','htm']);
+    final result = await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['html','htm','zip']);
     final file = result?.files.single;
     if (file == null || !mounted) return;
-    if (file.path == null || file.size < 1 || file.size > 4194304) {
-      throw StateError('Select a local HTML file up to 4 MiB.');
+    if (file.path == null || file.size < 1 || file.size > 33554432) {
+      throw StateError('Select an HTML file up to 4 MiB or a site ZIP up to 32 MiB.');
     }
     final bytes = await File(file.path!).readAsBytes();
     if (!mounted) return;
-    site = bytes;
+    if (file.extension?.toLowerCase() == 'zip') {
+      siteFiles = unzipSite(bytes);
+      site = null;
+    } else {
+      if (bytes.length > 4194304) throw StateError('HTML file is over 4 MiB.');
+      site = bytes;
+      siteFiles = null;
+    }
     manage = web = extended = false;
   }
   bool copyFailed=false;
@@ -57,7 +141,8 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
   bool manual=false,checking=false;
   String signature='';
   bool manage=false,watching=false,extended=false;
-  Duration get window=>pocketWindow(extended:extended,browser:web||manage||site!=null);
+  String dashboardPassword='',viewerPassword='';
+  Duration get window=>pocketWindow(extended:extended,browser:web||manage||site!=null||siteFiles!=null);
   String primary='',mirror='';
   List<Map> drives=[];
   Future<List<Map>> scan() async => await device.invokeListMethod<Map>('volumes')??[];
@@ -246,7 +331,7 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
     }
     if(!mounted||ticket!=generation)return;
     readings = {};
-    final newPair=await inbox!.start(InternetAddress(ip),duration:window,web:web,manage:manage,site:site,batch:true,second:second);
+    final newPair=await inbox!.start(InternetAddress(ip),duration:window,web:web,manage:manage,site:site,siteFiles:siteFiles,batch:true,second:second,password:dashboardPassword,viewer:viewerPassword);
     if(background){
       try{await device.invokeMethod<bool>('background',window.inMinutes>30?'extended':true);}
       catch(_){await inbox!.stop();message='Background receiver unavailable. Try with the switch off.';return;}
@@ -401,17 +486,26 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
           subtitle:const Text('Overview, built-in services and settings — made by BharatBox'),
           trailing:const Icon(Icons.chevron_right),
           onTap:busy?null:()=>Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>const ServerConsole()))),
-        ListTile(leading:const Icon(Icons.web),title:Text(site==null?'Host a local website':'HTML ready · tap Create Personal Cloud'),
-          subtitle:const Text('Choose one trusted, self-contained HTML file up to 4 MiB. Private link over unencrypted Wi-Fi for 30 minutes.'),
+        ListTile(leading:const Icon(Icons.web),title:Text(site==null&&siteFiles==null?'Host a local website':'Site ready · tap Create Personal Cloud'),
+          subtitle:const Text('Choose an HTML file, a site ZIP with index.html, or host a public GitHub repo. Private link over unencrypted Wi-Fi for 30 minutes.'),
           onTap:busy?null:()=>run(choosePage),
-          trailing:site==null?null:IconButton(icon:const Icon(Icons.close),onPressed:busy?null:()=>setState(()=>site=null))),
+          trailing:site==null&&siteFiles==null?null:IconButton(icon:const Icon(Icons.close),onPressed:busy?null:()=>setState((){site=null;siteFiles=null;}))),
+        ListTile(leading:const Icon(Icons.code),title:const Text('Host from GitHub'),
+          subtitle:const Text('Download a public repo and serve its static site from this phone.'),
+          onTap:busy?null:()=>run(chooseGithubSite)),
         FilledButton.icon(onPressed:busy||stopping||inbox==null?null:()=>run(receive),icon:const Icon(Icons.wifi),label:const Text('Create Personal Cloud')),
-        if(site==null)ExpansionTile(title:const Text('Optional browser and background access'),children:[
+        if(site==null&&siteFiles==null)ExpansionTile(title:const Text('Optional browser and background access'),children:[
         if(!manage&&!web)SwitchListTile(value:extended,onChanged:busy?null:(v)=>setState(()=>extended=v),
           title:const Text('Two-hour QR session'),
           subtitle:const Text('Turn on on both phones for longer backups. Anyone with this QR can send files until you stop. Browser access stays limited to 30 minutes.')),
         SwitchListTile(value:manage,onChanged:busy?null:(v)=>setState((){manage=v;if(v){web=false;extended=false;}}),title:const Text('Browser file access'),subtitle:const Text('Anyone with the link can see phone vitals, read the entire selected Pocket inbox and upload. Unencrypted HTTP · trusted Wi-Fi only.')),
         SwitchListTile(value:background,onChanged:busy?null:(v)=>setState(()=>background=v),title:const Text('Background receiver'),subtitle:Text('Keep receiving with the screen off for up to ${window.inMinutes} minutes. Uses extra battery. Android may stop it earlier.')),
+        if(manage||web)...[
+        TextField(obscureText:true,decoration:const InputDecoration(labelText:'Dashboard password (user: owner)',hintText:'Leave empty for private-link only'),
+          onChanged:(v)=>dashboardPassword=v),
+        TextField(obscureText:true,decoration:const InputDecoration(labelText:'Viewer password (user: viewer, read-only)',hintText:'Viewer can browse and download, never upload'),
+          onChanged:(v)=>viewerPassword=v),
+        ],
         if(!manage)SwitchListTile(value:web,onChanged:busy?null:(v)=>setState((){web=v;if(v)extended=false;}),title:const Text('Browser dashboard'),subtitle:const Text('Share live phone vitals and transfer progress over unencrypted HTTP. Trusted Wi-Fi only.')),
         ]),
         ]else ...[
@@ -434,6 +528,8 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
           const SizedBox(height:10),
           Text('Private QR · multiple files · ${window.inMinutes} minutes\nOn the other phone choose Scan QR for automatic backup or Send files. Keep this code private.',textAlign:TextAlign.center,style:const TextStyle(color:Colors.white)),
           if(inbox?.dashboard!=null)SelectableText(inbox!.dashboard!,style:const TextStyle(color:Colors.white)),
+          if(manage&&inbox!=null)SelectableText('API token: ${inbox!.apiToken}\nMCP: ${inbox!.dashboard}/mcp',style:const TextStyle(color:Colors.white70,fontSize:12)),
+          if(inbox!=null&&inbox!.accessLog.isNotEmpty)Text('Recent access:\n${inbox!.accessLog.take(5).join('\n')}',style:const TextStyle(color:Colors.white70,fontSize:12)),
           FilledButton(onPressed:stopping?null:()=>stop(),child:const Text('Stop receiver')),
         ],
       ]))),
@@ -451,9 +547,21 @@ class _PocketScreenState extends State<PocketScreen> with WidgetsBindingObserver
       if(fraction!=null)Text('${(fraction!*100).floor()}% transferred'),
       if(copyFailed)const Text('A second copy failed. Check the primary and second drive before deleting any originals.'),
       if(message.isNotEmpty&&(watching||pair!=null))Padding(padding:const EdgeInsets.all(12),child:Text(message)),
-      Text('Pocket inbox · ${files.length}',style:Theme.of(context).textTheme.titleLarge),
+      Text('Pocket inbox · ${visibleFiles.length}/${files.length}',style:Theme.of(context).textTheme.titleLarge),
       const Text('Files stay in app storage. Export before uninstalling or clearing app data.'),
-      for(final file in files)ListTile(title:Text(display(file)),leading:const Icon(Icons.insert_drive_file_outlined),
+      TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search files'),
+        onChanged:(v)=>setState(()=>fileQuery=v)),
+      Wrap(spacing:8,children:[
+        ChoiceChip(label:const Text('Newest'),selected:fileSort=='newest',onSelected:(_)=>setState(()=>fileSort='newest')),
+        ChoiceChip(label:const Text('Name'),selected:fileSort=='name',onSelected:(_)=>setState(()=>fileSort='name')),
+        ChoiceChip(label:const Text('Largest'),selected:fileSort=='size',onSelected:(_)=>setState(()=>fileSort='size')),
+      ]),
+      for(final file in visibleFiles)ListTile(title:Text(display(file)),subtitle:Text(fileMeta(file)),
+        onTap:()=>preview(file),
+        leading:isImage(file)?ClipRRect(borderRadius:BorderRadius.circular(8),
+          child:Image.file(file,width:48,height:48,fit:BoxFit.cover,cacheWidth:96,
+            errorBuilder:(_,__,___)=>const Icon(Icons.image_outlined)))
+          :const Icon(Icons.insert_drive_file_outlined),
         trailing:PopupMenuButton<String>(enabled:!busy&&pair==null,
           onSelected:(v)=>run(()=>v=='save'?exportCopy(file):v=='send'?send(file):remove(file)),
           itemBuilder:(_)=>const [

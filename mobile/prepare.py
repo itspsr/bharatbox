@@ -114,9 +114,14 @@ manifest = root / "android/app/src/main/AndroidManifest.xml"
 if ".PocketService" not in manifest.read_text():
     manifest.write_text(manifest.read_text().replace("<application", """
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <application""", 1).replace("</application>", """
+        <receiver android:name=".BootReceiver" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter>
+        </receiver>
         <service android:name=".PocketService" android:exported="false"
             android:foregroundServiceType="dataSync" android:stopWithTask="true"/>
     </application>""", 1))

@@ -8,6 +8,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'camera_screen.dart';
 import 'pocket.dart';
 
 /// BharatBox's own server console.
@@ -32,6 +33,9 @@ class _ConsoleSettings {
   bool burnInProtection = true;
   bool appLock = false;
   int standbyMinutes = 0; // 0 = never auto-open Dock
+  bool wallpaperColours = false;
+  bool startOnBoot = false;
+  List<String> phones = [];
 
   Map<String, Object?> toJson() => {
         'theme': theme,
@@ -42,6 +46,9 @@ class _ConsoleSettings {
         'burnInProtection': burnInProtection,
         'appLock': appLock,
         'standbyMinutes': standbyMinutes,
+        'wallpaperColours': wallpaperColours,
+        'startOnBoot': startOnBoot,
+        'phones': phones,
       };
 
   void load(Map<String, dynamic> json) {
@@ -58,6 +65,13 @@ class _ConsoleSettings {
     if (json['appLock'] is bool) appLock = json['appLock'] as bool;
     if (json['standbyMinutes'] is int) {
       standbyMinutes = json['standbyMinutes'] as int;
+    }
+    if (json['wallpaperColours'] is bool) {
+      wallpaperColours = json['wallpaperColours'] as bool;
+    }
+    if (json['startOnBoot'] is bool) startOnBoot = json['startOnBoot'] as bool;
+    if (json['phones'] is List) {
+      phones = (json['phones'] as List).whereType<String>().toList();
     }
   }
 }
@@ -114,6 +128,10 @@ class _ServerConsoleState extends State<ServerConsole> {
   bool _locked = false;
   String _updateMessage = '';
   Timer? _standby;
+  int? _accent;
+  ServerSocket? _forward;
+  String _forwardStatus = '';
+  final Map<String, String> _phoneStatus = {};
 
   String _t(String en, String hi, String bn) =>
       _settings.language == 'हिन्दी' ? hi : _settings.language == 'বাংলা' ? bn : en;
@@ -128,6 +146,7 @@ class _ServerConsoleState extends State<ServerConsole> {
   void dispose() {
     _timer?.cancel();
     _standby?.cancel();
+    _forward?.close();
     _search.dispose();
     super.dispose();
   }
@@ -151,6 +170,10 @@ class _ServerConsoleState extends State<ServerConsole> {
     } catch (_) {
       // Defaults stay in place if settings cannot be read.
     }
+    try {
+      _accent = await _device.invokeMethod<int>('accentColor');
+    } catch (_) {}
+    await _loadLog();
     _note('Console opened');
     await _refresh();
     _restartTimer();
@@ -225,6 +248,7 @@ class _ServerConsoleState extends State<ServerConsole> {
 
   void _restartStandby() {
     _standby?.cancel();
+    _forward?.close();
     if (_settings.standbyMinutes > 0) {
       _standby = Timer(Duration(minutes: _settings.standbyMinutes), () {
         if (mounted && !_locked) _openDock();
@@ -284,6 +308,186 @@ class _ServerConsoleState extends State<ServerConsole> {
     try {
       await _device.invokeMethod<bool>(method);
     } catch (_) {}
+  }
+
+  Future<File> _logFile() async {
+    final dir = await getApplicationDocumentsDirectory();
+    return File('${dir.path}/server-console-log.txt');
+  }
+
+  Future<void> _loadLog() async {
+    try {
+      final file = await _logFile();
+      if (await file.exists()) {
+        final lines = await file.readAsLines();
+        _log
+          ..clear()
+          ..addAll(lines.take(30));
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _persistLog() async {
+    try {
+      await (await _logFile()).writeAsString(_log.join('\n'));
+    } catch (_) {}
+  }
+
+  Future<void> _exportLog() async {
+    await Clipboard.setData(ClipboardData(text: _log.join('\n')));
+    _note('Log copied');
+  }
+
+  Future<void> _exportSettings() async {
+    await Clipboard.setData(
+        ClipboardData(text: jsonEncode(_settings.toJson())));
+    _note('Settings copied');
+  }
+
+  Future<void> _importSettings() async {
+    final controller = TextEditingController();
+    final text = await showDialog<String>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Import settings'),
+        content: TextField(
+            controller: controller,
+            maxLines: 4,
+            decoration:
+                const InputDecoration(hintText: 'Paste exported settings')),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, controller.text),
+              child: const Text('Import')),
+        ],
+      ),
+    );
+    if (text == null || text.trim().isEmpty) return;
+    try {
+      _settings.apply(jsonDecode(text) as Map<String, dynamic>);
+      _restartTimer();
+      _restartStandby();
+      await _save();
+      if (mounted) setState(() {});
+      _note('Settings imported');
+    } catch (_) {
+      _note('Import failed');
+    }
+  }
+
+  Future<void> _toggleForward() async {
+    if (_forward != null) {
+      await _forward!.close();
+      _forward = null;
+      if (mounted) setState(() => _forwardStatus = '');
+      _note('Port forwarding stopped');
+      return;
+    }
+    final listen = TextEditingController(text: '8080');
+    final target = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Port forwarding'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+              controller: listen,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Listen on port')),
+          TextField(
+              controller: target,
+              decoration: const InputDecoration(
+                  labelText: 'Forward to host:port',
+                  hintText: '192.168.1.50:80')),
+          const Text(
+              'Anyone on this Wi-Fi can reach the target through this phone while it runs.'),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Start')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final port = int.tryParse(listen.text.trim());
+    final parts = target.text.trim().split(':');
+    final targetPort = parts.length == 2 ? int.tryParse(parts[1]) : null;
+    if (port == null || port < 1024 || port > 65535 || targetPort == null) {
+      _note('Port forwarding: check ports');
+      return;
+    }
+    try {
+      final server = await ServerSocket.bind(InternetAddress.anyIPv4, port);
+      _forward = server;
+      server.listen((client) async {
+        try {
+          final upstream = await Socket.connect(parts[0], targetPort,
+              timeout: const Duration(seconds: 10));
+          client.listen(upstream.add,
+              onDone: upstream.destroy, onError: (_) => upstream.destroy());
+          upstream.listen(client.add,
+              onDone: client.destroy, onError: (_) => client.destroy());
+        } catch (_) {
+          client.destroy();
+        }
+      });
+      if (mounted) {
+        setState(() =>
+            _forwardStatus = 'Forwarding :$port → ${target.text.trim()}');
+      }
+      _note('Port forwarding on :$port');
+    } catch (_) {
+      _note('Port forwarding failed');
+    }
+  }
+
+  Future<void> _addPhone() async {
+    final controller = TextEditingController();
+    final address = await showDialog<String>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Add your phone'),
+        content: TextField(
+            controller: controller,
+            decoration: const InputDecoration(
+                hintText: '192.168.1.40:8080 or dashboard link')),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, controller.text.trim()),
+              child: const Text('Add')),
+        ],
+      ),
+    );
+    if (address == null || address.isEmpty) return;
+    setState(() => _settings.phones = [..._settings.phones, address]);
+    await _save();
+    _pingPhone(address);
+  }
+
+  Future<void> _pingPhone(String address) async {
+    final url = address.startsWith('http') ? address : 'http://$address';
+    final watch = Stopwatch()..start();
+    try {
+      final response =
+          await http.get(Uri.parse(url)).timeout(const Duration(seconds: 5));
+      watch.stop();
+      if (mounted) {
+        setState(() => _phoneStatus[address] =
+            'Reachable · ${watch.elapsedMilliseconds} ms · HTTP ${response.statusCode}');
+      }
+    } catch (_) {
+      if (mounted) setState(() => _phoneStatus[address] = 'Offline');
+    }
   }
 
   ThemeData _theme(BuildContext context) {
@@ -706,6 +910,23 @@ class _ServerConsoleState extends State<ServerConsole> {
           },
         ),
         SwitchListTile(
+          secondary: const Icon(Icons.palette_outlined),
+          title: Text(_t('Wallpaper colours', 'वॉलपेपर रंग', 'ওয়ালপেপার রঙ')),
+          subtitle: Text(_accent == null
+              ? _t('Needs Android 12 or newer.',
+                  'Android 12 या नया चाहिए।', 'Android 12 বা নতুন লাগবে।')
+              : _t('Use your wallpaper accent colour.',
+                  'वॉलपेपर का रंग इस्तेमाल करें।',
+                  'ওয়ালপেপারের রঙ ব্যবহার করুন।')),
+          value: _settings.wallpaperColours,
+          onChanged: _accent == null
+              ? null
+              : (value) {
+                  setState(() => _settings.wallpaperColours = value);
+                  _save();
+                },
+        ),
+        SwitchListTile(
           secondary: const Icon(Icons.nightlight_outlined),
           title: Text(_t('Burn-in protection', 'बर्न-इन सुरक्षा', 'বার্ন-ইন সুরক্ষা')),
           subtitle: Text(_t('Dock clock drifts a little to protect OLED screens.',
@@ -777,6 +998,90 @@ class _ServerConsoleState extends State<ServerConsole> {
               'Android সেটিংসে ক্যামেরা, নোটিফিকেশন ও স্টোরেজ।')),
           trailing: const Icon(Icons.open_in_new, size: 18),
           onTap: () => _native('appSettings'),
+        ),
+      ]),
+      _section(_t('Server', 'सर्वर', 'সার্ভার'), [
+        SwitchListTile(
+          secondary: const Icon(Icons.restart_alt),
+          title: Text(_t('Start on boot', 'बूट पर शुरू करें', 'বুটে চালু করুন')),
+          subtitle: Text(_t(
+              'Open BharatBox after the phone restarts. Android may still ask you to unlock first.',
+              'फ़ोन रीस्टार्ट के बाद BharatBox खोलें। Android पहले अनलॉक माँग सकता है।',
+              'ফোন রিস্টার্টের পর BharatBox খুলুন। Android আগে আনলক চাইতে পারে।')),
+          value: _settings.startOnBoot,
+          onChanged: (value) async {
+            setState(() => _settings.startOnBoot = value);
+            try {
+              await _device.invokeMethod<bool>('startOnBoot', value);
+            } catch (_) {}
+            _save();
+          },
+        ),
+      ]),
+      _section(_t('Tools', 'औज़ार', 'সরঞ্জাম'), [
+        ListTile(
+          leading: const Icon(Icons.videocam_outlined),
+          title: Text(_t('Camera live view', 'कैमरा लाइव', 'ক্যামেরা লাইভ')),
+          subtitle: Text(_t('Opt-in only. Microphone stays off.',
+              'सिर्फ़ आपकी मर्ज़ी से। माइक बंद रहेगा।',
+              'শুধু আপনার ইচ্ছায়। মাইক বন্ধ থাকবে।')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push<void>(context,
+              MaterialPageRoute(builder: (_) => const CameraScreen())),
+        ),
+        ListTile(
+          leading: const Icon(Icons.swap_horiz),
+          title: Text(_t('Port forwarding', 'पोर्ट फ़ॉरवर्डिंग', 'পোর্ট ফরওয়ার্ডিং')),
+          subtitle: Text(_forwardStatus.isEmpty
+              ? _t('Relay a LAN port through this phone.',
+                  'इस फ़ोन से LAN पोर्ट आगे भेजें।',
+                  'এই ফোন দিয়ে LAN পোর্ট পাঠান।')
+              : _forwardStatus),
+          trailing: Text(_forward == null ? 'Start' : 'Stop'),
+          onTap: _toggleForward,
+        ),
+        ListTile(
+          leading: const Icon(Icons.receipt_long_outlined),
+          title: Text(_t('Export service logs', 'सेवा लॉग भेजें', 'সেবা লগ পাঠান')),
+          subtitle: Text(_t('Copies the activity log. Logs stay on this phone.',
+              'गतिविधि लॉग कॉपी करता है। लॉग इसी फ़ोन पर रहते हैं।',
+              'কার্যকলাপ লগ কপি করে। লগ এই ফোনেই থাকে।')),
+          onTap: _exportLog,
+        ),
+        ListTile(
+          leading: const Icon(Icons.backup_outlined),
+          title: Text(_t('Settings backup', 'सेटिंग बैकअप', 'সেটিংস ব্যাকআপ')),
+          subtitle: Text(_t('Export or import console settings.',
+              'कंसोल सेटिंग भेजें या लाएँ।', 'কনসোল সেটিংস পাঠান বা আনুন।')),
+          trailing: Wrap(children: [
+            TextButton(onPressed: _exportSettings, child: const Text('Export')),
+            TextButton(onPressed: _importSettings, child: const Text('Import')),
+          ]),
+        ),
+      ]),
+      _section(_t('Your phones', 'आपके फ़ोन', 'আপনার ফোন'), [
+        for (final phone in _settings.phones)
+          ListTile(
+            leading: const Icon(Icons.phone_android_outlined),
+            title: Text(phone),
+            subtitle: Text(_phoneStatus[phone] ?? 'Tap to check'),
+            trailing: IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: () {
+                setState(() => _settings.phones =
+                    _settings.phones.where((p) => p != phone).toList());
+                _save();
+              },
+            ),
+            onTap: () => _pingPhone(phone),
+          ),
+        ListTile(
+          leading: const Icon(Icons.add),
+          title: Text(_t('Add a phone', 'फ़ोन जोड़ें', 'ফোন যোগ করুন')),
+          subtitle: Text(_t('Pair another BharatBox phone by its address.',
+              'दूसरे BharatBox फ़ोन को उसके पते से जोड़ें।',
+              'অন্য BharatBox ফোন তার ঠিকানা দিয়ে যোগ করুন।')),
+          onTap: _addPhone,
         ),
       ]),
       _section(_t('Console', 'कंसोल', 'কনসোল'), [

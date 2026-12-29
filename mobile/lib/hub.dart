@@ -13,6 +13,7 @@ const hubPage=r'''<!doctype html><html lang="en"><meta charset="utf-8"><meta nam
 <p id="msg" role="status">512 MiB per file · Keep this tab open while uploading.</p><progress id="bar" hidden></progress>
 <small>Private link · Local HTTP is unencrypted. Stop the receiver when finished.</small></section>
 <input id="query" type="search" aria-label="Search files and folders" placeholder="Search files and folders">
+<section id="mediaSection" hidden><h2>Media</h2><div id="mediaGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px"></div></section>
 <div id="list"></div><dialog><button id="close">Close</button><div id="media"></div></dialog>
 <script>
 const el=id=>document.getElementById(id),base=location.pathname;
@@ -34,6 +35,19 @@ async function pollVitals(){
 pollVitals();
 let entries=[];
 function render(){
+ const grid=el('mediaGrid');grid.replaceChildren();
+ const media=entries.filter(f=>f.type);
+ el('mediaSection').hidden=!media.length;
+ for(const f of media){
+  const card=document.createElement('button');card.style.cssText='padding:6px;text-align:left';
+  const node=document.createElement(f.type.startsWith('video')?'video':'img');
+  node.src=base+'/item/'+f.id+'?view=1';node.preload='metadata';node.loading='lazy';
+  node.style.cssText='width:100%;height:110px;object-fit:cover;border-radius:8px';
+  const cap=document.createElement('small');cap.textContent=f.name.split('/').pop();
+  card.append(node,cap);
+  card.onclick=()=>{const view=document.createElement(f.type.startsWith('video')?'video':'img');view.controls=true;view.src=node.src;el('media').replaceChildren(view);document.querySelector('dialog').showModal()};
+  grid.append(card);
+ }
  const list=el('list');list.replaceChildren();
  const found=entries.filter(f=>f.name.toLowerCase().includes(el('query').value.toLowerCase()));
  if(!found.length)list.textContent='No matching files.';
@@ -141,6 +155,42 @@ extension _Browser on PocketInbox {
         out.headers.set('X-Content-Type-Options','nosniff');
         out.headers.set('X-Frame-Options','DENY');
         if(!active()||!(path==base||path.startsWith('$base/'))){out.statusCode=404;return;}
+        if(!requireRole(request))return;
+        final role=roleFor(request);
+        if(request.method=='GET'&&path=='$base/api/vitals'){
+          out.headers.contentType=ContentType.json;
+          out.write(jsonEncode({'vitals':_live,'received':received,'total':total}));
+          return;
+        }
+        if(request.method=='POST'&&path=='$base/mcp'){
+          if(role!='owner'){out.statusCode=403;return;}
+          final body=await utf8.decoder.bind(request).join();
+          final rpc=jsonDecode(body) as Map<String,dynamic>;
+          final method=rpc['method'];
+          Object? result;
+          if(method=='tools/list'){
+            result={'tools':[
+              {'name':'bharatbox_vitals','description':'Live phone vitals from Pocket Server','inputSchema':{'type':'object','properties':{}}},
+              {'name':'bharatbox_files','description':'List Pocket inbox file names and sizes','inputSchema':{'type':'object','properties':{}}},
+            ]};
+          }else if(method=='tools/call'){
+            final name=(rpc['params'] as Map?)?['name'];
+            if(name=='bharatbox_vitals'){
+              result={'content':[{'type':'text','text':jsonEncode(_live)}]};
+            }else if(name=='bharatbox_files'){
+              final names=<String>[];
+              await for(final f in directory.list(recursive:true,followLinks:false)){
+                if(f is File&&!f.uri.pathSegments.last.startsWith('.'))names.add('${pocketName(f)} · ${await f.length()} bytes');
+              }
+              result={'content':[{'type':'text','text':names.join('\n')}]};
+            }else{out.statusCode=400;return;}
+          }else if(method=='initialize'){
+            result={'protocolVersion':'2024-11-05','serverInfo':{'name':'bharatbox-pocket','version':'1.0'},'capabilities':{'tools':{}}};
+          }else{out.statusCode=400;return;}
+          out.headers.contentType=ContentType.json;
+          out.write(jsonEncode({'jsonrpc':'2.0','id':rpc['id'],'result':result}));
+          return;
+        }
         if(request.method=='GET'&&path==base){
           out.headers.contentType=ContentType.html;
           out.write(hubPage);
@@ -196,6 +246,7 @@ extension _Browser on PocketInbox {
           return;
         }
         if(request.method!='POST'||path!='$base/upload'){out.statusCode=404;return;}
+        if(role!='owner'){out.statusCode=403;return;}
         if(writing){out.statusCode=409;return;}
         final length=request.contentLength;
         if(length<1||length>pocketBrowserLimit){out.statusCode=413;return;}
