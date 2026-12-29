@@ -48,16 +48,15 @@ The dashboard shows transfer progress, battery level and temperature, available 
 
 ### Host one HTML page
 
-Choose **Host a local website**, select a trusted, self-contained HTML file (up to 4 MiB) and tap **Create Personal Cloud**. Open the displayed HTTP link on your LAN. This mode serves a read-only snapshot with inline CSS and JavaScript. It blocks network resources and form submissions. Stop and restart to publish edits. For multi-file apps, use the separate Homedroid dashboard.
+Choose **Host a local website**, select a trusted, self-contained HTML file (up to 4 MiB) and tap **Create Personal Cloud**. Open the displayed HTTP link on your LAN. This mode serves a read-only snapshot with inline CSS and JavaScript. It blocks network resources and form submissions. Stop and restart to publish edits.
 
-### Add services with Homedroid
+### BharatBox Server Console
 
-1. Install [Homedroid 2.1+](https://github.com/sudiptacmd/homedroid/releases/latest) separately on the same Android phone. Start its server on port 8800 and set a dashboard password. Jellyfin, Immich and Home Assistant require 64-bit hardware.
-2. In **Pocket Server → Home server modules**, open **SSH keys** to register a public key. Enable SSH for SFTP as well (default port 8022). Homedroid manages its own files and cannot automatically see the private Pocket inbox.
-3. For status, use **API tokens** and create an expiring read token. To install or toggle Jellyfin, Immich, Home Assistant, qBittorrent or SSH, use an admin token. Confirm Homedroid is running before entering it. BharatBox sends it to loopback only and forgets it when you leave the module screen. Refresh to check the job, then finish account setup in Homedroid.
-4. Configure Tailscale or Cloudflare Tunnel in Homedroid's **Modules** dashboard. Keep Pocket links off public routes. Disconnecting BharatBox does not stop these services.
+The next Android build adds BharatBox's own **Server Console** inside Pocket Server. Nothing extra to install.
 
-The companion API is tested with a local fixture. Real module installs, hardware transcoding, remote access and physical device operation remain unverified.
+- **Overview** — live battery, temperature, RAM, storage, CPU and network readings, server readiness, and a short activity log.
+- **Services** — a searchable library of everything built into BharatBox: Personal Cloud receiver, automatic backup, browser dashboard, browser file access, local website hosting, Pocket inbox, verified second copy and background receiver.
+- **Settings** — console theme (system, light, dark or OLED black), language (English, Hindi or Bengali), access and safety notes, storage drives, vitals refresh rate and the activity log. Choices are saved on the phone.
 
 ## Project overview
 
