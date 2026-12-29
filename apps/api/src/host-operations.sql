@@ -24,3 +24,10 @@ CREATE TABLE IF NOT EXISTS host_operations (
 CREATE UNIQUE INDEX IF NOT EXISTS host_one_active ON host_operations((true)) WHERE status IN ('queued','running');
 
 ALTER TABLE host_operations ADD COLUMN IF NOT EXISTS object_ids jsonb;
+
+ALTER TABLE host_operation_state ADD COLUMN IF NOT EXISTS destinations text[] NOT NULL DEFAULT ARRAY['default'];
+ALTER TABLE host_operation_state ADD COLUMN IF NOT EXISTS destination text NOT NULL DEFAULT 'default'
+  CHECK (destination IN ('default','usb','s3','rclone'));
+ALTER TABLE host_operation_state ADD COLUMN IF NOT EXISTS keep_all boolean NOT NULL DEFAULT false;
+ALTER TABLE host_operation_state ADD COLUMN IF NOT EXISTS nightly_hour smallint CHECK (nightly_hour BETWEEN 0 AND 23);
+ALTER TABLE host_operations ADD COLUMN IF NOT EXISTS destination text NOT NULL DEFAULT 'default';

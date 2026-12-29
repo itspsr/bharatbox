@@ -129,6 +129,13 @@ with sync_playwright() as playwright:
     page.route('**/api/admin/retention',lambda route:route.fulfill(json={'days':30,'count':1000}))
     snapshot='a'*64
     host={'connected':True,'backup':True,'recover':True,'update':False,'alerts':True,'scheduled':False,'lastSeen':None,'operations':[]}
+    host.update(destination='default',destinations=['default','usb'],hour=None,keepAll=False)
+    def configure(route):
+        preferences=route.request.post_data_json
+        assert preferences=={'enabled':False,'destination':'usb','hour':2,'keepAll':True}
+        host.update(destination='usb',hour=2,keepAll=True)
+        route.fulfill(json={'scheduled':False})
+    page.route('**/api/admin/backup-schedule',configure)
     actions=[]
     def host_route(route):
         if route.request.method=='POST':
@@ -136,7 +143,7 @@ with sync_playwright() as playwright:
             action=body['action'];actions.append(action)
             result=[{'id':snapshot,'time':'2026-12-27T12:00:00Z'}] if action=='snapshots' else None
             if action=='recover':assert body['snapshot']==snapshot and body['confirm'] is True
-            host['operations'].insert(0,{'id':str(uuid.uuid4()),'action':action,'status':'success','requestedAt':'2026-12-27T12:00:00Z','finishedAt':'2026-12-27T12:01:00Z','result':result})
+            host['operations'].insert(0,{'id':str(uuid.uuid4()),'action':action,'destination':host['destination'],'status':'success','requestedAt':'2026-12-27T12:00:00Z','finishedAt':'2026-12-27T12:01:00Z','result':result})
             route.fulfill(status=201,json={'id':host['operations'][0]['id']})
         else:
             route.fulfill(json=host)
@@ -146,6 +153,12 @@ with sync_playwright() as playwright:
     page.get_by_role('button',name='Load health').click()
     expect(page.get_by_role('alert').filter(has_text='Storage below 20% free')).to_be_visible()
     expect(page.get_by_role('alert').filter(has_text='An update is available')).to_be_visible()
+    page.get_by_label('Backup destination',exact=True).select_option('usb')
+    page.get_by_label('Nightly backup (UTC)',exact=True).select_option('2')
+    page.get_by_label('Keep all snapshots',exact=False).check()
+    page.get_by_role('button',name='Save backup preferences').click()
+    expect(page.get_by_text('Backup preferences saved.',exact=True)).to_be_visible()
+    expect(page.get_by_label('Backup destination',exact=True)).to_have_value('usb')
     page.get_by_role('button',name='Back up now').click()
     expect(page.get_by_text('Backup · success',exact=False)).to_be_visible()
     page.get_by_role('button',name='Refresh snapshots').click()

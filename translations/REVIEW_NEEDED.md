@@ -66,3 +66,5 @@ unchanged. Check singular and plural selection with long filenames.
 Review the gallery batch scope warning, older uploads and whole-library memory prompt in both languages.
 
 Review the three candidate summaries and setup, recovery, mobile sync and update guidance, including the meaning of batch-scoped search.
+
+Review UTC timing, retention opt-out, destination names and workbook conflict messages in Hindi and Hinglish.

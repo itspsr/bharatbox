@@ -219,6 +219,16 @@ test('quota administration requires explicit operator access and honours reserve
   assert.equal((await host('POST',{action:'backup'})).status,409);
   assert.equal(hostCli(['claim','1','1','1','0']).job,null);
   assert.equal((await host('POST',{action:'test-alerts'})).status,409);
+  const preferences={enabled:true,destination:'usb',hour:2,keepAll:true};
+  const savePrefs=(body,cookie=admin.cookie)=>request('admin/backup-schedule',{method:'PUT',cookie,body});
+  assert.equal((await savePrefs(preferences,user.cookie)).status,403);
+  assert.equal((await savePrefs({...preferences,destination:'../usb'})).status,400);
+  assert.equal((await savePrefs(preferences)).status,409);
+  hostCli(['claim','1','1','1','1','default,usb']);
+  assert.equal((await savePrefs(preferences)).status,200);
+  const configured=hostCli(['claim','1','1','1','1','default,usb']);
+  assert.equal(configured.destination,'usb');assert.equal(configured.hour,2);assert.equal(configured.keepAll,true);
+  assert.equal((await savePrefs({...preferences,destination:'default',hour:null,keepAll:false})).status,200);
   hostCli(['claim','1','1','1','1']);
   assert.equal((await request('admin/backup-schedule',{method:'PUT',cookie:admin.cookie,body:{enabled:true}})).status,200);
   const snapshot='a'.repeat(64);

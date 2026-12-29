@@ -62,3 +62,23 @@ class Schedule(unittest.TestCase):
             self.assertEqual(restic.call_count,1)
         for bad in ('0,4,12','366,4,12','7,4,12 --prune'):
             with self.assertRaises(ValueError):schedule.retention_policy(bad)
+
+    def test_nightly_slot_retry_delay_and_destination_switch(self):
+        start=datetime(2026,1,1,20,tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as d,patch.object(schedule,'validate_destination'),patch.object(
+                schedule.online,'backup') as backup,patch.object(schedule.online,'restic') as check:
+            report=Path(d)/'status.json'
+            def run(hours,profile='usb'):
+                return schedule.run(report,now=start+timedelta(hours=hours),hour=2,profile=profile)
+            self.assertEqual(run(0),'success')
+            self.assertEqual(schedule.read_status(report)['nextRun'],'2026-01-02T02:00:00Z')
+            self.assertEqual(run(5),'not-due')
+            backup.side_effect=ValueError('offline')
+            self.assertEqual(run(6),'failed')
+            self.assertEqual(run(6.5),'not-due')
+            backup.side_effect=None
+            self.assertEqual(run(7),'success')
+            self.assertEqual(run(8,'s3'),'success')
+            self.assertEqual(check.call_count,2)
+            self.assertEqual(backup.call_count,4)
+            with self.assertRaises(ValueError):schedule.run(report,hour=24)

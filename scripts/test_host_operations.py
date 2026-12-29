@@ -44,3 +44,45 @@ class HostOperations(unittest.TestCase):
                 self.assertEqual(host_operations.cycle(Namespace(state_dir=p)),'idle')
                 cli.assert_any_call('finish',identifier,'rolled_back')
                 execute.assert_not_called()
+
+    def test_only_validated_aliases_and_scoped_policy(self):
+        with tempfile.TemporaryDirectory() as d,patch.dict('os.environ',{},clear=True):
+            import os
+            p=Path(d)
+            os.environ.update(RESTIC_PASSWORD_FILE=str(p/'local'),BB_REPOSITORY_S3='s3:fixture',
+                              BB_REPOSITORY_USB='s3:wrong',BB_ONLINE_RETENTION='7,4,12')
+            (p/'local').touch()
+            profiles=host_operations.destinations(Namespace(mount=None))
+            self.assertEqual(list(profiles),['s3'])
+            self.assertNotIn('RESTIC_REPOSITORY',os.environ)
+            with host_operations.selected_repository({'destination':'s3','keepAll':True},profiles):
+                self.assertEqual(os.environ['RESTIC_REPOSITORY'],'s3:fixture')
+                self.assertNotIn('BB_ONLINE_RETENTION',os.environ)
+            self.assertEqual(os.environ['BB_ONLINE_RETENTION'],'7,4,12')
+            self.assertNotIn('RESTIC_REPOSITORY',os.environ)
+            with self.assertRaises(ValueError):host_operations.selected_repository({'destination':'usb'},profiles)
+
+    def test_cycle_uses_selected_destination_and_never_falls_back(self):
+        import os
+        with tempfile.TemporaryDirectory() as d,patch.dict(os.environ,{},clear=True):
+            root=Path(d)
+            key=root/'local'
+            key.touch()
+            os.environ.update(RESTIC_PASSWORD_FILE=str(key),BB_REPOSITORY_S3='s3:fixture',
+                              RESTIC_REPOSITORY='rclone:fixture',BB_ONLINE_RETENTION='7,4,12')
+            args=Namespace(state_dir=root,backup_report=root/'report',mount=None,recovery_dir=None,
+                           update_key=None,alert_state=None)
+            state={'destination':'s3','keepAll':True,'hour':2,'scheduled':True,'active':False}
+            def backup(report,mount,profile,hour):
+                self.assertEqual((profile,hour),('s3',2))
+                self.assertEqual(os.environ['RESTIC_REPOSITORY'],'s3:fixture')
+                self.assertNotIn('BB_ONLINE_RETENTION',os.environ)
+                return 'success'
+            with patch.object(host_operations,'cli',return_value=state) as cli,patch.object(
+                    host_operations.schedule,'run',side_effect=backup) as run:
+                self.assertEqual(host_operations.cycle(args),'success')
+                cli.assert_called_with('claim','1','0','0','0','default,s3')
+                self.assertEqual(os.environ['RESTIC_REPOSITORY'],'rclone:fixture')
+                del os.environ['BB_REPOSITORY_S3']
+                with self.assertRaises(ValueError):host_operations.cycle(args)
+                self.assertEqual(run.call_count,1)

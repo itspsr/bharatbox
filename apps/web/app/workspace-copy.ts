@@ -2,6 +2,114 @@ import type {Language} from "./polish-copy";
 
 // Keep user data separate from static interface copy.
 export const workspaceCopy = {
+  "Backup destination": {
+    "hi": "बैकअप का स्थान",
+    "hinglish": "Backup ki jagah"
+  },
+  "Destination unavailable": {
+    "hi": "स्थान उपलब्ध नहीं है",
+    "hinglish": "Destination available nahi hai"
+  },
+  "Nightly backup (UTC)": {
+    "hi": "रोज़ बैकअप का समय (UTC)",
+    "hinglish": "Roz backup ka samay (UTC)"
+  },
+  "Every 24 hours": {
+    "hi": "हर 24 घंटे",
+    "hinglish": "Har 24 ghante"
+  },
+  "Keep all snapshots instead of applying the host retention policy": {
+    "hi": "होस्ट की अवधि नीति के बजाय सभी स्नैपशॉट रखें",
+    "hinglish": "Host retention policy ki jagah sabhi snapshots rakhein"
+  },
+  "Save backup preferences": {
+    "hi": "बैकअप सेटिंग्स सहेजें",
+    "hinglish": "Backup settings save karein"
+  },
+  "Backup preferences saved.": {
+    "hi": "बैकअप सेटिंग्स सहेजी गईं।",
+    "hinglish": "Backup settings save ho gayi."
+  },
+  "Apply the host retention policy to future backups?": {
+    "hi": "आने वाले बैकअप पर होस्ट की अवधि नीति लागू करें?",
+    "hinglish": "Aage ke backup par host retention policy lagayein?"
+  },
+  "Host default": {
+    "hi": "होस्ट का डिफ़ॉल्ट",
+    "hinglish": "Host ka default"
+  },
+  "USB drive": {
+    "hi": "USB ड्राइव",
+    "hinglish": "USB drive"
+  },
+  "S3 compatible": {
+    "hi": "S3 संगत",
+    "hinglish": "S3 compatible"
+  },
+  "Host service connected": {
+    "hi": "होस्ट सेवा जुड़ी है",
+    "hinglish": "Host service connected hai"
+  },
+  "Host service not connected. Configure it locally using the backup guide.": {
+    "hi": "होस्ट सेवा नहीं जुड़ी है। बैकअप गाइड से इसे होस्ट पर सेट करें।",
+    "hinglish": "Host service connected nahi hai. Backup guide se host par setup karein."
+  },
+  "Loading host status…": {
+    "hi": "होस्ट की स्थिति लोड हो रही है…",
+    "hinglish": "Host status load ho raha hai…"
+  },
+  "Schedule not saved.": {
+    "hi": "समय सहेजा नहीं गया।",
+    "hinglish": "Schedule save nahi hua."
+  },
+  "Host operation status unavailable.": {
+    "hi": "होस्ट का काम जाँच नहीं सके।",
+    "hinglish": "Host ka status nahi mila."
+  },
+  "Queued for the configured host service.": {
+    "hi": "होस्ट सेवा की कतार में जोड़ा गया।",
+    "hinglish": "Host ki queue mein jod diya."
+  },
+  "Unable to queue the operation.": {
+    "hi": "काम कतार में नहीं जुड़ा।",
+    "hinglish": "Kaam queue mein nahi juda."
+  },
+  "Repository check": {
+    "hi": "रिपॉज़िटरी की जाँच",
+    "hinglish": "Repository ki jaanch"
+  },
+  "Restore to new folder": {
+    "hi": "नए फ़ोल्डर में वापस लाएँ",
+    "hinglish": "Naye folder mein restore karein"
+  },
+  "Prepared update": {
+    "hi": "तैयार अपडेट",
+    "hinglish": "Taiyar update"
+  },
+  "Test health alerts": {
+    "hi": "चेतावनियाँ जाँचें",
+    "hinglish": "Alerts check karein"
+  },
+  "success": {
+    "hi": "सफल",
+    "hinglish": "Safal"
+  },
+  "queued": {
+    "hi": "कतार में",
+    "hinglish": "Queue mein"
+  },
+  "running": {
+    "hi": "जारी है",
+    "hinglish": "Chal raha hai"
+  },
+  "rolled back": {
+    "hi": "पिछला संस्करण वापस आया",
+    "hinglish": "Pichhla version wapas aaya"
+  },
+  "This workbook changed. Reload before saving.": {
+    "hi": "वर्कबुक बदल गई है। सहेजने से पहले दोबारा लोड करें।",
+    "hinglish": "Workbook badal gayi. Save karne se pehle reload karein."
+  },
   "Newest batch": {hi:"सबसे नए अपलोड",hinglish:"Sabse naye uploads"},
   "Older uploads": {hi:"पुराने अपलोड",hinglish:"Purane uploads"},
   "Load full library (uses more memory)": {hi:"पूरी लाइब्रेरी लोड करें (अधिक मेमोरी लगेगी)",hinglish:"Puri library load karein (zyada memory lagegi)"},

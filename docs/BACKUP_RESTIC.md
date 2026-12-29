@@ -91,3 +91,30 @@ After extracting a verified **full** snapshot, a Linux Compose operator can impo
 The operator needs the original private server recovery material from the independent backup. Use a new project name beginning with `bb-recovery-`, a free local port other than 8080, and the recovered export directory. See `python -m scripts.backup.online_restore --help` locally. Never send private credentials through support messages. Sign in locally, compare sample files with the originals, and review settings before any switchover. Disposable CI at ad22a589 verified import into a fresh Compose project from MinIO: 128 original objects matched, application login and multipart download succeeded, and the source workspace remained unchanged. Actual server recovery and R2/B2 remain Untested.
 
 The online host scheduler also supports explicitly enabled retention. Set the local service variable `BB_ONLINE_RETENTION=7,4,12` to keep daily, weekly and monthly snapshots. It checks the repository before the weekly retention run, preserves at least two snapshots per group and does not automatically prune repository data. The health panel displays the last applied policy. Leave it unset to disable automatic retention; review an independent copy before setting a policy.
+
+## Select a destination and schedule
+
+Open **Security settings → Load health → Backup and recovery** as an
+administrator. Pick a configured destination, choose an hour in UTC or a
+rolling 24-hour interval, and save. For 02:30 in India choose 21:00 UTC.
+Enable automatic backup separately. The first run on a new destination
+can start immediately. Later runs use the selected schedule. A missed
+night is caught up on the next host check.
+
+The default uses the existing Restic configuration. To offer more choices,
+configure initialized repositories in the host service environment with
+`BB_REPOSITORY_USB`, `BB_REPOSITORY_S3` or `BB_REPOSITORY_RCLONE`. Use an
+absolute directory on the configured mount, an S3-compatible repository
+or an rclone repository respectively. These choices use the host's existing
+Restic password file and provider configuration. Check access locally first.
+Never enter provider credentials in the browser.
+
+Choose **Keep all snapshots** to suspend automatic retention, or leave
+it off to use the host policy. Switching destinations changes the target
+for scheduled and manual operations. Refresh the snapshot list and verify
+a restore after each change. Full workspace import remains a separate
+operator task in a fresh project. Real R2 and B2 delivery remains untested.
+
+**हिन्दी** — बैकअप का स्थान और UTC समय चुनें, सहेजें और स्वचालित बैकअप चालू करें। स्थान बदलने के बाद नई सूची से एक फ़ाइल वापस लाकर देखें।
+
+**Hinglish** — Destination aur UTC time save karke automatic backup chalu karein. Destination badalne ke baad snapshots refresh karke ek file restore karein.

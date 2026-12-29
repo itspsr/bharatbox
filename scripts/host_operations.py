@@ -1,5 +1,6 @@
 """Poll the administrator's allowlisted jobs from an explicitly configured Linux host."""
 import argparse
+from contextlib import contextmanager
 import fcntl
 import json
 import os
@@ -25,14 +26,48 @@ def directory(path):
     return bool(path and path.is_absolute() and path.is_dir() and not path.is_symlink())
 
 
+def destinations(args):
+    """Only advertise locally configured repositories, never their values."""
+    result={}
+    for key,prefix in [('default',''),('usb','/'),('s3','s3:'),('rclone','rclone:')]:
+        name='RESTIC_REPOSITORY' if key=='default' else 'BB_REPOSITORY_'+key.upper()
+        repo=os.environ.get(name,'')
+        if not repo or not repo.startswith(prefix):
+            continue
+        with repository(repo,True):
+            try:
+                schedule.validate_destination(args.mount)
+            except (OSError,ValueError):
+                continue
+            result[key]=repo
+    return result
+
+
+@contextmanager
+def repository(repo,keep_all):
+    previous={k:os.environ.get(k) for k in ('RESTIC_REPOSITORY','BB_ONLINE_RETENTION')}
+    try:
+        os.environ['RESTIC_REPOSITORY']=repo
+        if keep_all:
+            os.environ.pop('BB_ONLINE_RETENTION',None)
+        yield
+    finally:
+        for name,value in previous.items():
+            if value is None:
+                os.environ.pop(name,None)
+            else:
+                os.environ[name]=value
+
+
+def selected_repository(state,available):
+    target=state.get('destination','default')
+    if target not in available:
+        raise ValueError('Selected destination unavailable')
+    return repository(available[target],state.get('keepAll') is True)
+
+
 def capabilities(args):
-    backup=False
-    if args.backup_report and directory(args.backup_report.parent):
-        try:
-            schedule.validate_destination(args.mount)
-            backup=True
-        except (OSError,ValueError):
-            pass
+    backup=bool(args.backup_report and directory(args.backup_report.parent) and destinations(args))
     recover=backup and directory(args.recovery_dir)
     update=bool(args.update_key and args.update_key.is_absolute() and args.update_key.is_file()
                 and not args.update_key.is_symlink() and directory(args.update_dir))
@@ -62,7 +97,7 @@ def execute(args,job,flags):
         sent,failed=health_alerts.dispatch(args.alert_state,channels,test=True)
         return ('success' if sent and not failed else 'failed'),None
     if action=='backup' and backup:
-        if schedule.run(args.backup_report,args.mount,force=True)!='success':
+        if schedule.run(args.backup_report,args.mount,force=True,profile=job.get('destination','default'),hour=job.get('hour'))!='success':
             raise ValueError('Backup did not succeed')
         return 'success',None
     if action in ('check','snapshots','recover') and backup:
@@ -125,7 +160,9 @@ def cycle(args):
             return 'busy'
         reconcile_update_receipt(args.state_dir)
         try:
-            state=cli('claim',*(str(int(flag)) for flag in flags))
+            available=destinations(args) if flags[0] else {}
+            choices=[','.join(available)] if available and list(available)!=['default'] else []
+            state=cli('claim',*(str(int(flag)) for flag in flags),*choices)
         except (OSError,ValueError,subprocess.SubprocessError):
             if flags[3]:
                 health_alerts.dispatch(args.alert_state,health_alerts.providers(args.alert_keyring),read=lambda: {'unavailable'})
@@ -133,7 +170,13 @@ def cycle(args):
         job=state.get('job')
         if job:
             try:
-                status,result=execute(args,job,flags)
+                if job.get('action') in ('backup','snapshots','check','recover'):
+                    if job.get('destination','default')!=state.get('destination','default'):
+                        raise ValueError('Destination changed')
+                    with selected_repository(state,available):
+                        status,result=execute(args,{**job,'destination':state.get('destination','default'),'hour':state.get('hour')},flags)
+                else:
+                    status,result=execute(args,job,flags)
             except Exception:
                 status,result='failed',None
             # Preserve sanitized receipt outside the app's database. A rollback
@@ -159,7 +202,8 @@ def cycle(args):
         if flags[3]:
             health_alerts.dispatch(args.alert_state,health_alerts.providers(args.alert_keyring))
         if flags[0] and state.get('scheduled') and not state.get('active'):
-            return schedule.run(args.backup_report,args.mount)
+            with selected_repository(state,available):
+                return schedule.run(args.backup_report,args.mount,profile=state.get('destination','default'),hour=state.get('hour'))
         return 'idle'
 
 

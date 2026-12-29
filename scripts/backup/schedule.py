@@ -42,7 +42,7 @@ def read_status(path):
     try:
         state=json.loads(path.read_text())
         return {key:value for key,value in state.items() if key in
-                ('lastAttempt','lastSuccess','lastCheck','nextRun','state','retentionPolicy','lastRetention') and isinstance(value,str)}
+                ('profile','lastAttempt','lastSuccess','lastCheck','nextRun','state','retentionPolicy','lastRetention') and isinstance(value,str)}
     except (OSError,ValueError,AttributeError):
         return {}
 
@@ -96,7 +96,7 @@ def retain(policy):
     return len(removed)
 
 
-def run(report,mount=None,force=False,now=None):
+def run(report,mount=None,force=False,now=None,profile="default",hour=None):
     now=now or datetime.now(timezone.utc)
     lock_path=report.parent/'.workspace-backup.lock'
     with os.fdopen(os.open(lock_path,os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600),'w') as lock:
@@ -105,15 +105,35 @@ def run(report,mount=None,force=False,now=None):
         except BlockingIOError:
             return 'busy'
         state=read_status(report)
+        if profile not in ('default','usb','s3','rclone'):
+            raise ValueError('Invalid destination')
+        if state.get('profile','default')!=profile:
+            state={}
+        state['profile']=profile
         last=timestamp(state.get('lastSuccess'))
         checked=timestamp(state.get('lastCheck'))
-        backup_due=force or not last or now-last>=DAY
+        if hour is not None:
+            if type(hour) is not int or not 0<=hour<=23:
+                raise ValueError('Invalid UTC hour')
+            slot=now.astimezone(timezone.utc).replace(hour=hour,minute=0,second=0,microsecond=0)
+            if slot>now:
+                slot-=DAY
+            backup_due=force or not last or last<slot
+        else:
+            backup_due=force or not last or now-last>=DAY
+        retry=timestamp(state.get('nextRun'))
+        if not force and state.get('state')=='failed' and retry and now<retry:
+            return 'not-due'
         retention=retention_policy(os.environ.get('BB_ONLINE_RETENTION'))
         last_retention=timestamp(state.get('lastRetention'))
         configured=','.join(map(str,retention)) if retention else None
         retention_due=bool(retention and (state.get('retentionPolicy')!=configured or not last_retention or now-last_retention>=WEEK))
         check_due=not checked or now-checked>=WEEK
         if not backup_due and not check_due and not retention_due:
+            due=stamp((slot if hour is not None else last)+DAY)
+            if state.get('nextRun')!=due:
+                state['nextRun']=due
+                write_status(report,state)
             return 'not-due'
         state.update(state='running',lastAttempt=stamp(now),nextRun=stamp(now+DAY))
         write_status(report,state)
@@ -132,7 +152,7 @@ def run(report,mount=None,force=False,now=None):
                 state.pop('retentionPolicy',None)
                 state.pop('lastRetention',None)
             state['state']='success'
-            state['nextRun']=stamp(timestamp(state['lastSuccess'])+DAY)
+            state['nextRun']=stamp((slot if hour is not None else timestamp(state['lastSuccess']))+DAY)
         except Exception:
             # The provider's exception can contain sensitive paths/URLs.
             state.update(state='failed',nextRun=stamp(now+timedelta(hours=1)))
