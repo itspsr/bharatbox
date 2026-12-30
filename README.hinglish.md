@@ -77,6 +77,11 @@ dde9eb36 par paanch core CI jobs pass hue. WebDAV, 2 GiB upload recovery aur Min
 
 ## Downloads
 
+**Android Pocket Server · v3.1.0-beta.3 · Build 24**  
+[Android APK download karein](https://github.com/itspsr/bharatbox/releases/download/v3.1.0-beta.3/BharatBox-v3.1.0-beta.3-debug.apk) · [Release notes](https://github.com/itspsr/bharatbox/releases/tag/v3.1.0-beta.3) · [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.1.0-beta.3/SHA256SUMS)
+
+Sirf Android ke liye · Pocket Server debug preview. Install karne se pehle app ki files ka backup lein.
+
 **v3.0.0-beta.1 · Development Preview** · [Release](https://github.com/itspsr/bharatbox/releases/tag/v3.0.0-beta.1) · [SBOM](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/sbom.json)
 
 Pehle ek sample photo bhej kar dekhein. Original files sambhal kar rakhein aur alag backup banayein.

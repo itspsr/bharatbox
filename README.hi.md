@@ -77,6 +77,11 @@ dde9eb36 पर पाँचों मुख्य CI जाँच सफल र
 
 ## डाउनलोड
 
+**Android Pocket Server · v3.1.0-beta.3 · Build 24**  
+[Android APK डाउनलोड करें](https://github.com/itspsr/bharatbox/releases/download/v3.1.0-beta.3/BharatBox-v3.1.0-beta.3-debug.apk) · [रिलीज़ की जानकारी](https://github.com/itspsr/bharatbox/releases/tag/v3.1.0-beta.3) · [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.1.0-beta.3/SHA256SUMS)
+
+सिर्फ़ Android के लिए · Pocket Server का परीक्षण संस्करण। इंस्टॉल करने से पहले अपनी फ़ाइलों का बैकअप लें।
+
 **v3.0.0-beta.1 · परीक्षण संस्करण** · [Release](https://github.com/itspsr/bharatbox/releases/tag/v3.0.0-beta.1) · [SBOM](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/sbom.json)
 
 पहले एक नमूना फ़ोटो भेजकर देखें। मूल फ़ाइलें संभालकर रखें और एक अलग बैकअप बनाएँ।
