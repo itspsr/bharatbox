@@ -39,16 +39,16 @@ void main(){
     final box=PocketInbox(dir,(_){});
     final client=HttpClient();
     try{
-      await box.start(InternetAddress.loopbackIPv4,manage:true,password:'ownerpass',viewer:'viewpass');
+      await box.start(InternetAddress.loopbackIPv4,manage:true,password:'ownerpass',viewer:'viewpass'); // pragma: allowlist secret
       final base=box.dashboard!;
       var res=await (await client.getUrl(Uri.parse(base))).close();
       expect(res.statusCode,401); await res.drain();
       final viewerReq=await client.getUrl(Uri.parse(base));
-      viewerReq.headers.set('authorization','Basic ${base64Encode(utf8.encode('viewer:viewpass'))}');
+      viewerReq.headers.set('authorization','Basic ${base64Encode(utf8.encode('viewer:viewpass' /* pragma: allowlist secret */))}');
       res=await viewerReq.close();
       expect(res.statusCode,200); await res.drain();
       final upload=await client.postUrl(Uri.parse('$base/upload'));
-      upload.headers.set('authorization','Basic ${base64Encode(utf8.encode('viewer:viewpass'))}');
+      upload.headers.set('authorization','Basic ${base64Encode(utf8.encode('viewer:viewpass' /* pragma: allowlist secret */))}');
       upload.headers.set('x-pocket-name','x.txt');
       upload.add(utf8.encode('hi'));
       res=await upload.close();
