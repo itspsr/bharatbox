@@ -234,7 +234,7 @@ class PocketInbox {
   /// Returns 'owner', 'viewer', or null when a password is set and wrong.
   /// With no password set, the private link itself is the key ('owner').
   String? roleFor(HttpRequest request){
-    if(dashboardPassword.isEmpty&&viewerPassword.isEmpty)return 'owner';
+    if(dashboardPassword.isEmpty&&viewerPassword.isEmpty)return 'owner'; // pragma: allowlist secret
     final auth=request.headers.value('authorization')??'';
     if(auth=='Bearer $apiToken')return 'owner';
     if(auth.startsWith('Basic ')){
