@@ -32,6 +32,8 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      - name: Test both session dashboards in headless Chrome
+        run: dart run tool/pocket_browser.dart
       - name: Build Android preview with Maven Central fallback
         shell: bash
         run: |
@@ -73,14 +75,14 @@ jobs:
           fi
       - name: Verify Android test package
         run: |
-          cp build/app/outputs/flutter-apk/app-debug.apk BharatBox-v3.1.0-beta.1-debug.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk BharatBox-v3.1.0-beta.3-debug.apk
           verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$verifier" verify --verbose BharatBox-v3.1.0-beta.1-debug.apk
-          sha256sum BharatBox-v3.1.0-beta.1-debug.apk | tee SHA256SUMS
+          "$verifier" verify --verbose BharatBox-v3.1.0-beta.3-debug.apk
+          sha256sum BharatBox-v3.1.0-beta.3-debug.apk | tee SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: android-test
           path: |
-            mobile/BharatBox-v3.1.0-beta.1-debug.apk
+            mobile/BharatBox-v3.1.0-beta.3-debug.apk
             mobile/SHA256SUMS
           if-no-files-found: error

@@ -53,6 +53,32 @@ On your computer, select **Show QR**. Scan the code with BharatBox on your phone
 
 **Looking for 50 beta testers.** Can you mark a photo as a favourite and find it again? [Try the two-minute demo](https://bharatbox.cloud/try.html) with sample photos, then [tell me where you got stuck](https://github.com/itspsr/bharatbox/issues/115). No signup to try it. GitHub login required to comment.
 
+## Turn a spare Android phone into a Pocket Server
+
+**Android 3.1.0-beta.3 preview · build 24** · [Android build](https://github.com/itspsr/bharatbox/actions/runs/52529689977) · Physical phone testing pending. Sign into GitHub, open the build and download **android-test** under Artifacts. Extract the ZIP and verify the APK against SHA256SUMS. This is a temporary debug build. Back up your inbox before changing installations. The older APK in Downloads lacks these additions.
+
+1. On the spare phone, open **Pocket Server** and check the destination drive. Use a healthy battery and keep the phone ventilated. Never use a swollen or damaged battery.
+2. Expand **Optional browser and background access**. Pick **Browser dashboard** for read-only monitoring or **Browser file access** for the Storage Hub. Tap **Create Personal Cloud**.
+3. Open the full URL on another device on the same trusted Wi-Fi. Try one photo first. Stop the receiver and check the saved copy before removing any originals.
+
+The dashboard shows transfer progress, battery level and temperature, available RAM and free drive space. CPU and network rates cover BharatBox only. CPU is relative to one core. A dash means a reading is missing or warming up. Storage Hub also supports folder uploads, downloads and playback of browser-compatible MP4 and WebM files (512 MiB upload limit per file).
+
+**Keep the link private.** Local HTTP is unencrypted. Anyone with the file access link can read the selected inbox and upload to it. Stop the session when finished. Browser sessions expire after 30 minutes. Keep a separate backup because uninstalling clears app folders.
+
+### Host one HTML page
+
+Choose **Host a local website**, select a trusted, self-contained HTML file (up to 4 MiB) and tap **Create Personal Cloud**. Open the displayed HTTP link on your LAN. This mode serves a read-only snapshot with inline CSS and JavaScript. It blocks network resources and form submissions. Stop and restart to publish edits.
+
+### BharatBox Server Console
+
+Open **Pocket Server → Server Console** for BharatBox's own server interface, built into this app. Nothing extra to install.
+
+- **Overview** — live battery, temperature, RAM, storage, CPU and network readings, server readiness, and a short activity log.
+- **Services** — a searchable library of everything built into BharatBox: Personal Cloud receiver, automatic backup, browser dashboard, browser file access, local website hosting, Pocket inbox, verified second copy and background receiver.
+- **Settings** — console theme (system, light, dark or OLED black), language (English, Hindi or Bengali), access and safety notes, storage drives, vitals refresh rate and the activity log. Choices are saved on the phone.
+
+Physical device testing of the console remains pending.
+
 ## Project overview
 
 [Website](https://bharatbox.cloud/) · [Download](https://github.com/itspsr/bharatbox/releases/tag/v3.0.0-beta.1) · [Docs](docs/INSTALL.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)

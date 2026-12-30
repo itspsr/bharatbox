@@ -3,7 +3,7 @@ import hashlib
 from pathlib import Path
 import sys
 
-TAG = "v3.1.0-beta.1"
+TAG = "v3.1.0-beta.3"
 PUBLISHED_TAG = "v3.0.0-beta.1"
 SUFFIXES = [
     "-debug.apk", "-debug.aab", "-unsigned.xcarchive.zip",

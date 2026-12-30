@@ -44,6 +44,42 @@ class PocketDevice(private val ctx: Context, messenger: BinaryMessenger) {
                             mapOf("name" to label, "path" to dir.absolutePath, "free" to dir.usableSpace, "total" to dir.totalSpace)
                         })
                     }
+                    "keepScreenOn" -> {
+                        val activity = ctx as? android.app.Activity
+                        if (call.arguments == true) activity?.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        else activity?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        result.success(activity != null)
+                    }
+                    "shareText" -> {
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, call.arguments as? String ?: "")
+                        ctx.startActivity(Intent.createChooser(send, "Share BharatBox").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        result.success(true)
+                    }
+                    "batterySettings" -> {
+                        val intent = Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                        ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        result.success(true)
+                    }
+                    "appSettings" -> {
+                        val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.parse("package:" + ctx.packageName))
+                        ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        result.success(true)
+                    }
+                    "accentColor" -> {
+                        val color = if (Build.VERSION.SDK_INT >= 31) {
+                            runCatching { ctx.getColor(android.R.color.system_accent1_500) }.getOrNull()
+                        } else null
+                        result.success(color)
+                    }
+                    "startOnBoot" -> {
+                        val prefs = ctx.getSharedPreferences("bharatbox", Context.MODE_PRIVATE)
+                        if (call.arguments is Boolean) {
+                            prefs.edit().putBoolean("startOnBoot", call.arguments as Boolean).apply()
+                        }
+                        result.success(prefs.getBoolean("startOnBoot", false))
+                    }
                     "wifi" -> result.success(address())
                     "ready" -> result.success(health()["ready"])
                     "health" -> result.success(health())
@@ -65,7 +101,25 @@ class PocketDevice(private val ctx: Context, messenger: BinaryMessenger) {
         val hot = (Build.VERSION.SDK_INT >= 29 &&
             power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE) ||
             (temperature != null && temperature >= 45.0)
-        return mapOf("percent" to percent, "temperature" to temperature, "charging" to charging,
+        val memory = runCatching {
+            val info = android.app.ActivityManager.MemoryInfo()
+            (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(info)
+            info.availMem
+        }.getOrNull()
+        return mapOf(
+            "availableRam" to memory,
+            "elapsed" to android.os.SystemClock.elapsedRealtime(),
+            "cpu" to android.os.Process.getElapsedCpuTime(),
+            "rx" to runCatching { android.net.TrafficStats.getUidRxBytes(android.os.Process.myUid()) }.getOrNull(),
+            "tx" to runCatching { android.net.TrafficStats.getUidTxBytes(android.os.Process.myUid()) }.getOrNull(),
+            "percent" to percent, "temperature" to temperature, "charging" to charging,
+            "model" to (Build.MANUFACTURER + " " + Build.MODEL).trim(),
+            "cores" to Runtime.getRuntime().availableProcessors(),
+            "totalRam" to runCatching {
+                val info = android.app.ActivityManager.MemoryInfo()
+                (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(info)
+                info.totalMem
+            }.getOrNull(),
             "overheating" to hot, "serviceRunning" to PocketService.running,
             "ready" to (!hot && percent != null && percent >= 15))
     }
@@ -130,5 +184,17 @@ class PocketService : Service() {
         releaseWake()
         timer.removeCallbacksAndMessages(null)
         super.onDestroy()
+    }
+}
+
+
+class BootReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val prefs = context.getSharedPreferences("bharatbox", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("startOnBoot", false)) return
+        val launch = Intent(context, Class.forName("com.itspsr.bharatbox.MainActivity"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(launch) }
     }
 }
