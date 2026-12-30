@@ -120,7 +120,6 @@ class _ServerConsoleState extends State<ServerConsole> {
   final List<String> _log = [];
   Timer? _timer;
   int _tab = 0;
-  bool _loading = true;
   Map<String, dynamic>? _health;
   Map<String, String> _readings = {};
   List<Map> _drives = [];
@@ -183,11 +182,10 @@ class _ServerConsoleState extends State<ServerConsole> {
     } catch (_) {
       // Defaults stay in place; the console must still open below.
     } finally {
-      // Never leave the console stuck on its loading spinner, even if a
-      // restore step above fails or its platform channel is unavailable.
+      // The console already opened with defaults (see build); restore only
+      // applies saved settings such as the app lock once they are read.
       if (mounted) {
         setState(() {
-          _loading = false;
           _locked = _settings.appLock;
         });
       }
@@ -1168,9 +1166,12 @@ class _ServerConsoleState extends State<ServerConsole> {
           title: Text(_t('Server Console', 'सर्वर कंसोल', 'সার্ভার কনসোল')),
         ),
         body: SafeArea(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _locked
+          // Open immediately with defaults instead of gating the whole
+          // console on settings/log restore: a slow or unavailable
+          // platform channel must never leave it stuck on a spinner.
+          // Restore runs in the background and setState applies the
+          // saved settings (theme, language, app lock) when ready.
+          child: _locked
                   ? Center(
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         const Icon(Icons.lock_outline, size: 56),
