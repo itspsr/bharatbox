@@ -52,7 +52,7 @@ Choose **Host a local website**, select a trusted, self-contained HTML file (up 
 
 ### BharatBox Server Console
 
-The next Android build adds BharatBox's own **Server Console** inside Pocket Server. Nothing extra to install.
+Android beta.4 includes BharatBox's own **Server Console** inside Pocket Server. Nothing extra to install.
 
 - **Overview** — live battery, temperature, RAM, storage, CPU and network readings, server readiness, and a short activity log.
 - **Services** — a searchable library of everything built into BharatBox: Personal Cloud receiver, automatic backup, browser dashboard, browser file access, local website hosting, Pocket inbox, verified second copy and background receiver.
