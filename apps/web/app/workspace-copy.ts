@@ -2,6 +2,22 @@ import type {Language} from "./polish-copy";
 
 // Keep user data separate from static interface copy.
 export const workspaceCopy = {
+  "This drive may be failing. Copy your photos to another drive now.": {
+    "hi": "यह ड्राइव खराब हो सकती है। अपनी फ़ोटो अभी दूसरी ड्राइव पर कॉपी करें।",
+    "hinglish": "Yeh drive kharab ho sakti hai. Apni photos abhi doosri drive par copy karein."
+  },
+  "This drive is too hot. Copy your photos to another drive now.": {
+    "hi": "यह ड्राइव बहुत गर्म है। अपनी फ़ोटो अभी दूसरी ड्राइव पर कॉपी करें।",
+    "hinglish": "Yeh drive bahut garam hai. Apni photos abhi doosri drive par copy karein."
+  },
+  "We couldn't check this drive. Ask the person who set up BharatBox to check it.": {
+    "hi": "हम इस ड्राइव की जाँच नहीं कर पाए। जिसने भारतबॉक्स सेट अप किया था, उनसे ड्राइव की जाँच करने को कहें।",
+    "hinglish": "Drive check nahi ho paayi. Jisne BharatBox set up kiya tha, unse drive check karne ko kahein."
+  },
+  "Drive details": {
+    "hi": "ड्राइव की जानकारी",
+    "hinglish": "Drive ki jaankari"
+  },
   "Backup destination": {
     "hi": "बैकअप का स्थान",
     "hinglish": "Backup ki jagah"
