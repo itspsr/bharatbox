@@ -300,7 +300,7 @@ class _ServerConsoleState extends State<ServerConsole> {
           : null;
       if (!mounted) return;
       setState(() => _updateMessage = tag is String
-          ? 'Latest release on GitHub: $tag. This build: v3.1.0-beta.3.'
+          ? 'Latest release on GitHub: $tag. This build: v3.1.0-beta.4.'
           : 'Could not check right now. Try again on Wi-Fi.');
     } catch (_) {
       if (mounted) {
