@@ -6,8 +6,14 @@ void main() {
   testWidgets('Server Console has Overview, Services and Settings tabs',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: ServerConsole()));
+    // The console restores settings/log with real file IO and platform
+    // channels, which do not complete under the test's fake async clock.
+    // Let that restore finish in real time, then render the result;
+    // otherwise the Overview tab stays behind the loading spinner and
+    // 'Check this phone' is never built.
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 1)));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('Server Console'), findsOneWidget);
     expect(find.text('Overview'), findsWidgets);

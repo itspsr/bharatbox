@@ -171,19 +171,26 @@ class _ServerConsoleState extends State<ServerConsole> {
       // Defaults stay in place if settings cannot be read.
     }
     try {
-      _accent = await _device.invokeMethod<int>('accentColor');
-    } catch (_) {}
-    await _loadLog();
-    _note('Console opened');
-    await _refresh();
-    _restartTimer();
-    _restartStandby();
-    if (_settings.keepScreenOn) _applyKeepScreenOn(true);
-    if (mounted) {
-      setState(() {
-        _loading = false;
-        _locked = _settings.appLock;
-      });
+      try {
+        _accent = await _device.invokeMethod<int>('accentColor');
+      } catch (_) {}
+      await _loadLog();
+      _note('Console opened');
+      await _refresh();
+      _restartTimer();
+      _restartStandby();
+      if (_settings.keepScreenOn) _applyKeepScreenOn(true);
+    } catch (_) {
+      // Defaults stay in place; the console must still open below.
+    } finally {
+      // Never leave the console stuck on its loading spinner, even if a
+      // restore step above fails or its platform channel is unavailable.
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _locked = _settings.appLock;
+        });
+      }
     }
     if (_locked) _unlock();
   }
