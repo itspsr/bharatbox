@@ -243,8 +243,8 @@ class PocketInbox {
         final split=decoded.indexOf(':');
         if(split>0){
           final user=decoded.substring(0,split),pass=decoded.substring(split+1);
-          if(user=='owner'&&dashboardPassword.isNotEmpty&&pass==dashboardPassword)return 'owner';
-          if(user=='viewer'&&viewerPassword.isNotEmpty&&pass==viewerPassword)return 'viewer';
+          if(user=='owner'&&dashboardPassword.isNotEmpty&&pass==dashboardPassword)return 'owner'; // pragma: allowlist secret
+          if(user=='viewer'&&viewerPassword.isNotEmpty&&pass==viewerPassword)return 'viewer'; // pragma: allowlist secret
         }
       }catch(_){}
     }
