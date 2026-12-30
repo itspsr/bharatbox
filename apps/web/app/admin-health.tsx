@@ -1,5 +1,6 @@
 'use client';
 import {useWorkspaceText} from './workspace-language';
+import {DriveHealth} from './drive-health';
 import {HostOperations} from './host-operations';
 import {HealthWarnings,ActivityPolicy} from './activity-policy';
 import {useState} from 'react';
@@ -34,7 +35,9 @@ export function AdminHealth(){
    <button className="primary justify-self-start" disabled={busy} onClick={()=>void refresh()}>{data?'Refresh health':'Load health'}</button>
    {error&&<p role="alert">{error}</p>}
    {data&&<>
-    <HealthWarnings alerts={data.alerts??[]} freePercent={data.policy.freePercent}/><details><summary>{tr("Alert thresholds")}</summary>
+    <DriveHealth reading={data.smart} diskAlert={data.alerts?.includes('disk')??false} threshold={data.policy.smartTemperature}/>
+    <HealthWarnings alerts={(data.alerts??[]).filter(code=>code!=='disk')} freePercent={data.policy.freePercent}/>
+    <details><summary>{tr("Alert thresholds")}</summary>
       <form key={JSON.stringify(data.policy)} className="grid gap-2" onSubmit={async event=>{
         event.preventDefault();const fields=new FormData(event.currentTarget);
         setBusy(true);setError('');
@@ -62,7 +65,6 @@ export function AdminHealth(){
           catch{setError('Could not change video quality.');}finally{setBusy(false);}
         }}/>{" "}{tr("Space Saver for my next previews (480 px). Originals stay unchanged.")}</label>
        </div>
-       <div><strong>SMART</strong><p>{data.smart?data.smart.status+(data.smart.temperatureC!==null?' · '+data.smart.temperatureC+'°C':''):'Not configured'}</p></div>
        <div><strong>{tr("Workspace backup")}</strong><p>{data.backup?.lastSuccess?'Last success: '+new Date(data.backup.lastSuccess).toLocaleString():'No verified successful backup'}</p>
         {data.backup?.state&&<p>{tr("Schedule status:")}{" "}{data.backup.state}</p>}
         {data.backup?.lastAttempt&&<p>{tr("Last attempt:")}{" "}{new Date(data.backup.lastAttempt).toLocaleString()}</p>}
