@@ -212,6 +212,7 @@ class _ServerConsoleState extends State<ServerConsole> {
         '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}';
     _log.insert(0, '$stamp · $event');
     if (_log.length > 30) _log.removeLast();
+    _persistLog();
   }
 
   Future<void> _refresh() async {
@@ -367,7 +368,7 @@ class _ServerConsoleState extends State<ServerConsole> {
     );
     if (text == null || text.trim().isEmpty) return;
     try {
-      _settings.apply(jsonDecode(text) as Map<String, dynamic>);
+      _settings.load(jsonDecode(text) as Map<String, dynamic>);
       _restartTimer();
       _restartStandby();
       await _save();
