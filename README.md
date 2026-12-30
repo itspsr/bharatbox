@@ -36,7 +36,7 @@ On your computer, select **Show QR**. Scan the code with BharatBox on your phone
 
 ## Turn a spare Android phone into a Pocket Server
 
-**[Download Android v3.1.0-beta.3 APK](https://github.com/itspsr/bharatbox/releases/download/v3.1.0-beta.3/BharatBox-v3.1.0-beta.3-debug.apk)** · [Build and tests](https://github.com/itspsr/bharatbox/actions/runs/52529689977) · Debug build 24. Physical phone testing pending. Back up local files before switching builds.
+**[Download Android v3.1.0-beta.4 APK](https://github.com/itspsr/bharatbox/releases/download/v3.1.0-beta.4/BharatBox-v3.1.0-beta.4-debug.apk)** · [Build and tests](https://github.com/itspsr/bharatbox/actions/runs/52757850149) · Debug build 25. Physical phone testing pending. Back up local files before switching builds.
 
 1. On the spare phone, open **Pocket Server** and check the destination drive. Use a healthy battery and keep the phone ventilated. Never use a swollen or damaged battery.
 2. Expand **Optional browser and background access**. Pick **Browser dashboard** for read-only monitoring or **Browser file access** for the Storage Hub. Tap **Create Personal Cloud**.
@@ -131,8 +131,8 @@ The next Android build adds BharatBox's own **Server Console** inside Pocket Ser
 
 ## Downloads
 
-**Android Pocket Server · v3.1.0-beta.3 · Build 24**  
-[Download Android APK](https://github.com/itspsr/bharatbox/releases/download/v3.1.0-beta.3/BharatBox-v3.1.0-beta.3-debug.apk) · [Release notes](https://github.com/itspsr/bharatbox/releases/tag/v3.1.0-beta.3) · [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.1.0-beta.3/SHA256SUMS)
+**Android Pocket Server · v3.1.0-beta.4 · Build 25**  
+[Download Android APK](https://github.com/itspsr/bharatbox/releases/download/v3.1.0-beta.4/BharatBox-v3.1.0-beta.4-debug.apk) · [Release notes](https://github.com/itspsr/bharatbox/releases/tag/v3.1.0-beta.4) · [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.1.0-beta.4/SHA256SUMS)
 
 Android only · Pocket Server debug preview. Back up app files before switching builds.
 
