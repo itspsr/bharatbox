@@ -16,7 +16,8 @@ class Beta(unittest.TestCase):
     def test_version(self):
         for where in ("package.json", "portable/package.json", "package-lock.json", "portable/package-lock.json"):
             self.assertEqual("v" + json.loads(Path(where).read_text())["version"], TAG)
-        self.assertIn("version: " + TAG[1:] + "+24", Path("mobile/pubspec.yaml").read_text())
+        # Android beta.4 is ahead of the desktop development-beta tag.
+        self.assertIn("version: 3.1.0-beta.4+25", Path("mobile/pubspec.yaml").read_text())
 
     def test_published_downloads_are_separate(self):
         config = json.loads(Path("docs/site/release-config.json").read_text())
