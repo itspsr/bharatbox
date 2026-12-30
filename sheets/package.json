@@ -8,10 +8,10 @@
   "license": "AGPL-3.0-only",
   "type": "commonjs",
   "dependencies": {
-    "@univerjs/core": "1.6.3",
-    "@univerjs/preset-sheets-core": "1.6.3",
-    "@univerjs/presets": "1.6.3",
-    "chart.js": "4.6.3",
+    "@univerjs/core": "1.7.0",
+    "@univerjs/preset-sheets-core": "1.7.0",
+    "@univerjs/presets": "1.7.0",
+    "chart.js": "4.6.4",
     "exceljs": "4.4.0",
     "papaparse": "5.7.2"
   },
