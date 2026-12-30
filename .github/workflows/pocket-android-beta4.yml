@@ -1,0 +1,69 @@
+name: Publish Android beta.4
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pocket-android-beta4.yml']
+  workflow_dispatch:
+
+permissions: {}
+concurrency: pocket-android-beta4
+jobs:
+  publish:
+    if: github.repository == 'itspsr/bharatbox' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: itspsr/bharatbox
+      SOURCE: be5ba9e40a130d0f86d9dac1c46269a709ba2af8
+      TARGET: 1dee59e7923146233fead81bb0e10b4669d8abac
+      TAG: v3.1.0-beta.4
+      ARTIFACT_APK: BharatBox-v3.1.0-beta.3-debug.apk
+      APK: BharatBox-v3.1.0-beta.4-debug.apk
+    steps:
+      - name: Verify exact Android run and original archive
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/52757850149" |
+            jq -e --arg sha "$SOURCE" '.head_sha == $sha and .conclusion == "success" and .name == "Flutter"'
+          gh api "repos/$GH_REPO/actions/artifacts/18244810854/zip" > android.zip
+          echo 'be3b4973073b0cdedea9152b16ec0bd76c3a37005bc24e6167e912e6e29d5896  android.zip' | sha256sum -c -
+          mkdir package
+          unzip -p android.zip "$ARTIFACT_APK" > "package/$APK"
+          cd package
+          sha256sum "$APK" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$verifier" verify --verbose "$APK"
+          aapt=$(dirname "$verifier")/aapt
+          "$aapt" dump badging "$APK" > ../manifest.txt
+          grep '^package: ' ../manifest.txt | grep -F "versionCode='25'" | grep -F "versionName='3.1.0-beta.4'"
+      - name: Stage the Android-only preview without replacing existing releases
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo 'This tag already has a release. Stopping without changes.'
+            exit 1
+          fi
+          cat > notes.md <<'NOTES'
+          Android only · Debug APK · Build 25
+
+          Download **BharatBox-v3.1.0-beta.4-debug.apk** under Assets. Back up local files before switching builds. A different debug signature can prevent an in-place update. Uninstalling clears app storage.
+
+          This build adds the **BharatBox Server Console**: an Overview with phone vitals and recent activity, a Services library, and Settings for theme, language, access and storage — built into BharatBox itself.
+
+          Open **Pocket Server** for browser file access, phone vitals or a single self-contained HTML page (4 MiB maximum, 30-minute sessions). Use trusted Wi-Fi. Keep the unencrypted HTTP link private.
+
+          [Build and automated tests](https://github.com/itspsr/bharatbox/actions/runs/52757850149) · [Setup guide](https://bharatbox.cloud/#pocket-server)
+          Physical Android testing remains pending. Other platforms retain their existing release. The previous beta.3 release stays available.
+          NOTES
+          gh release create "$TAG" "package/$APK" package/SHA256SUMS --target "$TARGET" --draft --prerelease --title "BharatBox v3.1.0-beta.4 · Android Server Console" --notes-file notes.md
+          gh release download "$TAG" -D downloaded -p "$APK" -p SHA256SUMS
+          diff -qr package downloaded
+          (cd downloaded && sha256sum -c SHA256SUMS)
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+          gh release view "$TAG" --json isDraft,isPrerelease,assets,url |
+            jq -e --arg apk "$APK" 'select(.isDraft == false and .isPrerelease == true) | .assets[] | select(.name==$apk) | .url'
