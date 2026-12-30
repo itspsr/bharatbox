@@ -20,25 +20,6 @@ Back up family photos and files to a spare laptop and hard drive over home Wi-Fi
 
 [![Release](https://img.shields.io/github/v/release/itspsr/bharatbox?include_prereleases)](https://github.com/itspsr/bharatbox/releases) [![CI](https://img.shields.io/github/actions/workflow/status/itspsr/bharatbox/ci.yml)](https://github.com/itspsr/bharatbox/actions) [![License](https://img.shields.io/github/license/itspsr/bharatbox)](https://github.com/itspsr/bharatbox/blob/main/LICENSE)
 
-## Recommended setup — polish source candidate
-
-Use an SSD for the operating system/database, a larger HDD for file storage, Tailscale for private family access and an independent Restic backup with a restore drill. The existing published download remains the development preview; the 3.1 source candidate is not a published release.
-
-At dde9eb36, all five core CI jobs passed, including real WebDAV, a 2 GiB upload restart and recovery of 128 objects from MinIO. Both Apple build jobs were cancelled. The new gallery loads up to 20,000 records per batch. Search and duplicate counts apply to that batch. Choose Load full library for cross-batch results if memory allows. Local checks passed 79 Node tests. The 60 fps target, physical devices and real offsite accounts still need verification. [3.1 Beta · Verification](docs/POLISH_RELEASE_STATUS.md)
-
-| Setup | Status | Guide |
-| --- | --- | --- |
-| Linux/macOS guided Compose installer | Beta | [Install](docs/INSTALL.md) |
-| Windows PowerShell local setup | Beta / Untested on Windows | [Install](docs/INSTALL.md) |
-| PWA install, command palette and background photo derivatives | Beta | [PWA](docs/PWA_INSTALL.md) |
-| Dedicated mobile WebDAV upload | Beta / phone apps Untested | [Mobile sync](docs/MOBILE_SYNC.md) |
-| HTTPS and private access | Real server Untested | [HTTPS](docs/HTTPS.md), [Tailscale](docs/TAILSCALE.md) |
-| Independent backup and safe updates | Beta / real server Untested | [Storage](docs/STORAGE_LAYOUT.md), [Backup](docs/BACKUP_RESTIC.md), [Updates](docs/SAFE_UPDATES.md) |
-
-Report security issues privately by email or via the repository's private vulnerability reporting.
-
-**3.1 Smart Family Cloud Beta — source candidate.** See the [implementation and test tracker](docs/V3_1_BETA_STATUS.md), [Smart Photos and local AI](ai/README.md), and [Takeout staging guide](docs/TAKEOUT.md). Current binary downloads remain on the published 3.0 beta until the new release is verified.
-
 ## Run the full workspace
 
 [Clone BharatBox and install Docker Compose](docs/INSTALL.md#full-workspace), then start the workspace and check the local server.
@@ -71,13 +52,11 @@ Choose **Host a local website**, select a trusted, self-contained HTML file (up 
 
 ### BharatBox Server Console
 
-Open **Pocket Server → Server Console** for BharatBox's own server interface, built into this app. Nothing extra to install.
+The next Android build adds BharatBox's own **Server Console** inside Pocket Server. Nothing extra to install.
 
 - **Overview** — live battery, temperature, RAM, storage, CPU and network readings, server readiness, and a short activity log.
 - **Services** — a searchable library of everything built into BharatBox: Personal Cloud receiver, automatic backup, browser dashboard, browser file access, local website hosting, Pocket inbox, verified second copy and background receiver.
 - **Settings** — console theme (system, light, dark or OLED black), language (English, Hindi or Bengali), access and safety notes, storage drives, vitals refresh rate and the activity log. Choices are saved on the phone.
-
-Physical device testing of the console remains pending.
 
 ## Project overview
 
