@@ -1,0 +1,12 @@
+# Optional named source-build images; use with compose.yaml.
+services:
+  api:
+    image: bharatbox-local/app:3.1.0-beta.1
+  web:
+    image: bharatbox-local/app:3.1.0-beta.1
+  worker:
+    image: bharatbox-local/app:3.1.0-beta.1
+  media:
+    image: bharatbox-local/app:3.1.0-beta.1
+  storage:
+    image: bharatbox-local/storage:3.1.0-beta.1

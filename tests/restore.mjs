@@ -47,7 +47,7 @@ test('cold backup and restore to a fresh project preserves TOTP and file bytes',
     assert.equal(upgrade(), 'upgraded');
     assert.equal(upgrade(), 'already upgraded');
   } else {
-    const services = Object.fromEntries(['api', 'worker', 'web', 'storage'].map(name =>
+    const services = Object.fromEntries(['api', 'worker', 'media', 'web', 'storage'].map(name =>
       [name, { image: source + '-' + name }]));
     writeFileSync(dir + '/images.json', JSON.stringify({ services }));
     compose('stop');

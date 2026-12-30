@@ -8,10 +8,41 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  testWidgets('adding a folder keeps the authenticated watch and its existing policy', (tester) async {
+    final messenger=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls=<String>[];
+    final session='bharatbox_session=${'a' * 43}';
+    final api=BackupApi('https://box.test',MockClient((req) async =>
+      http.Response('{}',200,headers:{'set-cookie':'$session; HttpOnly'})));
+    messenger.setMockMethodCallHandler(BackupApi.folderChannel,(call) async {
+      calls.add(call.method);
+      final args=call.arguments as Map;
+      expect(args['origin'],'https://box.test');
+      expect(args['cookie'],session);
+      if(call.method=='canAppend')return true;
+      expect(args['mode'],'add');
+      expect(args.containsKey('wifiOnly'),isFalse);
+      expect(args.containsKey('chargingOnly'),isFalse);
+      expect(args.containsKey('bandwidthMiB'),isFalse);
+      return 'add';
+    });
+    addTearDown(()=>messenger.setMockMethodCallHandler(BackupApi.folderChannel,null));
+    expect(await api.canAppendFolder(),isFalse);
+    await expectLater(api.scheduleFolder('add'),throwsFormatException);
+    expect(calls,isEmpty);
+    await api.login('a@box.test','example','');
+    expect(await api.canAppendFolder(),isTrue);
+    expect(await api.scheduleFolder('add'),'add');
+    await api.logout();
+    expect(await api.canAppendFolder(),isFalse);
+    expect(calls,['canAppend','choose']);
+  });
+
   test('battery help selects the device family and has a fallback', () {
     expect(batteryTip(' Samsung '),contains('sleeping apps'));
     expect(batteryTip('XIAOMI'),contains('autostart'));
     expect(batteryTip('oppo'),contains('Auto launch'));
+    expect(batteryTip('vivo'),contains('Autostart'));
     expect(batteryTip('other'),contains('App info'));
   });
 

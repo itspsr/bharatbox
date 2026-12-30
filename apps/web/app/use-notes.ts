@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, request } from './api';
-import { finishPending, notesWorkspace, replaceSaved, savePending, similar, type Note, type NoteInput, type NotesWorkspace, type PendingNote } from './notes-store';
+import { finishPending, notesWorkspace, replaceSaved, savePending, similar, syncable, rejectPending, resolveRejected, type Note, type NoteInput, type NotesWorkspace, type PendingNote } from './notes-store';
 
 function issue(error: unknown) {
   return error instanceof Error ? error.message : 'Could not sync notes.';
@@ -34,7 +34,7 @@ export function useNotes(account: string) {
         if (!mounted.current) return;
         setWorkspace(local);
         while (navigator.onLine && mounted.current) {
-          const item = local.pending.find(candidate => candidate.conflict === undefined);
+          const item = local.pending.find(syncable);
           if (!item) break;
           const endpoint = 'notes/' + encodeURIComponent(item.id);
           const known = local.saved.find(note => note.id === item.id);
@@ -51,6 +51,11 @@ export function useNotes(account: string) {
               if (!item.input && failure instanceof ApiError && failure.status === 404) {
                 local = await notesWorkspace(account, current => finishPending(current, item, null));
                 if (mounted.current) setWorkspace(local);
+                continue;
+              }
+              if(failure instanceof ApiError&&[400,403,404,409,413,422].includes(failure.status)){
+                local=await notesWorkspace(account,current=>rejectPending(current,item));
+                if(mounted.current)setWorkspace(local);
                 continue;
               }
               throw failure;
@@ -104,6 +109,7 @@ export function useNotes(account: string) {
       const operation = crypto.randomUUID();
       const result = await notesWorkspace(account, current => {
         const previous = current.pending.find(note => note.id === id);
+        if(previous?.rejected||previous?.conflict!==undefined)throw new Error('Resolve the earlier unsynced note change first.');
         const revision = previous?.revision ?? expectedRevision;
         return savePending(current, { id, operation, revision, editedAt, input, conflict: previous?.conflict });
       });
@@ -123,7 +129,9 @@ export function useNotes(account: string) {
     try {
       const result = await notesWorkspace(account, current => {
         const latest = current.pending.find(note => note.operation === item.operation);
-        if (!latest || latest.conflict === undefined) return current;
+        if(!latest)return current;
+        if(latest.rejected)return resolveRejected(current,latest,keepLocal);
+        if(latest.conflict===undefined)return current;
         const server = latest.conflict;
         // A removed server note retains its ID so stale writes cannot resurrect it.
         if (keepLocal && !server && latest.input) {
@@ -143,5 +151,15 @@ export function useNotes(account: string) {
     }
   }
 
-  return { workspace, busy, online, error, sync, persist, resolve };
+  async function restoreDeleted(id:string,input:NoteInput,revision:number){
+    try{
+      if(!navigator.onLine||running.current)throw new Error('Wait for notes to sync before restoring.');
+      const saved=await request<Note>('notes/'+encodeURIComponent(id)+'/restore','POST',{...input,revision});
+      const local=await notesWorkspace(account,current=>replaceSaved(current,id,saved));
+      if(mounted.current)setWorkspace(local);
+      void sync();return true;
+    }catch(failure){if(mounted.current)setError(issue(failure));return false;}
+  }
+
+  return { workspace, busy, online, error, sync, persist, resolve, restoreDeleted };
 }

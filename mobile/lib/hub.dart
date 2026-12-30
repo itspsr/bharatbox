@@ -5,19 +5,49 @@ const hubPage=r'''<!doctype html><html lang="en"><meta charset="utf-8"><meta nam
 <style>
 *{box-sizing:border-box}body{background:#0c1918;color:#e8f6ef;font:16px/1.55 system-ui;margin:auto;padding:4vw;max-width:980px}header,nav,.file{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header b{font-size:22px}small,a{color:#99e6be}section{margin:32px 0;background:#16332d;padding:clamp(18px,4vw,42px);border-radius:24px}h1{font-size:clamp(30px,6vw,54px);letter-spacing:-.05em;margin:0}button,input,.pick{font:inherit;background:#a3efc2;color:#11251e;border:0;border-radius:12px;padding:12px 16px;font-weight:650;cursor:pointer}input[type=search]{min-width:0;width:100%;background:#1c312e;color:white}button:disabled{opacity:.5}nav{justify-content:flex-start}.file{border-bottom:1px solid #34504a;padding:15px 0}.file span{flex:1;min-width:140px;overflow-wrap:anywhere}progress{accent-color:#86e7b1;width:100%}#msg{overflow-wrap:anywhere}video,img{width:100%;max-height:50vh;object-fit:contain}dialog{width:min(800px,95vw);background:#162f29;border:none;border-radius:14px}dialog::backdrop{background:#000c}
 </style>
-<header><b>BharatBox</b><small>POCKET SERVER 3.2 · LOCAL WI-FI</small></header>
+<header><b>BharatBox</b><small>POCKET SERVER · LOCAL WI-FI</small></header>
 <section><h1>Storage Hub</h1><p id="usage">Connecting to your phone…</p>
+<div id="vitals" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:16px"></div>
 <nav><button id="add">Upload files</button><button id="tree">Upload folder</button><button id="refresh">Refresh</button></nav>
 <input id="files" type="file" multiple hidden><input id="folder" type="file" webkitdirectory multiple hidden>
 <p id="msg" role="status">512 MiB per file · Keep this tab open while uploading.</p><progress id="bar" hidden></progress>
 <small>Private link · Local HTTP is unencrypted. Stop the receiver when finished.</small></section>
 <input id="query" type="search" aria-label="Search files and folders" placeholder="Search files and folders">
+<section id="mediaSection" hidden><h2>Media</h2><div id="mediaGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px"></div></section>
 <div id="list"></div><dialog><button id="close">Close</button><div id="media"></div></dialog>
 <script>
 const el=id=>document.getElementById(id),base=location.pathname;
 const size=n=>(n/1048576).toFixed(1)+' MiB';
+async function pollVitals(){
+ const panel=el('vitals');
+ try{
+  const response=await fetch(base+'/vitals',{cache:'no-store'});
+  if(!response.ok)throw Error();
+  const data=await response.json();
+  panel.replaceChildren(...Object.entries(data).map(([name,value])=>{
+   const cell=document.createElement('small');
+   cell.textContent=name+' · '+value;
+   return cell;
+  }));
+ }catch{panel.textContent='Vitals offline';}
+ setTimeout(pollVitals,4000);
+}
+pollVitals();
 let entries=[];
 function render(){
+ const grid=el('mediaGrid');grid.replaceChildren();
+ const media=entries.filter(f=>f.type);
+ el('mediaSection').hidden=!media.length;
+ for(const f of media){
+  const card=document.createElement('button');card.style.cssText='padding:6px;text-align:left';
+  const node=document.createElement(f.type.startsWith('video')?'video':'img');
+  node.src=base+'/item/'+f.id+'?view=1';node.preload='metadata';node.loading='lazy';
+  node.style.cssText='width:100%;height:110px;object-fit:cover;border-radius:8px';
+  const cap=document.createElement('small');cap.textContent=f.name.split('/').pop();
+  card.append(node,cap);
+  card.onclick=()=>{const view=document.createElement(f.type.startsWith('video')?'video':'img');view.controls=true;view.src=node.src;el('media').replaceChildren(view);document.querySelector('dialog').showModal()};
+  grid.append(card);
+ }
  const list=el('list');list.replaceChildren();
  const found=entries.filter(f=>f.name.toLowerCase().includes(el('query').value.toLowerCase()));
  if(!found.length)list.textContent='No matching files.';
@@ -66,7 +96,7 @@ document.querySelector('dialog').onclose=()=>el('media').replaceChildren();
 refresh();
 </script></html>''';
 
-String pocketName(File file)=>file.path.contains('/pocket/Shared/')?file.uri.pathSegments.last:file.uri.pathSegments.last.replaceFirst(RegExp(r'^[a-zA-Z0-9_-]{12}_'),'');
+String pocketName(File file)=>file.path.contains('/pocket/Shared/')?file.uri.pathSegments.last:file.uri.pathSegments.last.replaceFirst(RegExp(r'^(?:[a-f0-9]{64}|[a-zA-Z0-9_-]{12})_'),'');
 String _mime(String name)=>const {
   'jpg':'image/jpeg','jpeg':'image/jpeg','png':'image/png','webp':'image/webp',
   'mp4':'video/mp4','webm':'video/webm'
@@ -76,17 +106,34 @@ Future<void> _mirror(File file,Directory? second,bool Function() active) async {
   if(second==null)return;
   if(!await second.exists())throw StateError('Missing second drive');
   final tag=base64Url.encode(_bytes(9));
+  final baseName=file.uri.pathSegments.last;
+  final mirrorName=RegExp(r'^[a-f0-9]{64}_').hasMatch(baseName)?baseName:'${tag}_${pocketName(file)}';
+  final target=File('${second.path}/$mirrorName');
+  final type=await FileSystemEntity.type(target.path,followLinks:false);
+  if(type!=FileSystemEntityType.notFound){
+    if(type==FileSystemEntityType.file&&await target.length()==await file.length()){
+      final original=await hashes.sha256.bind(file.openRead()).single;
+      final existing=await hashes.sha256.bind(target.openRead()).single;
+      if(original==existing)return;
+    }
+    throw StateError('Second drive already has a different copy');
+  }
   final tmp=File('${second.path}/.$tag.part');
   await tmp.create(exclusive:true);
   try{
-    await file.openRead().map((chunk){
-      if(!active())throw StateError('Stopped');
-      return chunk;
-    }).pipe(tmp.openWrite());
+    final out=await tmp.open(mode:FileMode.write);
+    try{
+      await for(final chunk in file.openRead()){
+        if(!active())throw StateError('Stopped');
+        await out.writeFrom(chunk);
+      }
+      await out.flush();
+    }finally{await out.close();}
     final a=await hashes.sha256.bind(file.openRead()).single;
     final b=await hashes.sha256.bind(tmp.openRead()).single;
     if(a!=b||!active())throw StateError('Copy incomplete');
-    await tmp.rename('${second.path}/${tag}_${pocketName(file)}');
+    if(await FileSystemEntity.type(target.path,followLinks:false)!=FileSystemEntityType.notFound)throw StateError('Second drive destination changed');
+    await tmp.rename(target.path);
   }finally{if(await tmp.exists())await tmp.delete();}
 }
 
@@ -108,9 +155,50 @@ extension _Browser on PocketInbox {
         out.headers.set('X-Content-Type-Options','nosniff');
         out.headers.set('X-Frame-Options','DENY');
         if(!active()||!(path==base||path.startsWith('$base/'))){out.statusCode=404;return;}
+        if(!requireRole(request))return;
+        final role=roleFor(request);
+        if(request.method=='GET'&&path=='$base/api/vitals'){
+          out.headers.contentType=ContentType.json;
+          out.write(jsonEncode({'vitals':_live,'received':received,'total':total}));
+          return;
+        }
+        if(request.method=='POST'&&path=='$base/mcp'){
+          if(role!='owner'){out.statusCode=403;return;}
+          final body=await utf8.decoder.bind(request).join();
+          final rpc=jsonDecode(body) as Map<String,dynamic>;
+          final method=rpc['method'];
+          Object? result;
+          if(method=='tools/list'){
+            result={'tools':[
+              {'name':'bharatbox_vitals','description':'Live phone vitals from Pocket Server','inputSchema':{'type':'object','properties':{}}},
+              {'name':'bharatbox_files','description':'List Pocket inbox file names and sizes','inputSchema':{'type':'object','properties':{}}},
+            ]};
+          }else if(method=='tools/call'){
+            final name=(rpc['params'] as Map?)?['name'];
+            if(name=='bharatbox_vitals'){
+              result={'content':[{'type':'text','text':jsonEncode(_live)}]};
+            }else if(name=='bharatbox_files'){
+              final names=<String>[];
+              await for(final f in directory.list(recursive:true,followLinks:false)){
+                if(f is File&&!f.uri.pathSegments.last.startsWith('.'))names.add('${pocketName(f)} · ${await f.length()} bytes');
+              }
+              result={'content':[{'type':'text','text':names.join('\n')}]};
+            }else{out.statusCode=400;return;}
+          }else if(method=='initialize'){
+            result={'protocolVersion':'2024-11-05','serverInfo':{'name':'bharatbox-pocket','version':'1.0'},'capabilities':{'tools':{}}};
+          }else{out.statusCode=400;return;}
+          out.headers.contentType=ContentType.json;
+          out.write(jsonEncode({'jsonrpc':'2.0','id':rpc['id'],'result':result}));
+          return;
+        }
         if(request.method=='GET'&&path==base){
           out.headers.contentType=ContentType.html;
           out.write(hubPage);
+          return;
+        }
+        if(request.method=='GET'&&path=='$base/vitals'){
+          out.headers.contentType=ContentType.json;
+          out.write(jsonEncode(_live));
           return;
         }
         if(!await directory.exists()||!active()){out.statusCode=503;return;}
@@ -158,9 +246,10 @@ extension _Browser on PocketInbox {
           return;
         }
         if(request.method!='POST'||path!='$base/upload'){out.statusCode=404;return;}
+        if(role!='owner'){out.statusCode=403;return;}
         if(writing){out.statusCode=409;return;}
         final length=request.contentLength;
-        if(length<1||length>pocketLimit){out.statusCode=413;return;}
+        if(length<1||length>pocketBrowserLimit){out.statusCode=413;return;}
         final parts=Uri.decodeComponent(request.headers.value('X-Pocket-Name')??'').split('/').map(_safeName).toList();
         if(parts.length>24){out.statusCode=400;return;}
         writing=true;
@@ -177,8 +266,28 @@ extension _Browser on PocketInbox {
           final tmp=File('${directory.path}/.${base64Url.encode(_bytes(9))}.part');
           await tmp.create(exclusive:true);
           try{
-            await request.cast<List<int>>().timeout(const Duration(seconds:60)).pipe(tmp.openWrite());
-            if(await tmp.length()!=length||!active()||await dest.exists())throw StateError('Interrupted');
+            final sink=await tmp.open(mode:FileMode.write);
+            try{
+              var written=0,nextCheck=4*1024*1024;
+              await for(final bytes in request.timeout(const Duration(seconds:60))){
+                if(!active() || written+bytes.length>length)throw StateError('Interrupted');
+                if(written+bytes.length>=nextCheck){
+                  if((ready!=null&&!await ready!())||
+                      (space!=null&&await space!()<length-written+16777216)){
+                    out.statusCode=507;
+                    return;
+                  }
+                  nextCheck=written+bytes.length+4*1024*1024;
+                }
+                if(!active())throw StateError('Stopped');
+                await sink.writeFrom(bytes);
+                written+=bytes.length;
+              }
+              await sink.flush();
+            }finally{await sink.close();}
+            if(await tmp.length()!=length||!active()||(ready!=null&&!await ready!())||
+                await FileSystemEntity.type(dest.path,followLinks:false)!=FileSystemEntityType.notFound||
+                !active())throw StateError('Interrupted');
             await tmp.rename(dest.path);
             try{
               await _mirror(dest,second,active);

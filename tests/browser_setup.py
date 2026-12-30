@@ -325,6 +325,30 @@ def check_pages(page, base, width):
     print(f"Setup pages passed at {width}px")
 
 
+
+def check_tv(tab, base):
+    from io import BytesIO
+    from PIL import Image
+
+    tab.goto(base + '/tv.html')
+    samples = []
+    for width, fmt in enumerate(('PNG', 'JPEG', 'WEBP'), start=40):
+        image = BytesIO()
+        Image.new('RGB', (width, 28), (235, 115, 17)).save(image, format=fmt)
+        samples.append(dict(name='family.' + fmt, mimeType='image/' + fmt.lower(), buffer=image.getvalue()))
+    samples.append(dict(name='missing.png', mimeType='image/png', buffer=b'Not an image'))
+    tab.locator('input').set_input_files(samples)
+    canvas = tab.locator('canvas')
+    for width in (40, 41, 42):
+        expect(canvas).to_have_attribute('width', str(width))
+        assert canvas.evaluate("el=>el.getContext('2d').getImageData(1,1,1,1).data[0]>200")
+        tab.locator('#next').click()
+    expect(canvas).to_have_attribute('aria-label', 'Photo unavailable')
+    tab.keyboard.press('ArrowLeft')
+    expect(canvas).to_have_attribute('width', '42')
+    print('PASS TV photo formats, invalid image and keyboard navigation')
+
+
 with ThreadingHTTPServer(("127.0.0.1", 0), partial(ProjectHandler, directory=str(__import__("pathlib").Path(__file__).resolve().parents[1]/"docs"))) as server:
     Thread(target=server.serve_forever, daemon=True).start()
     with sync_playwright() as playwright:
@@ -350,5 +374,6 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(ProjectHandler, directory=str
         for viewport in (360, 768, 1440):
             landing(tab, f"http://127.0.0.1:{server.server_port}", viewport)
             check_pages(tab, f"http://127.0.0.1:{server.server_port}", viewport)
+        check_tv(tab, f"http://127.0.0.1:{server.server_port}")
         browser.close()
     server.shutdown()

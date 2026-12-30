@@ -1,0 +1,9 @@
+:8082 {
+    @share path /share /album /_next/static/* /icons/* /api/public/shares /api/public/shares/* /api/public/albums /api/public/albums/*
+    handle @share {
+        reverse_proxy web:8080
+    }
+    handle {
+        respond "Not found" 404
+    }
+}

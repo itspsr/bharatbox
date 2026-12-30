@@ -1,4 +1,8 @@
+import {validAccountEmail} from './input-shapes';
+import { limits,retain,archiveLimits,exportedSequences,confirmExport } from './maintenance';
+import {recordVaultRequest} from './vault-audit';
 import 'reflect-metadata';
+import {VideoController} from './video';
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, HttpException, Module, NotFoundException, Param, Patch, Post, Put, Query, StreamableFile, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ApiBody, ApiCookieAuth, ApiOperation, ApiResponse, DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -8,6 +12,10 @@ import * as storage from './storage';
 import type { Pool, PoolClient } from 'pg';
 import * as auth from './auth';
 import * as admin from './admin';
+import {deviceLabel,healthReport} from './health-report';
+import {hostState,setSchedule,enqueueHost,parseHostRequest} from './host-operations';
+import {healthPolicy,saveHealthPolicy} from './health-policy';
+import {createDavCredential,davCredentials,webdav,webdavRateLimit} from './webdav';
 import * as drive from './drive';
 import { parentId, requiredId } from './drive';
 import { account, cookie, cookieOptions, db, publicOrigin, sessionToken } from './request-auth';
@@ -36,16 +44,16 @@ const credentialsSchema = {
 function credentials(body: Record<string, unknown> | undefined) {
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
   const password = body?.password;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
+  if (!validAccountEmail(email) ||
       typeof password !== 'string' || password.length < 12 || password.length > 128) {
     throw new BadRequestException('Enter a valid email and a password of 12–128 characters.');
   }
   return { email, password };
 }
 
-async function createSession(database: Pool | PoolClient, id: string) {
+async function createSession(database: Pool | PoolClient, id: string, agent?:string) {
   const value = token();
-  await database.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)', [digest(value), id, new Date(Date.now() + 7 * day)]);
+  await database.query('INSERT INTO sessions (token_hash,user_id,expires_at,device_label,last_seen_at) VALUES ($1,$2,$3,$4,now())', [digest(value), id, new Date(Date.now() + 7 * day),deviceLabel(agent)]);
   return value;
 }
 
@@ -85,11 +93,11 @@ class BharatBoxController {
 
   @Post('auth/signup')
   @ApiBody({ schema: credentialsSchema })
-  async signup(@Body() body: Record<string, unknown>, @Res({ passthrough: true }) res: Response) {
+  async signup(@Req() req:Request,@Body() body: Record<string, unknown>, @Res({ passthrough: true }) res: Response) {
     const { email, password } = credentials(body);
     const result = await db.query('INSERT INTO users (email, password_hash, quota_bytes) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id', [email, await hashPassword(password), admin.signupQuota(process.env.DEFAULT_QUOTA_GIB)]);
     if (!result.rowCount) throw new ConflictException('Account already exists');
-    writeSessionCookie(res, await createSession(db, result.rows[0].id));
+    writeSessionCookie(res, await createSession(db, result.rows[0].id,req.get('User-Agent')));
     return { email };
   }
 
@@ -108,7 +116,7 @@ class BharatBoxController {
   @ApiBody({ schema: { ...credentialsSchema, properties: { ...credentialsSchema.properties, code: codeField } } })
   @ApiResponse({ status: 401, description: 'Invalid credentials or verification code. A missing factor returns SECOND_FACTOR_REQUIRED.' })
   @HttpCode(200)
-  async login(@Body() body: Record<string, unknown>, @Res({ passthrough: true }) res: Response) {
+  async login(@Req() req:Request,@Body() body: Record<string, unknown>, @Res({ passthrough: true }) res: Response) {
     const { email, password } = credentials(body);
     enforceAccountLoginLimit(email);
     const result = await db.query('SELECT id, password_hash FROM users WHERE email = $1', [email]);
@@ -121,7 +129,7 @@ class BharatBoxController {
       if (upgradedHash) {
         await tx.query('UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash = $3', [upgradedHash, user.id, user.password_hash]);
       }
-      return createSession(tx, user.id);
+      return createSession(tx, user.id,req.get('User-Agent'));
     });
     writeSessionCookie(res, value);
     return { email };
@@ -168,11 +176,18 @@ class BharatBoxController {
   async sessions(@Req() req: Request) {
     const { id } = await account(req);
     const result = await db.query(
-      `SELECT id, created_at AS "createdAt", expires_at AS "expiresAt", token_hash = $2 AS current
+      `SELECT id, created_at AS "createdAt", expires_at AS "expiresAt", device_label AS device, last_seen_at AS "lastSeenAt", token_hash = $2 AS current
        FROM sessions WHERE user_id = $1 AND expires_at > now() ORDER BY created_at DESC, id`,
       [id, sessionToken(req)],
     );
     return result.rows;
+  }
+
+  @Delete('auth/sessions')
+  @HttpCode(204)
+  async revokeOthers(@Req() req:Request){
+    const {id}=await account(req);
+    await db.query('DELETE FROM sessions WHERE user_id=$1 AND token_hash<>$2',[id,sessionToken(req)]);
   }
 
   @Delete('auth/sessions/:sessionId')
@@ -192,6 +207,91 @@ class BharatBoxController {
   @Get('account')
   async me(@Req() req: Request) {
     return account(req);
+  }
+
+  @Get('auth/webdav')
+  async webdavKeys(@Req() req:Request){return davCredentials((await account(req)).id);}
+  @Post('auth/webdav')
+  async webdavCreate(@Req() req:Request,@Body() body:{label?:string;strictCase?:boolean}){return createDavCredential((await account(req)).id,body?.label,body?.strictCase);}
+  @Delete('auth/webdav/:id')
+  @HttpCode(204)
+  async webdavRevoke(@Req() req:Request,@Param('id') id:string){
+    await db.query('DELETE FROM webdav_credentials WHERE owner_id=$1 AND id=$2',[(await account(req)).id,requiredId(id)]);
+  }
+
+  @Get('admin/health')
+  async adminHealth(@Req() req:Request){
+    if(!(await account(req)).is_admin)throw new ForbiddenException();
+    return healthReport(db);
+  }
+
+  @Get('admin/health-policy')
+  async getHealthPolicy(@Req() req:Request){
+    if(!(await account(req)).is_admin)throw new ForbiddenException();
+    return healthPolicy(db);
+  }
+
+  @Put('admin/health-policy')
+  async putHealthPolicy(@Req() req:Request,@Body() body:unknown){
+    if(!(await account(req)).is_admin)throw new ForbiddenException();
+    return saveHealthPolicy(db,body);
+  }
+
+  @Get('admin/host-operations')
+  async hostOperations(@Req() req:Request){
+    if(!(await account(req)).is_admin)throw new ForbiddenException();
+    return hostState(db);
+  }
+
+  @Put('admin/backup-schedule')
+  async backupSchedule(@Req() req:Request,@Body() body:unknown){
+    if(!(await account(req)).is_admin)throw new ForbiddenException();
+    return setSchedule(db,body);
+  }
+
+  @Post('admin/host-operations')
+  async startHostOperation(@Req() req:Request,@Body() body:unknown){
+    if(!(await account(req)).is_admin)throw new ForbiddenException();
+    return enqueueHost(db,parseHostRequest(body));
+  }
+
+  @Get('admin/retention')
+  async retention(@Req() req:Request){
+    if(!(await account(req)).is_admin) throw new ForbiddenException();
+    return (await db.query('SELECT days,keep_count AS count,CASE WHEN prune_days IS NOT NULL AND prune_count IS NOT NULL THEN jsonb_build_object(\'days\',prune_days,\'count\',prune_count) ELSE NULL END AS prune FROM activity_policy WHERE singleton')).rows[0]??{disabled:true};
+  }
+
+  @Put('admin/retention')
+  async changeRetention(@Req() req:Request,@Body() body:unknown){
+    if(!(await account(req)).is_admin) throw new ForbiddenException();
+    if((body as {disabled?:unknown})?.disabled===true){
+      await db.query('DELETE FROM activity_policy WHERE singleton');
+      return {disabled:true};
+    }
+    const {days,count}=limits(body);
+    const prune=archiveLimits(body);
+    await db.query('INSERT INTO activity_policy(singleton,days,keep_count,prune_days,prune_count) VALUES(true,$1,$2,$3,$4) ON CONFLICT(singleton) DO UPDATE SET days=$1,keep_count=$2,prune_days=$3,prune_count=$4',[days,count,prune?.days??null,prune?.count??null]);
+    return {days,count,prune};
+  }
+
+  @Get('admin/archive')
+  async archive(@Req() req:Request,@Query('after') after='0'){
+    if(!(await account(req)).is_admin) throw new ForbiddenException();
+    if(typeof after!=='string'||!/^\d{1,19}$/.test(after)||BigInt(after)>9223372036854775807n) throw new BadRequestException();
+    return (await db.query('SELECT entry FROM activity_archive WHERE sequence>$1 ORDER BY sequence LIMIT 1000',[after])).rows.map(r=>r.entry);
+  }
+
+  @Post('admin/archive/confirm')
+  async confirmArchive(@Req() req:Request,@Body() body:unknown){
+    if(!(await account(req)).is_admin) throw new ForbiddenException();
+    const result=await confirmExport(db,exportedSequences(body));
+    return {confirmed:result.rowCount};
+  }
+
+  @Get('admin/activity')
+  async adminActivity(@Req() req:Request){
+    if(!(await account(req)).is_admin)throw new ForbiddenException();
+    return (await db.query('SELECT sequence::text,owner_id AS "accountId",category,operation,recorded_at AS "recordedAt" FROM account_activity ORDER BY sequence DESC LIMIT 1000')).rows;
   }
 
   @Get('admin/users')
@@ -214,6 +314,20 @@ class BharatBoxController {
     return admin.updateQuota(db, requiredId(id), body?.quotaBytes);
   }
 
+  @Get('workspace/search')
+  async workspaceSearch(@Req() req: Request, @Query('q') value?: string) {
+    const {id} = await account(req);
+    const term = typeof value === 'string' ? value.normalize('NFC').trim() : '';
+    if (!term || term.length > 200) throw new BadRequestException('Enter a search term up to 200 characters.');
+    const [files,notes,sheets] = await Promise.all([
+      drive.search(db,id,term,null),
+      db.query('SELECT id,title FROM notes WHERE owner_id=$1 AND deleted_at IS NULL AND strpos(lower(title),lower($2))>0 ORDER BY updated_at DESC LIMIT 10',[id,term]),
+      db.query('SELECT id,title FROM workbooks WHERE owner_id=$1 AND deleted_at IS NULL AND strpos(lower(title),lower($2))>0 ORDER BY updated_at DESC LIMIT 10',[id,term]),
+    ]);
+    return [...files.items.slice(0,10).map(item=>({kind:'file',item})),
+      ...notes.rows.map(row=>({kind:'note',...row})),...sheets.rows.map(row=>({kind:'sheet',...row}))];
+  }
+
   @Get('drive/items')
   async items(@Req() req: Request, @Query('parent') value?: string) {
     const { id } = await account(req);
@@ -226,11 +340,19 @@ class BharatBoxController {
     return drive.changeItem(db, id, requiredId(itemId), body);
   }
 
+  @Post('drive/items/:itemId/copy')
+  async copyItem(@Req() req:Request,@Param('itemId') itemId:string,@Body() body:Record<string,unknown>){
+    const {id}=await account(req);
+    const name=fileName(body?.name);
+    if(!name)throw new BadRequestException('Invalid copy name');
+    return storage.copyDriveFile(db,id,requiredId(itemId),name,body?.revision);
+  }
+
   @Post('drive/items/:itemId/trash')
   @HttpCode(204)
-  async trash(@Req() req: Request, @Param('itemId') itemId: string) {
+  async trash(@Req() req: Request, @Param('itemId') itemId: string,@Body() body?:Record<string,unknown>) {
     const { id } = await account(req);
-    await drive.trashItem(db, id, requiredId(itemId));
+    await drive.trashItem(db, id, requiredId(itemId),body?.revision);
   }
 
   @Get('drive/trash')
@@ -243,7 +365,7 @@ class BharatBoxController {
   @HttpCode(200)
   async restore(@Req() req: Request, @Param('itemId') itemId: string, @Body() body: Record<string, unknown>) {
     const { id } = await account(req);
-    return drive.restoreItem(db, id, requiredId(itemId), body?.parent);
+    return drive.restoreItem(db, id, requiredId(itemId), body?.parent,body?.revision);
   }
 
   @Get('drive/search')
@@ -332,6 +454,7 @@ class BharatBoxController {
   async downloadVersion(@Req() req: Request, @Param('fileId') fileId: string, @Param('versionId') versionId: string) {
     const { id } = await account(req);
     const { item, version } = await drive.findVersion(db, id, requiredId(fileId), requiredId(versionId));
+    await recordVaultRequest(db,id,item.name);
     const object = await storage.readObject(version.object_key);
     return attachment({ name: item.name, body: object.Body, length: object.ContentLength });
   }
@@ -353,27 +476,31 @@ class BharatBoxController {
 }
 
 let dummyHash: string;
-@Module({ controllers: [BharatBoxController, ShareController, NotesController, PhotosController, SheetsController, RemindersController, PushController] })
+@Module({ controllers: [VideoController, BharatBoxController, ShareController, NotesController, PhotosController, SheetsController, RemindersController, PushController] })
 class BharatBoxModule {}
 
 async function bootstrap() {
   admin.signupQuota(process.env.DEFAULT_QUOTA_GIB);
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   dummyHash = await hashPassword(token());
-  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push', 'sheets', 'photos', 'activity'].map(name =>
+  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push', 'sheets', 'photos', 'video', 'activity', 'host-operations', 'health-policy'].map(name =>
     readFile('apps/api/src/' + name + '.sql', 'utf8'),
   ));
   await db.query(schemas.join('\n'));
   await storage.prepareStorage();
   const app = await NestFactory.create(BharatBoxModule);
   app.setGlobalPrefix('api');
+  app.use('/api/webdav',webdavRateLimit,(req:Request,res:Response)=>void webdav(req,res));
   app.use('/api/auth/login', loginRateLimit);
   app.use('/api/auth/signup', signupRateLimit);
   app.use('/api/auth/totp', mfaRateLimit);
   app.use((req: Request, res: Response, next: (error?: unknown) => void) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin !== publicOrigin) {
+    const shareOrigin=process.env.PUBLIC_SHARE_ORIGIN;
+    const publicSharePath=/^\/api\/public\/(?:shares|albums)(?:\/|$)/.test(req.path);
+    const approvedShare=!!shareOrigin&&shareOrigin.startsWith('https://')&&req.headers.origin===shareOrigin&&publicSharePath;
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin !== publicOrigin && !approvedShare) {
       res.status(403).json({ message: 'Invalid request origin' });
       return;
     }
@@ -403,6 +530,7 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, config));
   app.enableShutdownHooks();
   await app.listen(4000, '0.0.0.0');
+  setInterval(()=>void retain(db).catch(()=>console.error('Activity retention failed. Check administrator settings.')),3600000).unref();
 }
 
 bootstrap().catch(error => {

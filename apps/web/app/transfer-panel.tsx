@@ -1,4 +1,5 @@
 'use client';
+import {useWorkspaceText} from './workspace-language';
 
 import {useState, useRef} from 'react';
 import {request} from './api';
@@ -26,9 +27,14 @@ export function useTransfers(refresh:()=>void) {
             const data=await request<{id:string;partBytes:number}>('drive/uploads','POST',{name:file.name,bytes:file.size,parent});
             job.session={...data,name:file.name.normalize('NFC').trim(),parent_id:parent,bytes:String(file.size),parts:[]};
           }else{
-            const sessions=await request<PendingUpload[]>('drive/uploads');
+            const sessions=await request<(PendingUpload&{completed_item?:string|null})[]>('drive/uploads?id='+encodeURIComponent(job.session.id));
             const saved=sessions.find(x=>x.id===job.session?.id);
             if(!saved)throw new Error('Session unavailable. Check Drive before uploading again.');
+            if(saved.completed_item){
+              job.status='Complete';job.percent=100;paint();refresh();
+              setTimeout(()=>{queue.current=queue.current.filter(item=>item!==job);paint()},1200);
+              continue;
+            }
             job.session=saved;
           }
           await transmit(file,job.session,p=>{job.percent=p;paint()},()=>job.stop);
@@ -65,10 +71,11 @@ export function useTransfers(refresh:()=>void) {
 }
 
 export function TransferPanel({jobs,update}:Pick<ReturnType<typeof useTransfers>,'jobs'|'update'>){
+  const tr=useWorkspaceText();
   const [fold,setFold]=useState(false);
   if(!jobs.length)return null;
-  return <aside className="transfers panel" aria-label="Upload queue">
-    <button aria-expanded={!fold} onClick={()=>setFold(!fold)}>Uploads · {jobs.filter(j=>j.status==='Complete').length}/{jobs.length} {fold?'＋':'−'}</button>
+  return <aside className="transfers panel" aria-label={tr("Upload queue")}>
+    <button aria-expanded={!fold} onClick={()=>setFold(!fold)}>{tr("Uploads ·")}{" "}{jobs.filter(j=>j.status==='Complete').length}/{jobs.length} {fold?'＋':'−'}</button>
     {!fold && jobs.map((job,i)=><div key={i}>
       <strong>{job.file.name}</strong>
       <progress aria-label={job.file.name} value={job.percent} max={100}/>

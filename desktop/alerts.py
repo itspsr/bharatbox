@@ -16,6 +16,10 @@ EVENTS = {
     'space': 'Jagah kam hai. Drive check karo.',
     'update': 'Update aur backup ho gaye.',
     'rollback': 'Update ruk gaya. Pichhla version wapas aa gaya.',
+    'queue': 'Media processing is overdue. Check your server.',
+    'database': 'Database check reported a problem. Check your recovery copy.',
+    'available': 'An update is available. Verify your backup before updating.',
+    'unavailable': 'The server health report could not be reached. Check your server.',
 }
 FIELDS = {'Webhook': ('HTTPS URL',), 'Telegram': ('Bot token', 'Chat ID'),
           'Email': ('SMTP host', 'Email', 'App password', 'Recipient')}

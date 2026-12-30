@@ -4,6 +4,9 @@ import { createRequire } from 'node:module'
 import test from 'node:test'
 import vm from 'node:vm'
 import { transformSync } from 'esbuild'
+import {workspaceText} from '../apps/web/app/workspace-copy'
+import {language} from '../apps/web/app/polish-copy'
+import {gridLocale} from '../sheets/grid-locale.js'
 
 type Cell = { v?: string }
 type Sheet = { cellData?: Record<number, Record<number, Cell>> }
@@ -13,6 +16,8 @@ type Element = {
   onchange?: () => Promise<void>
   files?: File[]
   textContent?: string
+  options?: unknown[]
+  setAttribute(name:string,value:string): void
   replaceChildren(): void
 }
 
@@ -33,7 +38,7 @@ test('Sheets CSV preserves Hindi, quoted fields, line breaks and a final empty c
   }
   const elements = new Map<string, Element>()
   function element(id: string): Element {
-    if (!elements.has(id)) elements.set(id, { replaceChildren() {} })
+    if (!elements.has(id)) elements.set(id, { options:[], setAttribute() {}, replaceChildren() {} })
     return elements.get(id)!
   }
 
@@ -45,12 +50,18 @@ test('Sheets CSV preserves Hindi, quoted fields, line breaks and a final empty c
   const editor = new URL('../sheets/editor.js', import.meta.url)
   const sheetsRequire = createRequire(editor)
   const deps = new Map<string, unknown>([
+    ['../apps/web/app/workspace-copy',{workspaceText}],
+    ['../apps/web/app/polish-copy',{language}],
+    ['./grid-locale',{gridLocale}],
+    ['@univerjs/core',{LOCALE_META:{}}],
     ['papaparse', sheetsRequire('papaparse')],
     ['@univerjs/presets', {
       LocaleType: { EN_US: 'en-US' },
       createUniver: () => ({
         univerAPI: {
           disposeUnit() {},
+          loadLocales() {},
+          setLocale() {},
           createWorkbook(snapshot: Workbook) {
             opened = snapshot
             return {
@@ -75,6 +86,7 @@ test('Sheets CSV preserves Hindi, quoted fields, line breaks and a final empty c
       return deps.get(name)
     },
     document: {
+      documentElement:{lang:"en"},
       getElementById: element,
       createElement(tag: string) {
         assert.equal(tag, 'a')
@@ -85,7 +97,7 @@ test('Sheets CSV preserves Hindi, quoted fields, line breaks and a final empty c
       createObjectURL(blob: Blob) { download = blob; return 'blob:fixture' },
       revokeObjectURL() {},
     },
-    Blob, crypto, Option: class {},
+    Blob, crypto, URLSearchParams, location: {search:"",origin:"https://fixture.example"}, window: {addEventListener() {}}, Option: class {},
     confirm: () => true,
     fetch: async (url: string, options: { method: string }) => {
       assert.equal(url, '/api/sheets')

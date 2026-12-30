@@ -55,3 +55,11 @@ header .navtoggle[aria-expanded=true]+.navlinks{display:grid;gap:2px}
 @media(max-width:760px){.devices{grid-template-columns:1fr;gap:10px}.devices>div{gap:10px}.device summary{padding:14px;gap:12px;font-size:17px}.device summary svg{width:26px;height:26px;padding:9px}.device .actions{padding:12px 16px 18px}.device ol{padding-inline:35px 16px}}
 @media(max-width:480px){header .brand{font-size:16px;gap:4px}header .brand img{width:27px;height:27px}header .choices{gap:5px}header .choices select{width:90px;padding:8px 4px;height:44px}header nav{gap:5px}}
 @media(max-width:355px){header .brand img{display:none}}
+/* Defer below-fold layout on first paint. Resolve deep links and print at full height. */
+@media screen {
+  main > section.block:not(#setup) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 640px;
+  }
+  main:has(:target) > section.block:not(#setup) { content-visibility: visible; }
+}

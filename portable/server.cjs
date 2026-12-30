@@ -5,11 +5,23 @@ const path = require('node:path')
 const {createHash,randomBytes} = require('node:crypto')
 const migrate=require('./migrate.cjs')
 const {readiness}=require('./health.cjs')
+const {storageGuard,verifyVolume,verifiedFile,hashFile,writeChunk,flushDirectory}=require('./storage.cjs')
 const {createServer} = require('node:http')
 const QR = require('qrcode')
 const {spawn} = require('node:child_process')
 const root = process.env.BB_DATA || path.join(require('node:sea').isSea() ? path.dirname(process.execPath) : process.cwd(),'bharatbox_data')
-fs.mkdirSync(root,{recursive:true,mode:0o700})
+// Tray-launched servers must never initialize a fallback directory after a drive
+// disappears. Check the enrolled marker before even creating the data path.
+let storage
+try{
+ verifyVolume(root,process.env.BB_VOLUME_MARKER)
+ fs.mkdirSync(root,{recursive:true,mode:0o700})
+ storage=storageGuard(root,process.env.BB_VOLUME_MARKER)
+ storage.check()
+}catch{
+ console.error('BB_STORAGE: Original enrolled storage is unavailable. Reconnect it before starting.')
+ process.exit(1)
+}
 if(process.argv.includes('--dry-run')){
  console.log(JSON.stringify(migrate(root,{dry:true})))
  process.exit(0)
@@ -32,6 +44,8 @@ const token = () => randomBytes(24).toString('hex')
 const admin = token()
 const fileKey = hash => require('node:crypto').createHmac('sha256',admin).update(hash).digest('hex')
 const jobs = new Map()
+const resumeAge=7*86400000
+const transientAge=3600000
 const port = Number(process.env.BB_PORT || 8754)
 const local = 'http://127.0.0.1:'+port
 const network=require('./network.cjs')
@@ -47,7 +61,7 @@ body{margin:auto;max-width:900px;padding:5vw;background:#f4faf7;color:#0b392f;fo
 section{background:white;border:1px solid #cedeD7;border-radius:20px;padding:24px;margin:20px 0}h1{line-height:1.1;font-size:clamp(32px,5vw,60px);letter-spacing:-.045em}
 button,input{font:inherit;padding:12px;max-width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #789789}button{background:#0b392f;color:white;cursor:pointer}
 #list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:16px}a{overflow-wrap:anywhere;color:inherit}img{width:100%;max-width:320px;aspect-ratio:1;object-fit:cover;border-radius:12px}progress{accent-color:#147453;width:100%}details{padding:16px 0;border-bottom:1px solid #daebe2}summary{font-weight:bold;cursor:pointer}textarea{width:100%;box-sizing:border-box;font:inherit;padding:12px}#sheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}#sheet input{min-width:0}input,button{margin:3px 0}button:hover{background:#145744}#code img{object-fit:contain}body{overflow-wrap:anywhere}#live input,button{min-width:0;max-width:100%}#lang{padding:8px;border-radius:10px}#review figure{margin:12px 0}#review img{object-fit:contain}#list a{padding:10px;background:#eff7f4;border-radius:12px}button:focus-visible{outline:3px solid #f49a30}</style>
-<b>◈ BharatBox · 3.0 development preview</b>
+<b>◈ BharatBox · 3.1 Smart Family Cloud Beta</b>
 <select id="lang" aria-label="Language"><option>हिन्दी</option><option selected>English</option><option>தமிழ்</option><option>తెలుగు</option><option>मराठी</option><option>বাংলা</option><option>ગુજરાતી</option><option>Hinglish</option></select><h1 id="title">Photo Drop</h1><div id="health"></div>
 <section id="host" hidden>${process.env.BB_PI==='1'?'<details open id="piWelcome"><summary>First time on Pi?</summary><ol><li>Set up your Pi desktop and connect both devices to the same Wi-Fi.</li><li>Select Show QR. Open BharatBox on your phone and choose Scan server QR.</li><li>Send one photo. Open it in Drive on the Pi, then stop sharing.</li></ol></details>':''}<b>1 · Connect a phone</b><p>2 · On your home Wi-Fi, choose Scan server QR in the phone app. Only share this ten-minute invitation with the intended sender.</p>
 <select id="network" aria-label="Wi-Fi address"><option value="">Wi-Fi / Hotspot</option></select> <button id="pair">QR dikhao</button> <button id="stop">Sharing band karo</button><div id="code"></div>
@@ -161,24 +175,62 @@ el('send').onclick=async()=>{
 }
 ${typeof BB_TOOLS==='string'?BB_TOOLS:''}
 </script></html>`
+const busy = new Set()
 function cleanParts(){
- const cutoff=Date.now()-3600000
+ if(!storage.available())return
+ const now=Date.now()
+ const pending=db.prepare('SELECT id,updated FROM pending').all()
+ const retained=new Set(pending.filter(row=>now-row.updated<=resumeAge||busy.has(row.id)).map(row=>row.id))
  for(const entry of fs.readdirSync(root,{withFileTypes:true})){
   if(!entry.isFile()||!/^([a-f0-9]{48})[.]part$/.test(entry.name))continue
-  const file=path.join(root,entry.name)
-  if(fs.statSync(file).mtimeMs<cutoff&&!busy.has(entry.name.slice(0,48)))fs.rmSync(file,{force:true})
+  const id=entry.name.slice(0,48),file=path.join(root,entry.name)
+  if(!retained.has(id)&&!busy.has(id)&&fs.statSync(file).mtimeMs<now-transientAge){
+   storage.check();fs.rmSync(file,{force:true})
+  }
  }
- db.prepare('DELETE FROM pending WHERE updated<?').run(cutoff)
+ for(const row of pending)if(!retained.has(row.id)){
+  storage.check();db.prepare('DELETE FROM pending WHERE id=?').run(row.id)
+ }
+ for(const [id,j] of jobs)if(!busy.has(id)&&now-j.updated>transientAge)jobs.delete(id)
 }
-setInterval(()=>{
- cleanParts()
- for(const [id,j] of jobs)if(Date.now()-j.updated>3600000){
-  if(fs.existsSync(j.file))fs.rmSync(j.file,{force:true})
-  jobs.delete(id)
- }
-},60000).unref()
-const busy = new Set()
+// A completed job does not consume a transfer slot. Retain only a bounded
+// number of recent receipts for response-loss retries within this session.
+function pruneReceipts(){
+ const completed=[...jobs].filter(([,j])=>j.finished)
+ for(const [id] of completed.slice(0,Math.max(0,completed.length-500)))jobs.delete(id)
+}
+setInterval(()=>{try{cleanParts()}catch{console.error('BB_STORAGE: Backup cleanup postponed.')}},60000).unref()
 cleanParts()
+function commitUpload(job,id,hash){
+ storage.check()
+ const dest=path.join(root,hash),part=job.file
+ const existing=fs.lstatSync(dest,{throwIfNoEntry:false})
+ job.duplicate=Boolean(existing)
+ if(existing){
+  // Never discard a good incoming file because an old object with the same
+  // hash-shaped name is corrupt, truncated, or a link.
+  if(!verifiedFile(dest,job.size,hash))return false
+ }else{
+  // A hash-verified part has already been flushed. Keep its pending record
+  // until the SQLite transaction commits, so a restart can finish the index.
+  if(!verifiedFile(part,job.size,hash))return false
+  storage.check();fs.renameSync(part,dest)
+ }
+ storage.check();flushDirectory(root)
+ storage.check()
+ db.exec('BEGIN IMMEDIATE')
+ try{
+  if(db.prepare('INSERT OR IGNORE INTO photos VALUES(?,?,?,?)').run(hash,job.name,job.size,Date.now()).changes)
+   db.prepare('INSERT INTO search VALUES(?,?)').run(job.name,hash)
+  db.prepare('DELETE FROM pending WHERE id=?').run(id)
+  db.exec('COMMIT')
+ }catch(e){db.exec('ROLLBACK');throw e}
+ if(existing&&fs.existsSync(part)){
+  storage.check();fs.unlinkSync(part)
+ }
+ job.finished=true
+ return true
+}
 async function handle(req,res){
  const url=new URL(req.url,local)
  let p=url.pathname
@@ -206,11 +258,12 @@ async function handle(req,res){
   return json({qr:await QR.toDataURL(remote+'/shared#'+access,{width:320})})
  }
  if(p==='/api/health'||p==='/health'){
-  const issue=readiness(db,root)
+  const issue=storage.available()?readiness(db,root):'BB_STORAGE'
   if(issue){res.statusCode=503;return json({ok:false,code:issue})}
   return json({ok:true})
  }
  if(p==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(page)}
+ if(!storage.available())return fail(503)
  const api=p.startsWith('/api/drive/')
  if(api&&!owner)return fail(401)
  const part=api&&p.match(/^\/api\/drive\/uploads\/([a-f0-9]{48})\/parts\/([1-9][0-9]*)$/)
@@ -277,6 +330,7 @@ async function handle(req,res){
  let n=0;const chunks=[]
  for await(const chunk of req){n+=chunk.length;if(n>2097152)return fail(413);chunks.push(chunk)}
  const buf=Buffer.concat(chunks)
+ if(!storage.available())return fail(503)
  if(owner&&/^\/(trash|restore)\/[0-9a-f]{64}$/.test(p)){
   const hash=p.split('/')[2]
   const row=db.prepare('SELECT name FROM photos WHERE hash=?').get(hash)
@@ -297,7 +351,7 @@ async function handle(req,res){
   const data=JSON.parse(buf)
   if(api&&(data.parent||data.fileId||data.resume))return fail(400)
   const {name,sha,resume}=data,size=api?data.bytes:data.size
-  if(typeof name!=='string'||name.length>200||!name||/[\x00-\x1f/\\]/.test(name)||(!owner&&!/^.+\.(jpe?g|png|webp|mp4)$/i.test(name))||!Number.isSafeInteger(size)||size<1||size>(owner&&name.endsWith(".bbvault")?4295000000:1e9)||jobs.size>=500)return fail(400)
+  if(typeof name!=='string'||name.length>200||!name||/[\x00-\x1f/\\]/.test(name)||(!owner&&!/^.+\.(jpe?g|png|webp|mp4)$/i.test(name))||!Number.isSafeInteger(size)||size<1||size>(owner&&name.endsWith(".bbvault")?4295000000:1e9)||(!resume&&[...jobs.values()].filter(j=>!j.finished).length>=500))return fail(400)
   if(sha!==undefined&&(typeof sha!=='string'||!/^[a-f0-9]{64}$/.test(sha)))return fail(400)
   if(resume!==undefined&&(!sha||typeof resume!=='string'||!/^[a-f0-9]{48}$/.test(resume)))return fail(400)
   const id=resume||token(),file=path.join(root,id+'.part')
@@ -305,16 +359,32 @@ async function handle(req,res){
   let offset=0
   if(resume){
    const row=db.prepare('SELECT * FROM pending WHERE id=?').get(id)
-   if(!row||row.name!==name||row.size!==size||row.sha!==sha||busy.has(id)||Date.now()-row.updated>3600000)return fail(409)
+   if(!row||row.name!==name||row.size!==size||row.sha!==sha||busy.has(id)||Date.now()-row.updated>resumeAge)return fail(409)
    busy.add(id)
    try{
-    if(fs.existsSync(file)){
-     if(!fs.lstatSync(file).isFile())return fail(409)
-     for await(const part of fs.createReadStream(file)){digest.update(part);offset+=part.length}
+    if(fs.lstatSync(file,{throwIfNoEntry:false})){
+     offset=hashFile(file,digest)
+     if(offset>size)return fail(409)
+    }else if(fs.lstatSync(path.join(root,sha),{throwIfNoEntry:false})){
+     // Power loss may occur between file rename and database commit.
+     if(!verifiedFile(path.join(root,sha),size,sha))return fail(409)
+     const recovered={file,size,name}
+     if(!commitUpload(recovered,id,sha))return fail(409)
+     jobs.set(id,{...recovered,key:req.headers.authorization,offset:size,finished:true,updated:Date.now()})
+     pruneReceipts()
+     return json({id,partBytes:2097152})
     }
-    if(offset>=size)return fail(409)
+    if(offset===size){
+     if(digest.digest('hex')!==sha)return fail(422)
+     const recovered={file,size,name}
+     if(!commitUpload(recovered,id,sha))return fail(409)
+     jobs.set(id,{...recovered,key:req.headers.authorization,offset:size,finished:true,updated:Date.now()})
+     pruneReceipts()
+     return json({id,partBytes:2097152})
+    }
    }finally{busy.delete(id)}
   }
+  storage.check()
   if(sha)db.prepare('INSERT OR REPLACE INTO pending VALUES(?,?,?,?,?)').run(id,name,size,sha,Date.now())
   jobs.set(id,{api,updated:Date.now(),name,size,sha,key:req.headers.authorization,offset,digest,file})
   if(api)res.statusCode=201
@@ -326,10 +396,12 @@ async function handle(req,res){
    if(job.offset!==(Number(part[2])-1)*2097152||!n||n!==Math.min(2097152,job.size-job.offset))return fail(409)
    const disk=fs.statfsSync(root)
    if(disk.bavail*disk.bsize<n+100000000)return fail(507)
-   fs.writeFileSync(job.file,buf,{flag:job.offset?'a':'wx',flush:true,mode:0o600})
+   storage.check()
+   try{writeChunk(job.file,job.offset,buf)}catch(e){jobs.delete(id);throw e}
    job.digest.update(buf)
    job.offset+=n
    job.updated=Date.now()
+   if(job.sha)db.prepare('UPDATE pending SET updated=? WHERE id=?').run(job.updated,id)
    return fail(204)
   }
   if(!finish||job.offset!==job.size||n)return fail(409)
@@ -341,30 +413,27 @@ async function handle(req,res){
  if(disk.bavail*disk.bsize<n+100000000)return fail(507)
  busy.add(id)
  try{
-  if(!api){fs.writeFileSync(job.file,buf,{flag:job.offset?'a':'wx',flush:true,mode:0o600});job.digest.update(buf)}
+  storage.check()
+  if(!api){writeChunk(job.file,job.offset,buf);job.digest.update(buf)}
   if(job.offset+n===job.size){
-   const hash=job.digest.digest('hex'), dest=path.join(root,hash)
-   db.prepare('DELETE FROM pending WHERE id=?').run(id)
-   if(job.sha&&job.sha!==hash){fs.unlinkSync(job.file);jobs.delete(id);return fail(422)}
-   job.duplicate=fs.existsSync(dest)
-   if(job.duplicate)fs.unlinkSync(job.file)
-   else fs.renameSync(job.file,dest)
-   db.exec('BEGIN IMMEDIATE')
-   try{
-    if(db.prepare('INSERT OR IGNORE INTO photos VALUES(?,?,?,?)').run(hash,job.name,job.size,Date.now()).changes)
-     db.prepare('INSERT INTO search VALUES(?,?)').run(job.name,hash)
-    db.exec('COMMIT')
-    if(api){res.statusCode=201;job.result={id:hash,name:job.name,bytes:String(job.size)};return json(job.result)}
-   }catch(e){db.exec('ROLLBACK');throw e}
+   const hash=job.digest.digest('hex')
+   if(job.sha&&job.sha!==hash){
+    storage.check();fs.unlinkSync(job.file)
+    db.prepare('DELETE FROM pending WHERE id=?').run(id)
+    jobs.delete(id);return fail(422)
+   }
+   if(!commitUpload(job,id,hash)){jobs.delete(id);return fail(409)}
+   if(api){res.statusCode=201;job.result={id:hash,name:job.name,bytes:String(job.size)};pruneReceipts();return json(job.result)}
   }
   if(job.sha)db.prepare('UPDATE pending SET updated=? WHERE id=?').run(Date.now(),id)
   job.updated=Date.now();job.offset+=n
+  pruneReceipts()
   json({offset:job.offset,duplicate:job.duplicate})
  }catch(e){jobs.delete(id);throw e}finally{busy.delete(id)}
 }
 function route(req,res){handle(req,res).catch(()=>{res.statusCode=500;res.end()})}
 const localServer=createServer(route)
-const revoke=require('./live.cjs')(localServer,db,local,admin,remote,invite)
+const revoke=require('./live.cjs')(localServer,db,local,admin,remote,invite,storage.available)
 localServer.listen(port,'127.0.0.1',()=>{
  const url=local+'/#'+admin
  if(process.env.BB_TEST==='1'&&process.env.BB_SMOKE==='1'){
@@ -390,6 +459,7 @@ if(process.env.BB_AGENT==='1'){
    if(busy.size)return
    clearInterval(drain)
    try{
+    storage.check()
     const result=db.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get()
     if(result.busy)throw Error('Busy')
     db.close()

@@ -1,0 +1,25 @@
+# Start explicitly with the share-only proxy. Do not expose the full web service.
+services:
+  share-proxy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    volumes:
+      - ./deploy/cloudflared/Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      - default
+      - share-tunnel
+  cloudflared:
+    image: ${CLOUDFLARED_IMAGE:?Select an exact supported cloudflared image tag or digest}
+    restart: unless-stopped
+    command: [tunnel, --no-autoupdate, run, --token-file, /run/secrets/tunnel_token]
+    secrets:
+      - tunnel_token
+    networks:
+      - share-tunnel
+    depends_on:
+      - share-proxy
+secrets:
+  tunnel_token:
+    file: ${BB_TUNNEL_TOKEN_FILE:?Choose a private local file outside this repository}
+networks:
+  share-tunnel:

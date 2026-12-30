@@ -91,33 +91,27 @@ def snapshots(source, drive, expected):
 
 def selection(source,drive,expected,snapshot,query,folder=None,policy='skip',chosen=None,resume=False):
     """Preview or export from an isolated verified restore. Never modify the live database."""
-    from scripts.mirror import restore
-    import tempfile,sqlite3,os,shutil
+    from scripts.mirror import snapshot_index
     if policy not in ('skip','both','overwrite'):
         raise ValueError('Conflict option check karo')
     if folder:
         dest=Path(folder).resolve(strict=True)
+        if not dest.is_dir():
+            raise ValueError('Alag folder chuno')
         for protected in (source,drive):
             if dest.is_relative_to(Path(protected).resolve()):
                 raise ValueError('Alag folder chuno')
-    with tempfile.TemporaryDirectory() as tmp:
-        stage=Path(tmp)/'snapshot'
-        restore(Path(source),Path(drive),expected,stage,snapshot)
-        db=sqlite3.connect((stage/'photos.sqlite').as_uri()+'?mode=ro&immutable=1',uri=True)
-        try:
-            db.execute('PRAGMA trusted_schema=OFF')
-            rows=[(key,name,size) for key,name,size in db.execute('SELECT hash,name,size FROM photos ORDER BY name,hash')
-                  if query.casefold() in name.casefold()]
-        finally:
-            db.close()
+    with snapshot_index(source,drive,expected,snapshot) as (db,open_file):
+        rows=[(key,name,size) for key,name,size in db.execute('SELECT hash,name,size FROM photos ORDER BY name,hash')
+              if query.casefold() in name.casefold()]
         if not folder:
             return rows
         count=0
         for key,name,size in rows:
-            if key not in chosen:
+            if key not in (chosen or set()):
                 continue
             clean=re.sub(r'[^\w .()-]','_',name)[:120].strip(' .')
-            if not clean or not re.fullmatch('[0-9a-f]{64}',key):
+            if not clean or not re.fullmatch('[0-9a-f]{64}',key) or not isinstance(size,int) or size<0:
                 raise ValueError('File naam check karo')
             target=dest/clean
             if target.is_symlink() or target.is_dir():
@@ -129,67 +123,76 @@ def selection(source,drive,expected,snapshot,query,folder=None,policy='skip',cho
                     target=dest/(target.stem+'-'+key[:12]+target.suffix)
                     if target.exists() or target.is_symlink():
                         continue
-            if resume:
-                restore_file(stage/key,target,key,size,policy=='overwrite')
-            else:
-                with tempfile.TemporaryDirectory(dir=dest) as work:
-                    pending=Path(work)/'copy'
-                    shutil.copyfile(stage/key,pending)
-                    if policy=='overwrite':
-                        os.replace(pending,target)
-                    else:
-                        os.link(pending,target)
+            restore_file(lambda:open_file(key),target,key,size,policy=='overwrite',resume=resume)
             count+=1
-        return f'{count} files restored · SHA-256 matched' if resume else f'{count} files restored'
+        return f'{count} files restored · SHA-256 matched'
 
 
-def restore_file(source,target,digest,size,overwrite=False,*,on_chunk=None):
+def restore_file(source,target,digest,size,overwrite=False,*,on_chunk=None,resume=True):
     """Use the verified source as the manifest and trust no partial bytes."""
-    import hashlib,os,stat
-    if not re.fullmatch('[0-9a-f]{64}',digest):
+    import hashlib,os,stat,tempfile
+    if not re.fullmatch('[0-9a-f]{64}',digest) or not isinstance(size,int) or size<0:
         raise ValueError('Invalid recovery entry')
     part=target.with_name('.bb-recovery-'+digest+'.part')
     flags=os.O_RDWR|getattr(os,'O_BINARY',0)|getattr(os,'O_NOFOLLOW',0)
-    try:
-        fd=os.open(part,flags|os.O_CREAT|os.O_EXCL,0o600)
-    except FileExistsError:
-        meta=part.lstat()
-        if not stat.S_ISREG(meta.st_mode) or meta.st_nlink!=1 or getattr(meta,'st_file_attributes',0)&0x400:
-            raise ValueError('Choose a private folder without links')
-        fd=os.open(part,flags)
-    block=1024*1024
-    with os.fdopen(fd,'r+b',buffering=0) as out,source.open('rb') as original:
-        if os.name=='nt':
-            import msvcrt
-            msvcrt.locking(fd,msvcrt.LK_NBLCK,1)
-        else:
-            import fcntl
-            fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        meta=os.fstat(fd)
-        if meta.st_nlink!=1 or not os.path.samestat(meta,part.lstat()) or meta.st_size>size:
-            raise ValueError('Recovery file changed')
-        offset=0
-        while True:
-            data=original.read(block)
-            if not data:break
-            prior=out.read(len(data))
-            if prior!=data:
-                if prior and prior!=data[:len(prior)]:
-                    raise ValueError('Partial copy damaged. Choose a new recovery folder.')
-                if out.write(data[len(prior):])!=len(data)-len(prior):
-                    raise OSError('Short write')
-                os.fsync(fd)
-                if on_chunk:on_chunk(offset+len(prior),len(data)-len(prior))
-            offset+=len(data)
-        out.seek(0)
-        if offset!=size or hashlib.file_digest(out,'sha256').hexdigest()!=digest:
-            raise ValueError('Checksum failed. Original unchanged.')
-    if not os.path.samestat(meta,part.lstat()) or part.lstat().st_nlink!=1:
-        raise ValueError('Recovery file changed')
-    if overwrite:
-        os.replace(part,target)
-    elif os.name=='nt':
-        os.rename(part,target)
+    if resume:
+        try:
+            fd=os.open(part,flags|os.O_CREAT|os.O_EXCL,0o600)
+        except FileExistsError:
+            meta=part.lstat()
+            if not stat.S_ISREG(meta.st_mode) or meta.st_nlink!=1 or getattr(meta,'st_file_attributes',0)&0x400:
+                raise ValueError('Choose a private folder without links')
+            fd=os.open(part,flags)
     else:
-        os.link(part,target)
-        part.unlink()
+        fd,name=tempfile.mkstemp(prefix='.bb-export-',suffix='.part',dir=target.parent)
+        part=Path(name)
+    block=1024*1024
+    try:
+        with os.fdopen(fd,'r+b',buffering=0) as out:
+            if os.name=='nt':
+                import msvcrt
+                msvcrt.locking(fd,msvcrt.LK_NBLCK,1)
+            else:
+                import fcntl
+                fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            meta=os.fstat(fd)
+            if meta.st_nlink!=1 or not os.path.samestat(meta,part.lstat()) or meta.st_size>size:
+                raise ValueError('Recovery file changed')
+            # A dump must finish successfully before the final name is visible.
+            # Already-written data is compared to the verified input, never trusted.
+            with (source() if callable(source) else source.open('rb')) as original:
+                offset=0
+                while True:
+                    data=original.read(block)
+                    if not data:break
+                    if offset+len(data)>size:
+                        raise ValueError('Unexpected recovery size')
+                    prior=out.read(len(data))
+                    if prior!=data:
+                        if prior and prior!=data[:len(prior)]:
+                            raise ValueError('Partial copy damaged. Choose a new recovery folder.')
+                        if out.write(data[len(prior):])!=len(data)-len(prior):
+                            raise OSError('Short write')
+                        os.fsync(fd)
+                        if on_chunk:on_chunk(offset+len(prior),len(data)-len(prior))
+                    offset+=len(data)
+                out.seek(0)
+                if offset!=size or hashlib.file_digest(out,'sha256').hexdigest()!=digest:
+                    raise ValueError('Checksum failed. Original unchanged.')
+            def publish():
+                if not os.path.samestat(meta,part.lstat()) or part.lstat().st_nlink!=1 or target.is_symlink():
+                    raise ValueError('Recovery file changed')
+                if overwrite:
+                    os.replace(part,target)
+                elif os.name=='nt':
+                    os.rename(part,target)
+                else:
+                    os.link(part,target)
+                    part.unlink()
+            if os.name!='nt':
+                publish() # keep the advisory lock until publication
+        if os.name=='nt':
+            publish()
+    finally:
+        if not resume:
+            part.unlink(missing_ok=True)

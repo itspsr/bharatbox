@@ -40,14 +40,21 @@ async function folder(cookie, name, parent) {
   return (await request('drive/folders', { method: 'POST', body: { name, parent }, cookie, status: 201 })).json();
 }
 
-async function upload(cookie, { name, content, parent, fileId, backup }) {
+async function upload(cookie, { name, content, parent, fileId, backup, retryComplete }) {
   const start = await request('drive/uploads', {
     method: 'POST', body: { name, bytes: content.length, parent, fileId }, cookie, status: 201,
   });
   const { id } = await start.json();
   await request(`drive/uploads/${id}/parts/1`, { method: 'PUT', body: content, cookie, status: 204 });
   const complete = await request(`drive/uploads/${id}/complete`, { method: 'POST', cookie, backup });
-  return complete.json();
+  const result = await complete.json();
+  if (retryComplete) {
+    const retry = await request(`drive/uploads/${id}/complete`, { method: 'POST', cookie, backup });
+    assert.deepEqual(await retry.json(), result, 'completion receipt should survive a lost response');
+    const receipt = await (await request(`drive/uploads?id=${id}`, { cookie })).json();
+    assert.equal(receipt[0].completed_item, result.id);
+  }
+  return result;
 }
 
 async function bytes(path, cookie) {
@@ -92,6 +99,27 @@ test('Drive hierarchy enforces ownership, prevents cycles, and restores visibili
   assert.deepEqual((await search(owner, 'updated ROADMAP')).map(item => item.id), [file.id]);
   assert.deepEqual(await search(stranger, 'roadmap'), []);
   assert.deepEqual(await bytes(`drive/files/${file.id}`, owner), originalData);
+  // Star and undo use an owner-scoped revision. A stale tab cannot reverse a newer edit.
+  const current=(await search(owner,'updated ROADMAP'))[0];
+  await changeItem(stranger,file.id,{starred:true,revision:current.revision},404);
+  const starred=await (await changeItem(owner,file.id,{starred:true,revision:current.revision})).json();
+  assert.equal(starred.starred,true);
+  await changeItem(owner,file.id,{starred:false,revision:current.revision},409);
+  const unstarred=await (await changeItem(owner,file.id,{starred:false,revision:starred.revision})).json();
+  assert.equal(unstarred.starred,false);
+  const copyPath=`drive/items/${file.id}/copy`;
+  await request(copyPath,{method:'POST',cookie:stranger,body:{name:'Private copy.txt'},status:404});
+  await request(copyPath,{method:'POST',cookie:owner,body:{name:'../invalid'},status:400});
+  await request(copyPath,{method:'POST',cookie:owner,body:{name:'Stale copy.txt',revision:current.revision},status:409});
+  const copied=await (await request(copyPath,{method:'POST',cookie:owner,body:{name:'Separate copy.txt',revision:unstarred.revision},status:201})).json();
+  assert.notEqual(copied.id,file.id);
+  assert.deepEqual(await bytes(`drive/files/${copied.id}`,owner),originalData);
+  await request(copyPath,{method:'POST',cookie:owner,body:{name:copied.name},status:409});
+  await request(`drive/items/${copied.id}/trash`,{method:'POST',cookie:owner,body:{revision:copied.revision},status:204});
+  await request(`drive/files/${copied.id}`,{cookie:owner,status:404});
+  await request(`drive/items/${copied.id}/restore`,{method:'POST',cookie:owner,body:{revision:copied.revision},status:409});
+  await request(`drive/items/${copied.id}/restore`,{method:'POST',cookie:owner,body:{revision:copied.revision+1},status:200});
+  assert.deepEqual(await bytes(`drive/files/${copied.id}`,owner),originalData);
 
   await trash(owner, hidden.id);
   await trash(owner, original.id);
@@ -145,7 +173,7 @@ test('Drive version history keeps immutable bytes, charges retained versions, an
   {
     const content = Buffer.from('backup test');
     const first = await upload(owner, { name: 'first.jpg', content, backup: true });
-    const second = await upload(owner, { name: 'second.jpg', content, backup: true });
+    const second = await upload(owner, { name: 'second.jpg', content, backup: true, retryComplete: true });
     assert.equal(second.id, first.id);
     assert.equal(second.duplicate, true);
     assert.notEqual((await upload(owner, { name: 'manual.jpg', content })).id, first.id);

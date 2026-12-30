@@ -73,13 +73,13 @@ Open Storage Hub, choose **Backup Drive**, select your Portable data folder and 
 
 For recovery, select a different location with enough free space. The wizard restores the latest full copy to a new BharatBox-restored folder. Open a disposable file there before moving any originals. Cancel if you cannot identify the disk.
 
-For selected files, choose **Date aur files chuno**, select a snapshot, filter by name, then choose **Preview aur verify**. Select one or more files. Choose Skip to leave conflicts alone, Keep both to add a second copy, or Overwrite to replace the matching file. Export into a separate folder. Allow space for a full temporary restore on the computer. Network drives and disks without hard links may require a local destination.
+For selected files, choose **Date aur files chuno**, select a snapshot, filter by name, then choose **Preview aur verify**. Select one or more files. Choose Skip to leave conflicts alone, Keep both to add a second copy, or Overwrite to replace the matching file. Export into a separate folder. In the 3.1 candidate this streams the snapshot catalogue and selected objects instead of staging the entire snapshot. Select an independent destination with sufficient free space. Network drives and disks without hard links may require a local destination.
 
 ## Retrying a full restore in the 3.0 preview
 
 On Linux or macOS, the experimental full restore command accepts `--resume`. Choose this option only on a private computer with enough free space for the entire snapshot. It keeps readable partial files in a hidden folder next to the destination. To retry, reconnect the original drive and repeat the command with the same destination, snapshot and option. A different snapshot is rejected.
 
-The recovery folder is removed after a successful restore. If you abandon recovery, stop the process and remove only the matching partial folder after confirming its location. The desktop selection wizard still needs a full temporary copy and starts again after interruption.
+The recovery folder is removed after a successful restore. If you abandon recovery, stop the process and remove only the matching partial folder after confirming its location. The 3.1 candidate also retains validated partial selected-file exports so that the same snapshot and destination can be retried. Keep the readable partial folder private.
 
 ### Retrying a selected export in the preview
 

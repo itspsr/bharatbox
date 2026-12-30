@@ -23,6 +23,8 @@ body main :is(.tag,.sub>a:first-child){color:var(--accent)}
 body main :is(.panel,.card,article,.tile,details,.guide,.matrix,.budget,.sub table){background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:var(--radius);box-shadow:var(--shadow)}
 body main details{padding:16px 20px;margin:12px 0}
 body main summary{cursor:pointer;font-weight:650}
+body main .explore{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+body main .explore a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:9px 16px;border-radius:24px;font-size:15px;font-weight:600;text-decoration:none}
 body main .explore a,body main .picker label{background:var(--wash);color:var(--accent);border-color:var(--edge)}
 body main .picker input:checked+label{background:var(--forest);color:white}
 body main .sub{max-width:1080px;padding:clamp(40px,6vw,80px) 0}

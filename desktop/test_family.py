@@ -1,5 +1,6 @@
 import unittest
 from unittest.mock import patch
+from contextlib import contextmanager
 from family import alarm,remote
 
 class Family(unittest.TestCase):
@@ -62,14 +63,14 @@ class Selective(unittest.TestCase):
         from pathlib import Path
         from family import selection
         key=hashlib.sha256(b'file').hexdigest()
-        def restore(data,disk,expected,stage,snapshot):
-            stage.mkdir()
-            with sqlite3.connect(stage/'photos.sqlite') as db:
+        @contextmanager
+        def index(*args):
+            import io
+            with sqlite3.connect(':memory:') as db:
                 db.execute('CREATE TABLE photos(hash,name,size)')
                 db.execute('INSERT INTO photos VALUES(?,?,?)',(key,'Goa.jpg',4))
-            db.close()
-            (stage/key).write_bytes(b'file')
-        with tempfile.TemporaryDirectory() as folder,patch('scripts.mirror.restore',restore):
+                yield db,lambda digest:io.BytesIO(b'file')
+        with tempfile.TemporaryDirectory() as folder,patch('scripts.mirror.snapshot_index',index):
             dest=Path(folder)
             args=(dest/'data',dest/'disk','id','snap','goa')
             self.assertEqual(selection(*args),[(key,'Goa.jpg',4)])
@@ -91,14 +92,14 @@ class Selective(unittest.TestCase):
         from pathlib import Path
         from family import selection
         key=hashlib.sha256(b'payload').hexdigest()
-        def restore(data,disk,expected,stage,snapshot):
-            stage.mkdir()
-            with sqlite3.connect(stage/'photos.sqlite') as db:
+        @contextmanager
+        def index(*args):
+            import io
+            with sqlite3.connect(':memory:') as db:
                 db.execute('CREATE TABLE photos(hash,name,size)')
                 db.execute('INSERT INTO photos VALUES(?,?,?)',(key,'../../escape/clip.jpg',7))
-            db.close()
-            (stage/key).write_bytes(b'payload')
-        with tempfile.TemporaryDirectory() as folder,patch('scripts.mirror.restore',restore):
+                yield db,lambda digest:io.BytesIO(b'payload')
+        with tempfile.TemporaryDirectory() as folder,patch('scripts.mirror.snapshot_index',index):
             root=Path(folder)
             dest=root/'out'
             dest.mkdir()
@@ -118,7 +119,7 @@ class Selective(unittest.TestCase):
         with patch('scripts.mirror.repository',return_value=['restic']),patch('family.subprocess.check_output',return_value=json.dumps(records)):
             versions=snapshots('source','drive','id')
         self.assertEqual([v[1] for v in versions],[new,old])
-        with patch('scripts.mirror.restore',side_effect=InterruptedError) as restore:
+        with patch('scripts.mirror.snapshot_index',side_effect=InterruptedError) as restore:
             with self.assertRaises(InterruptedError):
                 selection('source','drive','id',versions[1][1],'')
             self.assertEqual(restore.call_args.args[-1],old)
@@ -147,3 +148,27 @@ class Selective(unittest.TestCase):
             self.assertEqual(writes,[(1048576,4)])
             self.assertEqual(src.read_bytes(),dst.read_bytes())
             self.assertFalse(part.exists())
+
+class TrayRecovery(unittest.TestCase):
+    def test_shutdown_failure_never_ejects_but_clears_terminated_child(self):
+        from pathlib import Path
+        import tempfile
+        from unittest.mock import Mock
+        from volume_agent import Agent
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            exe=root/'installed'
+            exe.touch()
+            drive=root/'drive'
+            drive.mkdir()
+            agent=Agent(exe,drive,'a'*32)
+            child=Mock()
+            child.poll.return_value=1
+            child.wait.return_value=1
+            agent.child=child
+            with self.assertRaises(RuntimeError):agent.stop()
+            self.assertIsNone(agent.child)
+            with patch('volume_agent.matches',side_effect=[False,True]),patch('volume_agent.subprocess.Popen') as spawn:
+                self.assertEqual(agent.tick(),'Drive ka intezaar')
+                self.assertEqual(agent.tick(),'Server chalu hai')
+                self.assertEqual(spawn.call_args.kwargs['env']['BB_VOLUME_MARKER'],'a'*32)

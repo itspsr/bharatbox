@@ -1,4 +1,5 @@
 'use client';
+import {useWorkspaceText} from './workspace-language';
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { request } from './api';
@@ -11,6 +12,7 @@ function loadUsers(cursor?: string) {
 }
 
 export function QuotaSettings() {
+  const tr=useWorkspaceText();
   const [users, setUsers] = useState<QuotaUser[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'saving'>('loading');
@@ -55,21 +57,19 @@ export function QuotaSettings() {
 
   return (
     <section className="mt-8" aria-labelledby="quota-heading">
-      <h3 id="quota-heading" className="mb-3 text-lg font-semibold">Storage quotas</h3>
+      <h3 id="quota-heading" className="mb-3 text-lg font-semibold">{tr("Storage quotas")}</h3>
       {error && <p role="alert" className="mb-3">{error}</p>}
       {message && <p role="status" className="mb-3">{message}</p>}
-      {state === 'loading' && <p role="status">Loading accounts…</p>}
+      {state === 'loading' && <p role="status">{tr("Loading accounts…")}</p>}
       <ul className="grid gap-3">
         {users.map(user => (
           <li className="panel rounded-lg p-3" key={user.id}>
             <p className="break-all font-medium">{user.email}</p>
-            <p className="my-2 text-sm">{BigInt(user.used_bytes).toLocaleString()} bytes used</p>
+            <p className="my-2 text-sm">{BigInt(user.used_bytes).toLocaleString()}{" "}{tr("bytes used")}</p>
             <form className="flex flex-wrap items-end gap-2" onSubmit={event => save(event, user)}>
-              <label className="grid gap-1">
-                Quota in bytes
-                <input key={user.quota_bytes} name="quotaBytes" inputMode="numeric" pattern="[0-9]+" maxLength={19} required defaultValue={user.quota_bytes} />
+              <label className="grid gap-1">{tr("Quota in bytes")}<input key={user.quota_bytes} name="quotaBytes" inputMode="numeric" pattern="[0-9]+" maxLength={19} required defaultValue={user.quota_bytes} />
               </label>
-              <button disabled={state !== 'ready'} className="primary">Save quota</button>
+              <button disabled={state !== 'ready'} className="primary">{tr("Save quota")}</button>
             </form>
           </li>
         ))}
@@ -78,7 +78,7 @@ export function QuotaSettings() {
         const more = await loadUsers(cursor);
         setUsers(current => [...current, ...more.users]);
         setCursor(more.nextCursor);
-      })}>Load more accounts</button>}
+      })}>{tr("Load more accounts")}</button>}
     </section>
   );
 }

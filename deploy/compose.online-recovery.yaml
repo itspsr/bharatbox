@@ -1,0 +1,5 @@
+# Always use a separate, previously unused Compose project.
+services:
+  web:
+    ports: !override
+      - "127.0.0.1:${BB_RECOVERY_PORT:?Choose a recovery port}:8080"

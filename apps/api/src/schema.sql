@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS upload_parts (
 
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS id uuid NOT NULL DEFAULT gen_random_uuid();
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS device_label text;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS last_seen_at timestamptz;
 CREATE UNIQUE INDEX IF NOT EXISTS sessions_public_id ON sessions(id);
 CREATE INDEX IF NOT EXISTS sessions_by_user ON sessions(user_id);
 
@@ -86,6 +88,7 @@ INSERT INTO drive_file_versions (owner_id, item_id, object_key, bytes)
   ON CONFLICT (object_key) DO NOTHING;
 
 ALTER TABLE upload_sessions ADD COLUMN IF NOT EXISTS target_item_id uuid;
+ALTER TABLE upload_sessions ADD COLUMN IF NOT EXISTS backup_duplicate boolean NOT NULL DEFAULT false;
 ALTER TABLE upload_sessions ADD COLUMN IF NOT EXISTS expires_at timestamptz NOT NULL DEFAULT (now() + interval '24 hours');
 CREATE INDEX IF NOT EXISTS incomplete_upload_expiry ON upload_sessions(expires_at) WHERE completed_item IS NULL;
 DO $$
@@ -99,15 +102,47 @@ END $$;
 -- Leave legacy timestamps unknown until the item is edited.
 ALTER TABLE drive_items ADD COLUMN IF NOT EXISTS modified_at timestamptz;
 ALTER TABLE drive_items ALTER COLUMN modified_at SET DEFAULT now();
+ALTER TABLE drive_items ADD COLUMN IF NOT EXISTS starred boolean NOT NULL DEFAULT false;
+ALTER TABLE drive_items ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 1;
 CREATE OR REPLACE FUNCTION bb_touch_item() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   NEW.modified_at := now();
+  NEW.revision := OLD.revision + 1;
   RETURN NEW;
 END;
 $$;
 DROP TRIGGER IF EXISTS bb_item_edit ON drive_items;
-CREATE TRIGGER bb_item_edit BEFORE UPDATE OF name, parent_id, object_key, trashed_at
+CREATE TRIGGER bb_item_edit BEFORE UPDATE OF name, parent_id, object_key, trashed_at, starred
 ON drive_items FOR EACH ROW EXECUTE FUNCTION bb_touch_item();
 
 ALTER TABLE drive_file_versions ADD COLUMN IF NOT EXISTS part_fingerprint text;
 CREATE INDEX IF NOT EXISTS backup_fingerprint ON drive_file_versions(owner_id,part_fingerprint) WHERE part_fingerprint IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS webdav_credentials (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  token_hash text UNIQUE NOT NULL,
+  owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  folder_id uuid NOT NULL,
+  label text NOT NULL,
+  expires_at timestamptz NOT NULL,
+  FOREIGN KEY(owner_id,folder_id) REFERENCES drive_items(owner_id,id)
+);
+ALTER TABLE webdav_credentials ADD COLUMN IF NOT EXISTS strict_case boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS webdav_owner ON webdav_credentials(owner_id);
+
+-- Namespace-qualified DAV metadata belongs to the account and resource, not its path.
+ALTER TABLE drive_items ADD COLUMN IF NOT EXISTS created_at timestamptz;
+ALTER TABLE drive_items ALTER COLUMN created_at SET DEFAULT now();
+CREATE TABLE IF NOT EXISTS webdav_properties (
+  owner_id uuid NOT NULL,
+  item_id uuid NOT NULL,
+  namespace text NOT NULL CHECK (length(namespace)<=512),
+  local_name text NOT NULL CHECK (length(local_name) BETWEEN 1 AND 128),
+  value text NOT NULL CHECK (octet_length(value)<=65536),
+  PRIMARY KEY(owner_id,item_id,namespace,local_name),
+  FOREIGN KEY(owner_id,item_id) REFERENCES drive_items(owner_id,id) ON DELETE CASCADE
+);
+
+-- Internal staged collection copies use normal upload expiry/cleanup, but the
+-- interactive resume endpoints cannot enumerate or complete these reservations.
+ALTER TABLE upload_sessions ADD COLUMN IF NOT EXISTS internal_copy boolean NOT NULL DEFAULT false;

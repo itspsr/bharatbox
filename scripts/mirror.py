@@ -46,7 +46,7 @@ def verify(directory):
             if not re.fullmatch("[a-f0-9]{64}",digest):
                 raise ValueError("Unexpected path")
             file=directory/digest
-            if file.is_symlink() or file.stat().st_size!=size:
+            if file.is_symlink() or not file.is_file() or file.stat().st_size!=size:
                 raise ValueError("Unexpected file")
             with file.open("rb") as handle:
                 h=hashlib.sha256()
@@ -56,6 +56,67 @@ def verify(directory):
                     raise ValueError("Checksum mismatch")
     finally:
         db.close()
+
+
+@contextmanager
+def command_stream(command):
+    """Complete and check a restic child before publishing any recovered bytes."""
+    with subprocess.Popen(command,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as process:
+        try:
+            yield process.stdout
+            if process.wait()!=0:
+                raise ValueError('Backup read interrupted or corrupt')
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+
+
+def snapshot_catalogue(data,drive,expected,snapshot):
+    """Locate exact snapshot entries; never materialize an entire photo library for a preview."""
+    cmd=repository(Path(data),Path(drive),expected)
+    if not re.fullmatch('[0-9a-f]{64}',snapshot):
+        raise ValueError('Select an exact snapshot')
+    entries={}
+    with command_stream(cmd+['ls','--json',snapshot]) as stream:
+        for line in stream:
+            node=json.loads(line)
+            if node.get('struct_type')!='node' or node.get('type')!='file':
+                continue
+            path=node.get('path','')
+            name=node.get('name','')
+            if name!='photos.sqlite' and not re.fullmatch('[0-9a-f]{64}',name):
+                continue
+            if not isinstance(path,str) or not path.startswith('/') or path.rsplit('/',1)[-1]!=name:
+                raise ValueError('Unexpected backup entry')
+            if name in entries:
+                raise ValueError('Ambiguous snapshot entry')
+            entries[name]=path
+    if 'photos.sqlite' not in entries:
+        raise ValueError('Missing snapshot database')
+    return cmd,entries
+
+
+@contextmanager
+def snapshot_index(data,drive,expected,snapshot):
+    """Read the SQLite catalogue only. `open_file` streams an expressly selected object."""
+    cmd,entries=snapshot_catalogue(data,drive,expected,snapshot)
+    def open_file(digest):
+        if not re.fullmatch('[0-9a-f]{64}',digest) or digest not in entries:
+            raise ValueError('Missing selected file in backup')
+        return command_stream(cmd+['dump',snapshot,entries[digest]])
+    with tempfile.TemporaryDirectory() as folder:
+        database=Path(folder)/'photos.sqlite'
+        with database.open('xb') as sink,command_stream(cmd+['dump',snapshot,entries['photos.sqlite']]) as stream:
+            shutil.copyfileobj(stream,sink,1024*1024)
+        db=sqlite3.connect(database.as_uri()+'?mode=ro&immutable=1',uri=True)
+        try:
+            db.execute('PRAGMA trusted_schema=OFF')
+            if db.execute('PRAGMA integrity_check').fetchone()!=('ok',):
+                raise ValueError('Database damaged')
+            yield db,open_file
+        finally:
+            db.close()
 
 
 @contextmanager
@@ -106,8 +167,8 @@ def restore(data,drive,expected,target,snapshot,*,resume=False):
     if not re.fullmatch("[0-9a-f]{64}",snapshot):
         raise ValueError("Select an exact snapshot")
     target=target.absolute()
-    if target.exists() or target.is_symlink() or target.resolve().is_relative_to(drive.resolve()):
-        raise ValueError("Choose a new folder outside the backup drive")
+    if target.exists() or target.is_symlink() or any(target.resolve().is_relative_to(p.resolve()) for p in (data,drive)):
+        raise ValueError("Choose a new folder outside both the backup drive and the live library")
     with restore_stage(target,expected,snapshot,resume) as tmp:
         work=Path(tmp)
         subprocess.run(cmd+["restore",snapshot,"--target",tmp,"--verify"],check=True)

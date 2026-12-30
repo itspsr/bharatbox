@@ -1,4 +1,4 @@
-import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, NotFoundException, Param, Put, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, NotFoundException, Param, Post, Put, Query, Req } from '@nestjs/common';
 import { ApiBody, ApiCookieAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { isDeepStrictEqual } from 'node:util';
@@ -178,6 +178,22 @@ export class NotesController {
     const current = activeNote(existing);
     if (current && current.revision === expected + 1 && isSameContent(current, content)) return current;
     conflict(current);
+  }
+
+  @Post(':noteId/restore')
+  async restore(@Req() req:Request,@Param('noteId') rawId:string,@Body() input:unknown){
+    const {id:owner}=await account(req);
+    const id=requiredId(rawId);
+    const expected=revision(isObject(input)?input.revision:undefined,false);
+    const content=noteContent(input);
+    const result=await db.query<Note>(`UPDATE notes SET deleted_at=NULL,title=$3,blocks=$4,tags=$5,pinned=$6,search_text=$7,
+      revision=revision+1,updated_at=now()
+      WHERE owner_id=$1 AND id=$2 AND revision=$8 AND deleted_at>=now()-interval '24 hours'
+      RETURNING ${noteFields}`,[owner,id,content.title,JSON.stringify(content.blocks),content.tags,content.pinned,content.blocks.map(item=>item.text).join('\n'),expected]);
+    if(result.rowCount)return result.rows[0];
+    const existing=await currentNote(owner,id);
+    if(!existing)throw new NotFoundException('Note unavailable');
+    conflict(activeNote(existing));
   }
 
   @Delete(':noteId')

@@ -42,7 +42,8 @@ assert {node.text for node in ET.parse(root / "sitemap.xml").findall(".//{*}loc"
 # Test the static links as well as the API-powered download cards.
 config=json.loads((root/'site/release-config.json').read_text())
 if config['channel']=='beta':
-    from beta_packages import TAG,NAMES
+    from beta_packages import PUBLISHED_TAG as TAG,names_for
+    NAMES=names_for(TAG)
     assert config['tag']==TAG
     prefix=f'https://github.com/itspsr/bharatbox/releases/download/{TAG}/'
     for page in [root/'download.html',*Path('.').glob('README*.md')]:

@@ -81,7 +81,15 @@ def verify_offline_page(browser, base):
     manifest = page.request.get(base + "/manifest.webmanifest")
     assert manifest.ok
     assert manifest.json()["display"] == "standalone"
+    assert manifest.json()["share_target"]["action"] == "/share-target"
+    assert manifest.json()["share_target"]["method"] == "POST"
+    assert any("maskable" in icon.get("purpose","") for icon in manifest.json()["icons"])
     assert {icon["sizes"] for icon in manifest.json()["icons"]} >= {"192x192", "512x512"}
+    page.evaluate("""() => { const event=new Event("beforeinstallprompt",{cancelable:true});
+       event.prompt=async()=>{window.__installPromptCount=(window.__installPromptCount||0)+1;return {outcome:"accepted"};};
+       window.dispatchEvent(event); }""")
+    page.get_by_role("button",name="Install BharatBox",exact=True).click()
+    assert page.evaluate("window.__installPromptCount")==1
     cache_paths = page.evaluate(
         "async () => (await Promise.all((await caches.keys()).map(async name => "
         "(await (await caches.open(name)).keys()).map(request => new URL(request.url).pathname)))).flat()"
@@ -139,15 +147,57 @@ with sync_playwright() as playwright:
         expect(page.get_by_text("No repeated matches in this library.")).to_be_visible()
         page.get_by_role("button", name="Timeline", exact=True).click()
         page.get_by_role("button",name="Collections",exact=True).click()
-        expect(page.locator(".bb-shelves button")).to_have_count(7)
-        page.locator(".bb-shelves button").filter(has_text="Recently saved").click()
+        expect(page.locator(".bb-shelves button")).to_have_count(14)
+        page.locator(".bb-shelves button").filter(has_text="Recently added").click()
         tile.click()
         page.get_by_role("button",name="♡ Favourite").click()
         expect(page.get_by_role("button",name="♥ Favourite")).to_be_visible()
         expect(page.get_by_role("button", name="Share original")).to_be_visible()
+        # The label is optimistic; wait for the confirmed mutation before
+        # dismissing a busy dialog, rather than masking the race with sleeps.
+        viewer=page.get_by_role("dialog")
+        expect(viewer.get_by_role("status").filter(has_text="Photo updated.")).to_be_visible()
+        expect(viewer.get_by_role("button",name="Close")).to_be_enabled()
         page.keyboard.press("Escape")
+        expect(viewer).to_have_count(0)
+        tile.click()
+        page.get_by_role("button", name="Archive", exact=True).click()
+        expect(tile).to_have_count(0)
+        page.get_by_label("Photo collection").select_option("archived")
+        expect(tile).to_be_visible()
+        tile.click()
+        page.get_by_role("button", name="Unarchive", exact=True).click()
+        expect(tile).to_have_count(0)
+        page.get_by_label("Photo collection").select_option("recent")
+        expect(tile).to_be_visible()
+        page.get_by_role("button", name="Select photos & videos").click()
+        tile.click()
+        expect(tile).to_have_attribute("aria-pressed", "true")
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.get_by_role("button", name="Move selected to Trash").click()
+        expect(tile).to_have_count(0)
+        page.get_by_role("button", name="Undo move to Trash (1)").click()
+        expect(tile).to_be_visible()
         page.reload()
         expect(page.get_by_role("button", name="Documents", exact=True)).to_be_visible()
+        if width==1280:
+            name="pwa-share-fixture.txt"
+            result=page.evaluate("""async name=>{
+               const data=new FormData();data.append('files',new File(['PWA fixture'],name,{type:'text/plain'}));
+               const response=await fetch('/share-target',{method:'POST',body:data});return response.url;
+            }""",name)
+            assert "status=success" in result and "saved=1" in result
+            page.goto(result)
+            expect(page.get_by_role("status")).to_have_text("Shared files saved in My files.")
+            page.get_by_role("link",name="Open BharatBox").click()
+            shared_file=page.get_by_role("link",name=name,exact=True)
+            expect(shared_file).to_be_visible()
+            with page.expect_download() as shared_download:
+                shared_file.click()
+            assert shared_download.value.path().read_bytes()==b"PWA fixture"
+            denied=context.request.post(base+"/share-target",headers={"Origin":"https://example.invalid"},multipart={"files":{"name":"blocked.txt","mimeType":"text/plain","buffer":b"blocked"}},max_redirects=0)
+            assert denied.status==303 and "status=invalid" in denied.headers["location"]
+            print("PASS Chromium PWA real multipart share, visible Drive file and cross-origin rejection")
         page.get_by_role("button", name="Sign out").click()
         expect(page.get_by_role("heading", name="Sign in")).to_be_visible()
         context.close()

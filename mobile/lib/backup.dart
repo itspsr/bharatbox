@@ -19,14 +19,25 @@ class FactorRequired implements Exception {}
 
 class BackupApi {
   static const folderChannel=MethodChannel('bharatbox/folder');
-  Future<String?> scheduleFolder(String mode) async {
+  Future<bool> canAppendFolder() async {
+    if (_cookie == null) return false;
+    return await folderChannel.invokeMethod<bool>('canAppend', {'origin':base.origin,'cookie':_cookie}) ?? false;
+  }
+
+  Future<String?> scheduleFolder(String mode, {bool wifiOnly=true, bool? chargingOnly, int? bandwidthMiB}) async {
+    final limit=bandwidthMiB??(mode=='import'?0:4);
+    if(!['watch','import','add'].contains(mode)||limit<0||limit>64)throw const FormatException('Invalid backup options');
     if (_cookie==null) throw const FormatException();
+    if (mode == 'add') {
+      return folderChannel.invokeMethod<String>('choose',{'mode':mode,'origin':base.origin,'cookie':_cookie});
+    }
     final socket=await SecureSocket.connect(base.host,base.port,timeout:const Duration(seconds:15));
     try {
       final certificate=socket.peerCertificate;
       if(certificate==null) throw const FormatException('Server certificate unavailable');
       final fingerprint=sha256.convert(certificate.der).toString();
-      return await folderChannel.invokeMethod<String>('choose',{'mode':mode,'origin':base.origin,'cookie':_cookie,'pin':fingerprint});
+      return await folderChannel.invokeMethod<String>('choose',{'mode':mode,'origin':base.origin,'cookie':_cookie,'pin':fingerprint,
+        'wifiOnly':wifiOnly,'chargingOnly':chargingOnly??(mode!='import'),'bandwidthMiB':limit});
     } finally {
       socket.destroy();
     }
@@ -195,6 +206,8 @@ String batteryTip(String brand) {
     case 'poco':
     case 'xiaomi':
       return 'If available, check Background autostart and Battery saver for BharatBox.';
+    case 'vivo':
+      return 'If available, check Autostart and background power consumption for BharatBox.';
     case 'oppo':
     case 'realme':
       return 'If available, check Auto launch and Allow background activity for BharatBox.';

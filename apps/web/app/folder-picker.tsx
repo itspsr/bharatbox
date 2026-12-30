@@ -1,4 +1,5 @@
 'use client';
+import {useWorkspaceText} from './workspace-language';
 
 import { useEffect, useState } from 'react';
 import { loadItems, type Folder, type Item } from './drive-model';
@@ -8,6 +9,7 @@ export function FolderPicker({ excludedId, onSelect, actionLabel }: {
   onSelect: (parent: string | null) => void;
   actionLabel: string;
 }) {
+  const tr=useWorkspaceText();
   const [path, setPath] = useState<Folder[]>([]);
   const destination = path.at(-1);
   const currentId = destination?.id;
@@ -26,16 +28,16 @@ export function FolderPicker({ excludedId, onSelect, actionLabel }: {
 
   return (
     <div className="grid gap-3">
-      <p className="text-sm">Destination: {destination?.name ?? 'Drive'}</p>
-      <nav aria-label="Destination folder" className="flex flex-wrap">
-        <button type="button" disabled={!destination} onClick={() => setPath([])}>Drive root</button>
+      <p className="text-sm">{tr("Destination:")}{" "}{destination?.name ?? 'Drive'}</p>
+      <nav aria-label={tr("Destination folder")} className="flex flex-wrap">
+        <button type="button" disabled={!destination} onClick={() => setPath([])}>{tr("Drive root")}</button>
         {path.map((folder, index) => (
           <button type="button" key={folder.id} disabled={folder.id === currentId} onClick={() => setPath(path.slice(0, index + 1))}>
             / {folder.name}
           </button>
         ))}
       </nav>
-      {!ready ? <p role="status">Loading folders…</p> : selection.error ? (
+      {!ready ? <p role="status">{tr("Loading folders…")}</p> : selection.error ? (
         <p role="alert">{selection.error}</p>
       ) : selection.folders.length ? (
         <ul className="grid gap-2">
@@ -45,7 +47,7 @@ export function FolderPicker({ excludedId, onSelect, actionLabel }: {
             </li>
           ))}
         </ul>
-      ) : <p>No subfolders here.</p>}
+      ) : <p>{tr("No subfolders here.")}</p>}
       <button type="button" disabled={!ready || !!selection.error} className="primary justify-self-start" onClick={() => onSelect(currentId ?? null)}>{actionLabel}</button>
     </div>
   );

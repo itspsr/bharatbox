@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, Patch, Post, Req,
+  BadRequestException, ConflictException, Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, Patch, Post, Query, Req,
 } from '@nestjs/common';
 import { ApiBody, ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
@@ -17,7 +17,7 @@ const properties = {
 };
 
 const reminderProjection = `id, title, due_at AS "dueAt", repeat_frequency AS "repeat",
-  completed_at AS "completedAt", created_at AS "createdAt", updated_at AS "updatedAt"`;
+  completed_at AS "completedAt", revision, created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 function titleValue(value: unknown) {
   if (typeof value === 'string') {
@@ -41,6 +41,18 @@ function repeatValue(value: unknown): Repeat {
   throw new BadRequestException('Repeat must be none, daily or weekly');
 }
 
+function revisionValue(value:unknown){
+  if(value===undefined)return null;
+  const rev=typeof value==='string'&&/^\d{1,10}$/.test(value)?Number(value):value;
+  if(typeof rev!=='number'||!Number.isInteger(rev)||rev<1||rev>=2147483647)throw new BadRequestException('Invalid reminder revision');
+  return rev;
+}
+async function missingOrChanged(owner:string,id:string,revision:number|null){
+  if(revision!==null&&(await db.query('SELECT 1 FROM reminders WHERE owner_id=$1 AND id=$2',[owner,id])).rowCount)
+    throw new ConflictException('Reminder changed elsewhere. Refresh before trying again.');
+  throw new NotFoundException('Reminder unavailable');
+}
+
 @ApiTags('Reminders')
 @ApiCookieAuth(cookie)
 @Controller('reminders')
@@ -49,7 +61,7 @@ export class RemindersController {
   async list(@Req() request: Request) {
     const { id } = await account(request);
     const result = await db.query(
-      `SELECT ${reminderProjection} FROM reminders WHERE owner_id = $1 ORDER BY completed_at NULLS FIRST, due_at, id`,
+      `SELECT ${reminderProjection} FROM reminders WHERE owner_id = $1 AND deleted_at IS NULL ORDER BY completed_at NULLS FIRST, due_at, id`,
       [id],
     );
     return result.rows;
@@ -76,7 +88,7 @@ export class RemindersController {
     const result = await db.query(
       `SELECT id, reminder_id AS "reminderId", title, due_at AS "dueAt",
               created_at AS "createdAt", read_at AS "readAt"
-       FROM reminder_occurrences WHERE owner_id = $1 ORDER BY due_at DESC, id LIMIT 100`,
+       FROM reminder_occurrences o WHERE owner_id = $1 AND EXISTS(SELECT 1 FROM reminders r WHERE r.id=o.reminder_id AND r.owner_id=o.owner_id AND r.deleted_at IS NULL) ORDER BY due_at DESC, id LIMIT 100`,
       [id],
     );
     return result.rows;
@@ -87,7 +99,7 @@ export class RemindersController {
   async markRead(@Req() request: Request, @Param('id') occurrenceId: string) {
     const { id } = await account(request);
     const result = await db.query(
-      'UPDATE reminder_occurrences SET read_at = COALESCE(read_at, now()) WHERE owner_id = $1 AND id = $2',
+      'UPDATE reminder_occurrences o SET read_at = COALESCE(read_at, now()) WHERE owner_id = $1 AND id = $2 AND EXISTS(SELECT 1 FROM reminders r WHERE r.id=o.reminder_id AND r.owner_id=o.owner_id AND r.deleted_at IS NULL)',
       [id, requiredId(occurrenceId)],
     );
     if (!result.rowCount) throw new NotFoundException('Reminder notification unavailable');
@@ -101,6 +113,7 @@ export class RemindersController {
     const due = body?.dueAt === undefined ? null : dueValue(body.dueAt);
     const repeat = body?.repeat === undefined ? null : repeatValue(body.repeat);
     const completed = body?.completed;
+    const revision=revisionValue(body?.revision);
     if (completed !== undefined && typeof completed !== 'boolean') {
       throw new BadRequestException('Completed must be a boolean');
     }
@@ -117,20 +130,33 @@ export class RemindersController {
            WHEN COALESCE($4, due_at) <> due_at OR COALESCE($5, repeat_frequency) <> repeat_frequency THEN NULL
            ELSE dispatched_at
          END,
-         updated_at = now()
-       WHERE owner_id = $1 AND id = $2 RETURNING ${reminderProjection}`,
-      [id, requiredId(reminderId), title, due, repeat, completed ?? null],
+         updated_at = now(), revision=revision+1
+       WHERE owner_id = $1 AND id = $2 AND deleted_at IS NULL AND ($7::int IS NULL OR revision=$7) RETURNING ${reminderProjection}`,
+      [id, requiredId(reminderId), title, due, repeat, completed ?? null,revision],
     );
-    if (!result.rowCount) throw new NotFoundException('Reminder unavailable');
+    if (!result.rowCount) return missingOrChanged(id,requiredId(reminderId),revision);
     return result.rows[0];
   }
 
   @Delete(':id')
   @HttpCode(204)
-  async remove(@Req() request: Request, @Param('id') reminderId: string) {
+  async remove(@Req() request: Request, @Param('id') reminderId: string,@Query('revision') expected?:string) {
     const { id } = await account(request);
-    const result = await db.query('DELETE FROM reminders WHERE owner_id = $1 AND id = $2', [id, requiredId(reminderId)]);
-    if (!result.rowCount) throw new NotFoundException('Reminder unavailable');
+    const revision=revisionValue(expected);
+    const result=await db.query(`UPDATE reminders SET deleted_at=now(),updated_at=now(),revision=revision+1
+      WHERE owner_id=$1 AND id=$2 AND deleted_at IS NULL AND ($3::int IS NULL OR revision=$3)`,[id,requiredId(reminderId),revision]);
+    if(!result.rowCount)await missingOrChanged(id,requiredId(reminderId),revision);
+  }
+
+  @Post(':id/restore')
+  async restore(@Req() request:Request,@Param('id') reminderId:string,@Body() body:Record<string,unknown>){
+    const {id}=await account(request);
+    const revision=revisionValue(body?.revision);
+    if(revision===null)throw new BadRequestException('Choose the deleted reminder revision');
+    const result=await db.query(`UPDATE reminders SET deleted_at=NULL,updated_at=now(),revision=revision+1
+      WHERE owner_id=$1 AND id=$2 AND deleted_at>=now()-interval '24 hours' AND revision=$3 RETURNING ${reminderProjection}`,[id,requiredId(reminderId),revision]);
+    if(!result.rowCount)return missingOrChanged(id,requiredId(reminderId),revision);
+    return result.rows[0];
   }
 }
 
@@ -138,9 +164,11 @@ export function recordDueReminders(database: Pool, limit: number) {
   // PostgreSQL locks and advances each reminder in the same statement that records its occurrence.
   // After downtime, record the earliest missed slot and advance to the first future slot.
   return database.query(
-    `WITH due AS (
+    `WITH expired AS (
+       DELETE FROM reminders WHERE id IN(SELECT id FROM reminders WHERE deleted_at<now()-interval '24 hours' ORDER BY deleted_at LIMIT 100 FOR UPDATE SKIP LOCKED)
+     ), due AS (
        SELECT id, owner_id, title, due_at, repeat_frequency FROM reminders
-       WHERE completed_at IS NULL AND dispatched_at IS NULL AND due_at <= now()
+       WHERE deleted_at IS NULL AND completed_at IS NULL AND dispatched_at IS NULL AND due_at <= now()
        ORDER BY due_at, id LIMIT $1 FOR UPDATE SKIP LOCKED
      ), recorded AS (
        INSERT INTO reminder_occurrences (owner_id, reminder_id, title, due_at)
@@ -153,7 +181,7 @@ export function recordDueReminders(database: Pool, limit: number) {
            WHEN 'daily' THEN date_bin(interval '24 hours', now(), due.due_at) + interval '24 hours'
            WHEN 'weekly' THEN date_bin(interval '168 hours', now(), due.due_at) + interval '168 hours'
            ELSE due.due_at
-         END, updated_at = now()
+         END, updated_at = now(), revision=reminder.revision+1
      FROM due WHERE reminder.id = due.id`,
     [limit],
   );
@@ -165,8 +193,8 @@ export async function claimReminderPush(database: Pool) {
   // Claim only one row at a time so processing a slow request never exhausts the next row's lease.
   const result = await database.query<PushAttempt>(
     `WITH next AS (
-       SELECT id FROM reminder_occurrences
-       WHERE push_finished_at IS NULL AND push_attempts < 3 AND push_available_at <= now()
+       SELECT id FROM reminder_occurrences o
+       WHERE EXISTS(SELECT 1 FROM reminders r WHERE r.id=o.reminder_id AND r.owner_id=o.owner_id AND r.deleted_at IS NULL) AND push_finished_at IS NULL AND push_attempts < 3 AND push_available_at <= now()
        ORDER BY push_available_at, id LIMIT 1 FOR UPDATE SKIP LOCKED
      )
      UPDATE reminder_occurrences AS occurrence

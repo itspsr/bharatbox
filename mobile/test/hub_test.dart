@@ -4,6 +4,28 @@ import 'package:bharatbox/pocket.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main(){
+  test('Browser upload aborts before publishing when power or storage becomes unsafe',() async {
+    final root=await Directory.systemTemp.createTemp('pocket-browser-fault');
+    var checks=0;
+    final box=PocketInbox(root,(_){},ready:()async=>++checks==1);
+    final client=HttpClient();
+    try{
+      await box.start(InternetAddress.loopbackIPv4,manage:true);
+      final request=await client.postUrl(Uri.parse('${box.dashboard!}/upload'));
+      request.headers.set('X-Pocket-Name','battery.jpg');
+      request.contentLength=3;
+      request.add([1,2,3]);
+      final response=await request.close();
+      await response.drain<void>();
+      expect(response.statusCode,503);
+      expect(root.listSync(recursive:true).whereType<File>(),isEmpty);
+    }finally{
+      client.close(force:true);
+      await box.stop();
+      await root.delete(recursive:true);
+    }
+  });
+
   test('Browser transfers, range preview and second copy',() async {
     final temp=await Directory.systemTemp.createTemp('hub');
     final box=PocketInbox(Directory('${temp.path}/phone'),(_){});

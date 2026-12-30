@@ -67,4 +67,11 @@ test('Sheets preserve multiple worksheets and formulas, isolate owners and rejec
   await api(path + '?revision=1', { cookie, method: 'DELETE', status: 409 });
   await api(path + '?revision=2', { cookie, method: 'DELETE', status: 204 });
   await api(path, { cookie, status: 404 });
+  await api(path+'/restore',{method:'POST',cookie:other,body:{revision:3},status:404});
+  const restored=await (await api(path+'/restore',{method:'POST',cookie,body:{revision:3},status:201})).json();
+  assert.equal(restored.id,id);assert.deepEqual(restored.snapshot,large);
+  const renamed=await (await api(path+'/title',{method:'PATCH',cookie,body:{title:'Metadata only',revision:4}})).json();
+  assert.equal(renamed.revision,5);
+  assert.deepEqual((await (await api(path,{cookie})).json()).snapshot,large);
+  await api(path+'/title',{method:'PATCH',cookie,body:{title:'Stale',revision:4},status:409});
 });

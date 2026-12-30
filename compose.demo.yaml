@@ -14,6 +14,7 @@ services:
       VAPID_SUBJECT: ""
   web:
     environment:
+      PUBLIC_ORIGIN: ${DEMO_ORIGIN:-http://localhost:8181}
       BHARATBOX_LOCAL_DEMO: "1"
       DEMO_ORIGIN: ${DEMO_ORIGIN:-http://localhost:8181}
     ports: !override

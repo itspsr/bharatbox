@@ -16,14 +16,22 @@ import { SecuritySettings } from './security-settings';
 import { transmit, type PendingUpload } from './upload';
 
 import { ChangeItemDialog, VersionsDialog, type Operation } from './drive-item-actions';
-import { driveFilePath, loadItems, searchItems, type Folder, type Item } from './drive-model';
+import { driveFilePath, driveItemPath, loadItems, searchItems, type Folder, type Item } from './drive-model';
 import { PreviewDialog, Thumbnail, isPicture } from './file-preview';
 import { ShareDialog } from './share-dialog';
+import { CommandPalette, type Command } from './command-palette';
+import { copy, language, languages, type Language } from './polish-copy';
+import {WorkspaceLanguage} from './workspace-language';
+import {workspaceText} from './workspace-copy';
+import { Skeleton, WorkspaceBoundary } from './workspace-loading';
+
+type DriveUndo={path:string;method:'POST'|'PATCH';body:Record<string,unknown>};
 
 type WorkspaceView = 'drive' | 'notes' | 'reminders' | 'photos' | 'vault' | 'sheets' | 'study';
 
 function landingView(): WorkspaceView {
-  return new URLSearchParams(window.location.search).get('view') === 'reminders' ? 'reminders' : 'drive';
+  const view = new URLSearchParams(window.location.search).get('view');
+  return view === 'reminders' || view === 'photos' ? view : 'drive';
 }
 
 const itemActions: { id: Operation; label: string; filesOnly?: boolean }[] = [
@@ -36,20 +44,30 @@ const itemActions: { id: Operation; label: string; filesOnly?: boolean }[] = [
 ];
 
 export default function Home() {
-  const [hindi, setHindi] = useState(false);
+  const [lang,setLang]=useState<Language>('en');
+  const tr=(label:string)=>workspaceText(lang,label);
+  const [palette,setPalette]=useState<'search'|'help'>();
+  const [noteCommand,setNoteCommand]=useState<{id:string;serial:number}>();
+  const [sheetCommand,setSheetCommand]=useState<{id:string;serial:number}>();
+  function chooseLanguage(next:Language){
+    try{localStorage.setItem('bharatbox-language',next);}catch{/* session-only preference */}
+    setLang(next);
+  }
+  function changeLanguage(){chooseLanguage(languages[(languages.indexOf(lang)+1)%languages.length]);}
   function translate(english: string, translation: string) {
-    return hindi ? translation : english;
+    return workspaceText(lang,english,translation);
   }
   useEffect(() => {
     const apply = () => {
-      const lang = localStorage.getItem('bharatbox-language') === 'hi' ? 'hi' : 'en';
-      document.documentElement.lang = lang;
-      setHindi(lang === 'hi');
+      let value:Language='en';
+      try{value=language(localStorage.getItem('bharatbox-language'));}catch{/* storage unavailable */}
+      setLang(value);
     };
     apply();
     window.addEventListener('storage', apply);
     return () => window.removeEventListener('storage', apply);
   }, []);
+  useEffect(()=>{document.documentElement.lang=lang==='hinglish'?'hi-Latn':lang;},[lang]);
   const [account, setAccount] = useState<Account>();
   const [path, setPath] = useState<Folder[]>([]);
   const [compact, setCompact] = useState(false);
@@ -61,6 +79,7 @@ export default function Home() {
   const [needsCode, setNeedsCode] = useState(false);
   const [security, setSecurity] = useState(false);
   const [view, setView] = useState<WorkspaceView>('drive');
+  const [photoScroll,setPhotoScroll]=useState<{accountId:string;offset:number}>();
   const [notesOpened, setNotesOpened] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -78,6 +97,7 @@ export default function Home() {
   const [confirm,setConfirm]=useState(false);
   const [checked,check]=useState<string[]>([]);
   const [notice,notify]=useState('');
+  const [driveUndo,setDriveUndo]=useState<DriveUndo[]>([]);
   const hold=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
   const transfers=useTransfers(refresh);
   const parent = path.at(-1)?.id;
@@ -166,9 +186,17 @@ export default function Home() {
     const form = event.currentTarget;
     const name = new FormData(form).get('name');
     void action(async () => {
-      await request('drive/folders', 'POST', { name, parent });
-      form.reset();
-      refresh();
+      const temporary='pending-'+Date.now();
+      const optimistic:Item={id:temporary,name:String(name).trim(),kind:'folder',bytes:'0',parent_id:parent??null};
+      setItems(current=>[optimistic,...current]);
+      try {
+        const created=await request<Item>('drive/folders','POST',{name,parent});
+        setItems(current=>current.map(item=>item.id===temporary?created:item));
+        form.reset();refresh();
+      }catch(failure){
+        setItems(current=>current.filter(item=>item.id!==temporary));
+        throw failure;
+      }
     });
   }
 
@@ -227,13 +255,53 @@ export default function Home() {
     refresh();
   }
 
-  function finishItemChange() {
+  // Apply a display-only edit immediately; reconcile on success and restore the
+  // individual item on failure without discarding unrelated list updates.
+  function optimisticItem(item:Item,operation:'rename'|'trash'|'move'|'restore',name?:string){
+    const position=items.findIndex(row=>row.id===item.id);
+    if(position<0)return ()=>{};
+    const original=items[position];
+    setItems(current=>operation!=='rename'?current.filter(row=>row.id!==item.id):current.map(row=>row.id===item.id?{...row,name:name??row.name}:row));
+    return ()=>{
+      setItems(current=>{
+        if(operation==='rename')return current.map(row=>row.id===item.id&&row.name===name?{...row,name:original.name}:row);
+        if(current.some(row=>row.id===item.id))return current;
+        const next=[...current];next.splice(Math.min(position,next.length),0,original);return next;
+      });
+    };
+  }
+
+  function finishItemChange(result?:Item) {
+    const previous=selection?.item,operation=selection?.operation;
+    if(previous&&previous.revision!==undefined){
+      const revision=result?.revision??previous.revision+1;
+      const endpoint=driveItemPath(previous);
+      if(operation==='rename')setDriveUndo([{path:endpoint,method:'PATCH',body:{name:previous.name,revision}}]);
+      if(operation==='move')setDriveUndo([{path:endpoint,method:'PATCH',body:{parent:previous.parent_id,revision}}]);
+      if(operation==='trash')setDriveUndo([{path:endpoint+'/restore',method:'POST',body:{revision}}]);
+      if(operation==='restore')setDriveUndo([{path:endpoint+'/trash',method:'POST',body:{revision}}]);
+    }
     setSelection(undefined);
     setError('');
     refresh();
   }
 
+  function undoDriveChange(){
+    void action(async()=>{
+      const failed:DriveUndo[]=[];
+      for(const undo of driveUndo){try{await request(undo.path,undo.method,undo.body);}catch{failed.push(undo);}}
+      setDriveUndo(failed);
+      refresh();
+      if(failed.length)throw new Error('Some changes could not be undone. Refresh to check current server state.');
+      notify('Drive change undone.');
+    });
+  }
+
   function activateView(destination: WorkspaceView) {
+    if(view==='photos'&&destination!=='photos'&&account&&!security){
+      const timeline=document.querySelector('[data-photo-timeline="true"]');
+      setPhotoScroll(timeline?{accountId:account.id,offset:Math.max(0,-timeline.getBoundingClientRect().top)}:undefined);
+    }
     setError('');
     setSecurity(false);
     setDrawer(false);
@@ -242,8 +310,9 @@ export default function Home() {
   }
 
   function returnToSignIn() {
-    transfers.clear();setUploads([]);setMenu(undefined);setInfo(undefined);setConfirm(false);notify('');
-    setAccount(undefined);
+    transfers.clear();setUploads([]);setMenu(undefined);setInfo(undefined);setConfirm(false);notify('');setDriveUndo([]);
+    setPalette(undefined);setNoteCommand(undefined);setSheetCommand(undefined);
+    setAccount(undefined);setPhotoScroll(undefined);
     setSecurity(false);
     setView('drive');
     setNotesOpened(false);
@@ -260,7 +329,10 @@ export default function Home() {
   },[notice]);
   useEffect(()=>{
     function shortcuts(event:KeyboardEvent){
-      if(!account||busy||document.querySelector('dialog[open]')||event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable=true]'))return;
+      if(!account||busy||document.querySelector('dialog[open]'))return;
+      if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();setPalette('search');return;}
+      if(event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable=true]'))return;
+      if(event.key==='?'){event.preventDefault();setPalette('help');return;}
       if(event.key==='Escape'){setDrawer(false);check([])}
       if(view!=='drive'||security)return;
       if(event.key==='/'){event.preventDefault();document.querySelector<HTMLInputElement>('.bb-search input')?.focus()}
@@ -270,48 +342,104 @@ export default function Home() {
       const item=items.find(i=>i.id===checked[0]);
       if(event.key==='F2'&&checked.length===1&&item)setSelection({item,operation:'rename'});
     }
-    window.addEventListener('keydown',shortcuts);
-    return ()=>window.removeEventListener('keydown',shortcuts);
+    const message=(event:MessageEvent)=>{
+      if(account&&!busy&&event.origin===location.origin&&event.data?.type==='bb-command-palette'&&event.source===document.querySelector<HTMLIFrameElement>('iframe[title="Sheets"]')?.contentWindow&&!document.querySelector('dialog[open]'))setPalette('search');
+    };
+    window.addEventListener('keydown',shortcuts);window.addEventListener('message',message);
+    return ()=>{window.removeEventListener('keydown',shortcuts);window.removeEventListener('message',message);};
   },[account,busy,security,view,trash,items,checked]);
+
+  function chooseCommand(id:Command['id']){
+    if(id==='upload')document.getElementById('quick-file')?.click();
+    if(id==='settings')setSecurity(true);
+    if(id==='theme')document.querySelector<HTMLButtonElement>('button[aria-label="Dark mode"]')?.click();
+    if(id==='language')changeLanguage();
+    if(id==='folder'){activateView('drive');navigate([]);requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('input[name=name]')?.focus());}
+    if(id==='note'){activateView('notes');setNoteCommand(previous=>({id:'new',serial:(previous?.serial??0)+1}));}
+    if(id==='sheet' && (view!=='sheets'||security||window.confirm('Open a new workbook? Save any unsaved workbook first.'))){activateView('sheets');setSheetCommand(previous=>({id:'',serial:(previous?.serial??0)+1}));}
+  }
+  function openCommand(match:Parameters<React.ComponentProps<typeof CommandPalette>['open']>[0]){
+    if(match.kind==='file'){activateView('drive');navigate(match.item.kind==='folder'?[match.item]:[]);if(match.item.kind==='file')setSelection({item:match.item,operation:'preview'});}
+    if(match.kind==='note'){activateView('notes');setNoteCommand(previous=>({id:match.id,serial:(previous?.serial??0)+1}));}
+    if(match.kind==='sheet'&&(view!=='sheets'||security||window.confirm('Open another workbook? Save your changes first.'))){activateView('sheets');setSheetCommand(previous=>({id:match.id,serial:(previous?.serial??0)+1}));}
+  }
 
   function perform(item:Item,key:string){
     setMenu(undefined);
     if(key==='details'){setInfo(item);return}
     if(key==='open'&&item.kind==='folder'){navigate(query?[item]:[...path,item]);return}
+    if(key==='star'){
+      void action(async()=>{
+        const starred=!item.starred;
+        setItems(current=>current.map(row=>row.id===item.id?{...row,starred}:row));
+        try{
+          const saved=await request<Item>(driveItemPath(item),'PATCH',{starred,revision:item.revision});
+          setItems(current=>current.map(row=>row.id===item.id?saved:row));
+          setDriveUndo([{path:driveItemPath(item),method:'PATCH',body:{starred:!!item.starred,revision:saved.revision}}]);
+          notify(starred?'Star added.':'Star removed.');
+        }catch(error){
+          setItems(current=>current.map(row=>row.id===item.id?item:row));
+          throw error;
+        }
+      });
+      return;
+    }
     if(key==='copy'){
       void action(async()=>{
-        if(Number(item.bytes)>64*1024*1024)throw new Error('Browser copies support files up to 64 MiB.');
-        const response=await fetch('/api/'+driveFilePath(item));
-        if(!response.ok)throw new Error('Could not read this file.');
-        transfers.enqueue([new File([await response.blob()],'Copy of '+item.name)],item.parent_id);
+        const temporary='pending-'+crypto.randomUUID();
+        const name='Copy of '+item.name;
+        const show=!query&&!shared&&!trash&&(parent??null)===item.parent_id;
+        if(show)setItems(current=>[{...item,id:temporary,name,starred:false},...current]);
+        try{
+          const copied=await request<Item>(driveItemPath(item)+'/copy','POST',{name,revision:item.revision});
+          setItems(current=>current.map(row=>row.id===temporary?copied:row));
+          setDriveUndo([{path:driveItemPath(copied)+'/trash',method:'POST',body:{revision:copied.revision}}]);
+          notify('File copied.');
+          refresh();
+        }catch(error){
+          setItems(current=>current.filter(row=>row.id!==temporary));
+          throw error;
+        }
       });
       return;
     }
     setSelection({item,operation:key==='open'?'preview':key as Operation});
   }
   async function changeMany(ids:string[],destination?:string){
-    let done=0;
+    const before=items.filter(item=>ids.includes(item.id));
+    setItems(current=>current.filter(item=>!ids.includes(item.id)));
+    const inverse:DriveUndo[]=[];
     try{
-      for(const id of ids){
-        if(destination)await request('drive/items/'+id,'PATCH',{parent:destination});
-        else await request('drive/items/'+id+'/trash','POST');
-        done++;
+      for(const item of before){
+        const path=driveItemPath(item);
+        try{
+          if(destination){
+            const saved=await request<Item>(path,'PATCH',{parent:destination,revision:item.revision});
+            inverse.push({path,method:'PATCH',body:{parent:item.parent_id,revision:saved.revision}});
+          }else{
+            await request(path+'/trash','POST',{revision:item.revision});
+            inverse.push({path:path+'/restore',method:'POST',body:{revision:item.revision===undefined?undefined:item.revision+1}});
+          }
+        }catch{
+          setItems(current=>current.some(row=>row.id===item.id)?current:[...current,item]);
+        }
       }
     }finally{
+      setDriveUndo(inverse);
       refresh();setConfirm(false);
-      notify(done+' of '+ids.length+(destination?' moved':' moved to trash'));
+      notify(inverse.length+' of '+ids.length+(destination?' moved':' moved to trash')+(inverse.length<ids.length?'; unconfirmed changes restored.':''));
     }
   }
   const visibleItems = order === 'default' ? items : [...items].sort((a, b) => {
     if (a.kind !== b.kind) return a.kind === 'folder' ? -1 : 1;
     if (order === 'size' && a.kind === 'file') return Number(b.bytes) - Number(a.bytes);
-    return a.name.localeCompare(b.name, hindi ? 'hi' : 'en', { numeric: true }) * (order === 'reverse' ? -1 : 1);
+    return a.name.localeCompare(b.name, lang === 'hi' ? 'hi' : 'en', { numeric: true }) * (order === 'reverse' ? -1 : 1);
   });
   const files=visibleItems.filter(item=>item.kind==='file');
   return (
-    <main data-slim={slim} data-drawer={drawer} className="bb-shell mx-auto max-w-6xl px-4 py-5 md:px-8">
+    <WorkspaceLanguage.Provider value={lang}><main data-slim={slim} data-drawer={drawer} className="bb-shell mx-auto max-w-6xl px-4 py-5 md:px-8">
       <header className="bb-head mb-6 flex flex-wrap items-center justify-between gap-2">
-        {account && <button className="rail-toggle" aria-label="Toggle sidebar" aria-controls="workspace-nav" onClick={()=>matchMedia('(max-width:900px)').matches?setDrawer(!drawer):setSlim(!slim)}>☰</button>}
+        {account && <button className="rail-toggle" aria-label={tr("Toggle sidebar")} aria-controls="workspace-nav" onClick={()=>matchMedia('(max-width:900px)').matches?setDrawer(!drawer):setSlim(!slim)}>☰</button>}
         <h1 className="bb-brand text-2xl font-bold tracking-tight">BharatBox</h1>
         {account && <>
           <form className="bb-search" onSubmit={findItems}>
@@ -324,15 +452,13 @@ export default function Home() {
             event.target.value='';
           }}/>
         </>}
+        {account&&<button aria-label={copy[lang].palette} onClick={()=>setPalette('search')}>⌘ K</button>}
         <Mode/>
-        <button className="underline" lang={hindi ? 'en' : 'hi'} onClick={() => {
-          const lang = hindi ? 'en' : 'hi';
-          localStorage.setItem('bharatbox-language', lang);
-          document.documentElement.lang = lang;
-          setHindi(!hindi);
-        }}>{hindi ? 'English' : 'हिन्दी'}</button>
+        <div className="flex flex-wrap gap-1" role="group" aria-label={copy[lang].language}>
+          {languages.filter(value=>value!==lang).map(value=><button key={value} className="underline" onClick={()=>chooseLanguage(value)}>{value==='hi'?'हिन्दी':value==='hinglish'?'Hinglish':'English'}</button>)}
+        </div>
         {account && <div className="account-bar">
-          <details className="avatar"><summary aria-label="Profile">{account.email[0].toUpperCase()}</summary>
+          <details className="avatar"><summary aria-label={tr("Profile")}>{account.email[0].toUpperCase()}</summary>
           <div className="panel"><strong>{account.email}</strong><p>{account.is_admin?'Administrator':'Personal account'}</p>
           <button onClick={e=>{e.currentTarget.closest('details')!.open=false;setSecurity(true)}}>Profile &amp; sessions</button></div></details>
           <button disabled={busy} onClick={() => { setSecurity(!security); setError(''); }}>
@@ -344,9 +470,10 @@ export default function Home() {
           })}>{translate('Sign out', 'साइन आउट')}</button>
         </div>}
       </header>
+      {account&&palette&&<CommandPalette key={palette} lang={lang} helpOnly={palette==='help'} close={()=>setPalette(undefined)} choose={chooseCommand} open={openCommand}/>}
       {account && <TransferPanel jobs={transfers.jobs} update={transfers.update}/>}
-      {notice&&<div className="bb-toast" role="status">{notice}</div>}
-      {drawer&&<button aria-label="Close sidebar" className="shade" onClick={()=>setDrawer(false)}/>}
+      {(notice||driveUndo.length>0)&&<div className="bb-toast" role="status"><span>{notice||"Last Drive change confirmed."}</span>{driveUndo.length>0&&<><button disabled={busy} onClick={undoDriveChange}>{tr("Undo Drive change")}</button><button onClick={()=>setDriveUndo([])}>{tr("Dismiss")}</button></>}</div>}
+      {drawer&&<button aria-label={tr("Close sidebar")} className="shade" onClick={()=>setDrawer(false)}/>}
       {account && <nav id="workspace-nav" aria-label={translate('Workspace', 'कार्यस्थान')} className="bb-tabs mb-5 flex flex-wrap gap-2">
         <button type="button" aria-current={!security && view === 'drive' && !trash && !shared ? 'page' : undefined} disabled={busy} onClick={() => {activateView('drive');if(trash||shared)navigate([])}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v11H3Z" /></svg>{translate('Files', 'फ़ाइलें')}</button>
         <button type="button" aria-current={!security && view === 'notes' ? 'page' : undefined} disabled={busy} onClick={() => activateView('notes')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v13l-5 5H5ZM9 8h6M9 12h5M14 21v-5h5" /></svg>{translate('Notes', 'नोट्स')}</button>
@@ -356,7 +483,7 @@ export default function Home() {
         <button type="button" aria-current={!security && view === 'photos' ? 'page' : undefined} disabled={busy} onClick={() => activateView('photos')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3ZM3 17l6-6 5 5 3-3 4 4M16 8h1" /></svg>{translate('Photos', 'फ़ोटो')}</button>
         <button aria-current={view==='drive'&&shared&&!security?'page':undefined} disabled={busy} onClick={()=>{activateView('drive');navigate([]);setShared(true)}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6m-3-3 2-2a5 5 0 0 1 7 7l-3 3M6 10l-3 3a5 5 0 0 0 7 7l2-2"/></svg>{translate('Shared','साझा')}</button>
         <button aria-current={view==='drive'&&trash&&!security?'page':undefined} disabled={busy} onClick={()=>{activateView('drive');showTrash()}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>{translate('Trash','कूड़ेदान')}</button>
-        <button type="button" aria-current={!security && view==='study'?'page':undefined} disabled={busy} onClick={()=>activateView('study')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Study Hub</button>
+        <button type="button" aria-current={!security && view==='study'?'page':undefined} disabled={busy} onClick={()=>activateView('study')}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>{tr("Study Hub")}</button>
         <div className="bb-meter">
           <strong>{translate('Storage', 'स्टोरेज')}</strong>
           <progress max={Math.max(1, Number(account.quota_bytes))} value={Number(account.used_bytes)} aria-label={translate('Storage used', 'इस्तेमाल किया गया स्टोरेज')} />
@@ -364,18 +491,18 @@ export default function Home() {
         </div>
       </nav>}
       {error && <p role="alert" className="mb-4 font-medium">{error}</p>}
-      {account && !security && view === 'sheets' && <Sheets />}
+      {account && !security && view === 'sheets' && <WorkspaceBoundary key="sheets" lang={lang}><Sheets command={sheetCommand}/></WorkspaceBoundary>}
       {account && !security && view === 'vault' && <Vault key={account.id} onChange={refresh} />}
-      {account && !security && view === 'photos' && <Photos key={account.id} />}
+      {account && !security && view === 'photos' && <WorkspaceBoundary key="photos" lang={lang}><Photos key={account.id} restoreOffset={photoScroll?.accountId===account.id?photoScroll.offset:0}/></WorkspaceBoundary>}
       {account && !security && view==='study' && <Study key={account.id}/>}
-      {account && notesOpened && <div hidden={security || (view !== 'notes' && view !== 'study')}><Notes key={account.id} accountId={account.id} /></div>}
-      {account && security ? <SecuritySettings account={account} onAccountChange={updated => setAccount(current => current?.email === updated.email ? updated : current)} onSignOut={returnToSignIn} /> : account && (view === 'reminders'||view==='study') ? <Reminders key={account.id} /> : account && view === 'drive' ? (
+      {account && notesOpened && <div hidden={security || (view !== 'notes' && view !== 'study')}><WorkspaceBoundary key="notes" lang={lang}><Notes key={account.id} accountId={account.id} command={noteCommand}/></WorkspaceBoundary></div>}
+      {account && security ? <SecuritySettings account={account} onAccountChange={updated => setAccount(current => current?.email === updated.email ? updated : current)} onSignOut={returnToSignIn} /> : account && (view === 'reminders'||view==='study') ? <WorkspaceBoundary key="reminders" lang={lang}><Reminders key={account.id}/></WorkspaceBoundary> : account && view === 'drive' ? (
         <section className="bb-drive panel rounded-2xl p-5 md:p-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="text-2xl font-semibold">{shared?translate('Shared files','साझा फ़ाइलें'):translate('My files', 'मेरी फ़ाइलें')}</h2><p className="break-all text-sm opacity-75">{account.email}</p></div>
 
           </div>
-          <nav aria-label="Current folder" className="mb-4 flex flex-wrap">
+          <nav aria-label={tr("Current folder")} className="mb-4 flex flex-wrap">
             <button disabled={busy} onClick={() => navigate([])}>{translate('Drive', 'ड्राइव')}</button>
             {!trash && !query && !shared && path.map((folder, index) => <button disabled={busy} key={folder.id} onClick={() => navigate(path.slice(0, index + 1))}>/ {folder.name}</button>)}
           </nav>
@@ -396,11 +523,11 @@ export default function Home() {
                 event.target.value = '';
               }} />
             </label>
-            {progress !== undefined && <progress aria-label="Upload progress" value={progress} max={100} className="mt-3 w-full" />}
+            {progress !== undefined && <progress aria-label={tr("Upload progress")} value={progress} max={100} className="mt-3 w-full" />}
           </div>
           {uploads.filter(upload => !transfers.jobs.some(job=>job.session?.id===upload.id) && upload.parent_id === (parent ?? null)).map(upload => (
             <div key={upload.id} className="panel mb-3 rounded-lg p-3">
-              <label className="grid gap-2">Resume {upload.name}
+              <label className="grid gap-2">{tr("Resume")} {upload.name}
                 <input type="file" disabled={busy} onChange={event => {
                   const file = event.target.files?.[0];
                   event.target.value = '';
@@ -414,10 +541,10 @@ export default function Home() {
             </div>
           ))}
           </>}
-          {loadedRevision !== revision ? <p role="status" className="skeleton">Loading items…</p> : items.length ? (
+          {loadedRevision !== revision && !items.length ? <Skeleton label={copy[lang].loading}/> : items.length ? (
             <>
             <div className="bb-tools">
-              {!trash&&<input aria-label="Select all loaded items" type="checkbox" checked={checked.length===items.length} onChange={e=>check(e.target.checked?items.map(i=>i.id):[])}/>}
+              {!trash&&<input aria-label={tr("Select all loaded items")} type="checkbox" checked={checked.length===items.length} onChange={e=>check(e.target.checked?items.map(i=>i.id):[])}/>}
               {!!checked.length&&!trash&&<button disabled={busy} onClick={()=>setConfirm(true)}>Trash selected ({checked.length})</button>}
               <strong>{items.length}{cursor ? '+' : ''} {translate('items', 'आइटम')}</strong>
               <select aria-label={translate('Sort loaded items', 'आइटम क्रम')} value={order} onChange={e => setOrder(e.target.value)}>
@@ -449,10 +576,10 @@ export default function Home() {
                   }}}
                   onPointerUp={()=>clearTimeout(hold.current)} onPointerCancel={()=>clearTimeout(hold.current)} onPointerMove={()=>clearTimeout(hold.current)}
                   aria-label={item.name} data-kind={item.kind} className="bb-item panel grid content-start gap-1 rounded-lg p-2" key={item.id}>
-                  {trash ? (
+                  {item.id.startsWith('pending-') ? <span aria-busy="true">{item.name} · {copy[lang].loading}</span> : trash ? (
                     <div className="flex flex-wrap items-center justify-between gap-2 p-1">
                       <span className="break-all">{item.name}</span>
-                      <button disabled={busy} onClick={() => setSelection({ item, operation: 'restore' })}>Restore</button>
+                      <button disabled={busy} onClick={() => setSelection({ item, operation: 'restore' })}>{tr("Restore")}</button>
                     </div>
                   ) : (
                     <>
@@ -467,12 +594,14 @@ export default function Home() {
                         <a className="block break-all p-3 underline" href={'/api/' + driveFilePath(item)} download>{item.name}</a>
                       )}
                       {item.kind === 'file' && <small className="bb-size">{Number(item.bytes)<1024 ? item.bytes+' B' : (Number(item.bytes)/1024).toFixed(1)+' KiB'}</small>}
+                      {item.starred&&<span aria-label={tr("Starred")}>★</span>}
                       {compact&&<small className="modified">{item.modified_at?new Date(item.modified_at).toLocaleDateString():'—'}</small>}
                       <details className="p-1">
-                        <summary aria-label={'Actions for ' + item.name} className="cursor-pointer px-2">Actions</summary>
+                        <summary aria-label={'Actions for ' + item.name} className="cursor-pointer px-2">{tr("Actions")}</summary>
                         <div className="flex flex-wrap gap-1 pt-1">
-                          <button onClick={()=>setInfo(item)}>Details</button>
-                          {item.kind==='file'&&<button onClick={()=>perform(item,'copy')}>Make a copy</button>}
+                          <button onClick={()=>setInfo(item)}>{tr("Details")}</button>
+                          <button disabled={busy} onClick={()=>perform(item,'star')}>{item.starred?'Remove star':'Add star'}</button>
+                          {item.kind==='file'&&<button onClick={()=>perform(item,'copy')}>{tr("Make a copy")}</button>}
                           {itemActions.filter(action => !action.filesOnly || item.kind === 'file').map(action => (
                             <button key={action.id} disabled={busy} onClick={event => {
                               const menu = event.currentTarget.closest('details');
@@ -493,11 +622,11 @@ export default function Home() {
             const next = await searchItems(query, cursor);
             setItems(current => [...current, ...next.items]);
             setCursor(next.nextCursor);
-          })}>Load more results</button>}
+          })}>{tr("Load more results")}</button>}
           {menu&&<ItemMenu {...menu} close={()=>setMenu(undefined)} choose={key=>perform(menu.item,key)}/>}
           {info&&<Info item={info} close={()=>setInfo(undefined)} versions={()=>{setSelection({item:info,operation:'versions'});setInfo(undefined)}}/>}
           {confirm&&<DriveDialog title={'Move '+checked.length+' items to Trash?'} busy={busy} onClose={()=>setConfirm(false)}>
-            <button className="primary" disabled={busy||!checked.length} onClick={()=>void action(()=>changeMany(checked))}>Confirm move to trash</button></DriveDialog>}
+            <button className="primary" disabled={busy||!checked.length} onClick={()=>void action(()=>changeMany(checked))}>{tr("Confirm move to trash")}</button></DriveDialog>}
           {selection && (
             selection.operation === 'preview'
               ? <PreviewDialog key={selection.item.id} files={files} change={item=>setSelection({item,operation:'preview'})} item={selection.item} onClose={() => setSelection(undefined)} />
@@ -506,7 +635,7 @@ export default function Home() {
                 : selection.operation === 'versions'
                   ? <VersionsDialog item={selection.item} onClose={() => setSelection(undefined)} onChange={refresh}
                       onUpload={(file, item) => uploadFile(file, undefined, item)} uploading={busy} progress={progress} revision={revision} uploadError={error} />
-                  : <ChangeItemDialog item={selection.item} operation={selection.operation} onClose={() => setSelection(undefined)} onChange={finishItemChange} />
+                  : <ChangeItemDialog item={selection.item} operation={selection.operation} onClose={() => setSelection(undefined)} onChange={finishItemChange} onOptimistic={optimisticItem} />
           )}
         </section>
       ) : !account && (
@@ -521,7 +650,7 @@ export default function Home() {
           <form onSubmit={authenticate} className="grid gap-4">
             <label className="grid gap-1">{translate('Email', 'ईमेल')}<input required type="email" name="email" autoComplete="email" /></label>
             <label className="grid gap-1">{translate('Password', 'पासवर्ड')}<input required minLength={12} maxLength={128} type="password" name="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
-            {needsCode && mode === 'login' && <label className="grid gap-1">Authenticator or recovery code
+            {needsCode && mode === 'login' && <label className="grid gap-1">{tr("Authenticator or recovery code")}
               <input autoFocus required name="code" maxLength={64} autoComplete="one-time-code" />
             </label>}
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" onChange={event => {
@@ -536,6 +665,6 @@ export default function Home() {
           </button>
         </section></div>
       )}
-    </main>
+    </main></WorkspaceLanguage.Provider>
   );
 }

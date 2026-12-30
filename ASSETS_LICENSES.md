@@ -21,3 +21,11 @@ The drive-setup and select-restore MP4 and GIF files are original BharatBox reco
 ## Search and social previews
 
 The 35 JPEGs in docs/site/cards use the project's own icon, article titles and a CSS layout rendered at 1200 × 630. They are original BharatBox materials under the repository licence. Product names identify the services discussed and imply no endorsement.
+
+## Directory badges
+
+The SemiLaunch, Huzzler and LaunchIgniter directory badges in docs/site/badges are copies of the existing providers' public embeddable images, used only with links to the BharatBox listings. They retain their respective providers' branding and are not relicensed under the BharatBox software licence.
+
+- [SemiLaunch embed](https://semilaunch.com/assets/badge.png)
+- [Huzzler embed](https://huzzler.so/assets/images/embeddable-badges/featured.png)
+- [LaunchIgniter embed](https://launchigniter.com/api/badge/bharatbox?theme=light)

@@ -1,3 +1,5 @@
+import {validUploadPart} from './input-shapes';
+import {recordVaultRequest} from './vault-audit';
 import {
   AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateBucketCommand, CreateMultipartUploadCommand, HeadBucketCommand,
   DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListMultipartUploadsCommand, PutObjectCommand, S3Client,
@@ -5,7 +7,9 @@ import {
 } from '@aws-sdk/client-s3';
 import { BadRequestException, ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
-import { checkAvailableName, ensureFolder, liveItem } from './drive';
+import { checkAvailableName, ensureFolder, liveItem, guardRevision, fields } from './drive';
+import { Readable } from 'node:stream';
+import { streamDavParts } from './dav-parts';
 import { accountTransaction } from './auth';
 import type { Pool, PoolClient } from 'pg';
 
@@ -40,7 +44,7 @@ export async function prepareStorage() {
 
 type Upload = {
   id: string; owner_id: string; parent_id: string | null; name: string; bytes: string;
-  multipart_id: string | null; completed_item: string | null; target_item_id: string | null; expires_at: Date;
+  multipart_id: string | null; completed_item: string | null; backup_duplicate: boolean; target_item_id: string | null; expires_at: Date;
 };
 
 async function transaction<T>(db: Pool, operation: (tx: PoolClient) => Promise<T>) {
@@ -58,8 +62,8 @@ async function transaction<T>(db: Pool, operation: (tx: PoolClient) => Promise<T
   }
 }
 
-async function lockedUpload(tx: PoolClient, owner: string, id: string): Promise<Upload> {
-  const result = await tx.query('SELECT * FROM upload_sessions WHERE owner_id = $1 AND id = $2 FOR UPDATE', [owner, id]);
+async function lockedUpload(tx: PoolClient, owner: string, id: string, internal=false): Promise<Upload> {
+  const result = await tx.query('SELECT * FROM upload_sessions WHERE owner_id = $1 AND id = $2 AND internal_copy=$3 FOR UPDATE', [owner, id,internal]);
   if (!result.rowCount) throw new NotFoundException('Upload unavailable');
   return result.rows[0];
 }
@@ -68,7 +72,7 @@ function storageStatus(error: unknown) {
   return (error as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode;
 }
 
-export function startUpload(db: Pool, owner: string, parent: string | null, name: string, bytes: unknown, fileId: string | null = null) {
+export function startUpload(db: Pool, owner: string, parent: string | null, name: string, bytes: unknown, fileId: string | null = null,internal=false) {
   if (typeof bytes !== 'number' || !Number.isSafeInteger(bytes) || bytes < 0 || bytes > maxBytes) {
     throw new BadRequestException('Invalid file size');
   }
@@ -90,8 +94,8 @@ export function startUpload(db: Pool, owner: string, parent: string | null, name
 
     const id = randomUUID();
     await tx.query(
-      'INSERT INTO upload_sessions (id, owner_id, parent_id, name, bytes, target_item_id) VALUES ($1,$2,$3,$4,$5,$6)',
-      [id, owner, parent, name, bytes, fileId],
+      'INSERT INTO upload_sessions (id, owner_id, parent_id, name, bytes, target_item_id,internal_copy) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+      [id, owner, parent, name, bytes, fileId,internal],
     );
     return { id, partBytes };
   });
@@ -104,7 +108,7 @@ export async function uploadStatus(db: Pool, owner: string, id?: string) {
        COALESCE((SELECT json_agg(json_build_object('number', number, 'sha256', sha256) ORDER BY number)
                  FROM upload_parts WHERE upload_id = u.id), '[]'::json) AS parts
        FROM upload_sessions u LEFT JOIN drive_items target ON target.id = u.target_item_id AND target.owner_id = u.owner_id
-       WHERE u.owner_id = $1 AND
+       WHERE u.owner_id = $1 AND NOT u.internal_copy AND
        (($2::uuid IS NULL AND u.completed_item IS NULL) OR u.id = $2) ORDER BY u.name`,
     [owner, id ?? null],
   );
@@ -113,7 +117,7 @@ export async function uploadStatus(db: Pool, owner: string, id?: string) {
 }
 
 export async function authorizeChunk(db: Pool, owner: string, id: string) {
-  const result = await db.query<Upload>('SELECT completed_item, expires_at FROM upload_sessions WHERE owner_id = $1 AND id = $2', [owner, id]);
+  const result = await db.query<Upload>('SELECT completed_item, expires_at FROM upload_sessions WHERE owner_id = $1 AND id = $2 AND NOT internal_copy', [owner, id]);
   if (!result.rowCount) throw new NotFoundException('Upload unavailable');
   const upload = result.rows[0];
   if (upload.completed_item) throw new ConflictException('Upload already completed');
@@ -125,10 +129,8 @@ function ensureUploadActive(upload: Upload) {
 }
 
 function validatePart(upload: Upload, part: number, content: unknown): asserts content is Buffer {
-  const remaining = Number(upload.bytes) - (part - 1) * partBytes;
   ensureUploadActive(upload);
-  if (upload.completed_item || !Number.isInteger(part) || part < 1 || remaining <= 0 ||
-      !Buffer.isBuffer(content) || content.length !== Math.min(remaining, partBytes)) {
+  if (upload.completed_item || !validUploadPart(Number(upload.bytes),part,content,partBytes)) {
     throw new BadRequestException('Invalid upload part');
   }
 }
@@ -151,9 +153,9 @@ async function exactMultipartIds(id: string) {
   }
 }
 
-async function initializeMultipart(db: Pool, owner: string, id: string, part: number, content: unknown) {
+async function initializeMultipart(db: Pool, owner: string, id: string, part: number, content: unknown,internal=false) {
   await transaction(db, async tx => {
-    const upload = await lockedUpload(tx, owner, id);
+    const upload = await lockedUpload(tx, owner, id,internal);
     validatePart(upload, part, content);
     if (upload.multipart_id) return;
     const recovered = (await exactMultipartIds(id))[0];
@@ -166,10 +168,10 @@ async function initializeMultipart(db: Pool, owner: string, id: string, part: nu
   });
 }
 
-export async function putPart(db: Pool, owner: string, id: string, part: number, content: unknown) {
-  await initializeMultipart(db, owner, id, part, content);
+export async function putPart(db: Pool, owner: string, id: string, part: number, content: unknown,internal=false) {
+  await initializeMultipart(db, owner, id, part, content,internal);
   return transaction(db, async tx => {
-    const upload = await lockedUpload(tx, owner, id);
+    const upload = await lockedUpload(tx, owner, id,internal);
     validatePart(upload, part, content);
     if (!upload.multipart_id) throw new ServiceUnavailableException('Storage could not start the upload');
     const checksum = createHash('sha256').update(content).digest('hex');
@@ -189,10 +191,18 @@ export async function putPart(db: Pool, owner: string, id: string, part: number,
   });
 }
 
-export function finishUpload(db: Pool, owner: string, id: string, backup = false) {
-  return accountTransaction(db, owner, async tx => {
-    const upload = await lockedUpload(tx, owner, id);
-    if (upload.completed_item) return { id: upload.completed_item };
+export function finishUpload(db: Pool, owner: string, id: string, backup = false, guard?: (tx: PoolClient) => Promise<void>, after?: (tx:PoolClient,itemId:string)=>Promise<void>) {
+  return accountTransaction(db,owner,tx=>finishUploadInTransaction(tx,owner,id,backup,guard,after));
+}
+
+// Called only by the server under the same account lock as folder publication.
+export async function finishUploadInTransaction(tx:PoolClient,owner:string,id:string,backup=false,
+  guard?:(tx:PoolClient)=>Promise<void>,after?:(tx:PoolClient,itemId:string)=>Promise<void>,internal=false){
+    const upload = await lockedUpload(tx, owner, id,internal);
+    if (guard) await guard(tx);
+    if (upload.completed_item) return upload.backup_duplicate
+      ? { id: upload.completed_item, duplicate: true }
+      : { id: upload.completed_item };
     ensureUploadActive(upload);
     const { rows } = await tx.query('SELECT number, etag, sha256 FROM upload_parts WHERE upload_id = $1 ORDER BY number', [id]);
     const bytes = Number(upload.bytes);
@@ -201,13 +211,24 @@ export function finishUpload(db: Pool, owner: string, id: string, backup = false
     const fingerprint = createHash('sha256').update(rows.map(p => p.sha256).join('')).digest('hex');
     if (backup && !upload.target_item_id && !upload.parent_id) {
       const match = await tx.query(
-        `SELECT d.id FROM drive_items d JOIN drive_file_versions v
+        `SELECT d.id, d.object_key FROM drive_items d JOIN drive_file_versions v
          ON v.owner_id=d.owner_id AND v.object_key=d.object_key AND v.item_id=d.id
          WHERE d.owner_id=$1 AND d.parent_id IS NULL AND d.trashed_at IS NULL
            AND d.bytes=$2 AND v.part_fingerprint=$3 LIMIT 1`, [owner, bytes, fingerprint]);
       if (match.rowCount) {
-        await discardUpload(tx, upload);
-        return { id: match.rows[0].id, duplicate: true };
+        // A database fingerprint alone is not proof that the stored object still exists.
+        const existing = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: match.rows[0].object_key }))
+          .catch(error => {
+            if (storageStatus(error) === 404) return null;
+            throw error;
+          });
+        if (existing?.ContentLength === bytes) {
+          await removeUploadData(upload);
+          // Retain a completion receipt so a lost response can be retried safely.
+          await tx.query('UPDATE upload_sessions SET completed_item = $2, backup_duplicate = true, multipart_id = NULL WHERE id = $1',
+            [id, match.rows[0].id]);
+          return { id: match.rows[0].id, duplicate: true };
+        }
       }
     }
     let itemId = upload.target_item_id;
@@ -248,11 +269,11 @@ export function finishUpload(db: Pool, owner: string, id: string, backup = false
     }
     await tx.query('UPDATE users SET used_bytes = used_bytes + $1 WHERE id = $2', [bytes, owner]);
     await tx.query('UPDATE upload_sessions SET completed_item = $1 WHERE id = $2', [itemId, id]);
+    if(after)await after(tx,itemId);
     return { id: itemId };
-  });
 }
 
-async function discardUpload(tx: PoolClient, upload: Upload) {
+async function removeUploadData(upload: Upload) {
   const key = { Bucket: bucket, Key: upload.id };
   const multipartIds = upload.multipart_id ? [upload.multipart_id] :
     Number(upload.bytes) > 0 ? await exactMultipartIds(upload.id) : [];
@@ -262,12 +283,16 @@ async function discardUpload(tx: PoolClient, upload: Upload) {
     });
   }
   await s3.send(new DeleteObjectCommand(key));
+}
+
+async function discardUpload(tx: PoolClient, upload: Upload) {
+  await removeUploadData(upload);
   await tx.query('DELETE FROM upload_sessions WHERE id = $1', [upload.id]);
 }
 
-export function cancelUpload(db: Pool, owner: string, id: string) {
+export function cancelUpload(db: Pool, owner: string, id: string,internal=false) {
   return transaction(db, async tx => {
-    const upload = await lockedUpload(tx, owner, id);
+    const upload = await lockedUpload(tx, owner, id,internal);
     if (upload.completed_item) throw new ConflictException('Upload already completed');
     await discardUpload(tx, upload);
   });
@@ -298,6 +323,40 @@ export async function readObject(key: string, range?: string) {
 export async function download(db: Pool, owner: string, id: string) {
   const item = await liveItem(db, owner, id);
   if (item?.kind !== 'file' || !item.object_key) throw new NotFoundException('File unavailable');
+  await recordVaultRequest(db,owner,item.name);
   const result = await readObject(item.object_key);
   return { name: item.name, body: result.Body, length: result.ContentLength };
+}
+
+// Stream one file through the existing quota-reserved multipart path. A copy
+// has its own version and bytes, never an alias to an object that may disappear.
+let driveCopyActive=0;
+export async function copyDriveFile(db:Pool,owner:string,id:string,name:string,expected:unknown){
+  if(driveCopyActive>=2)throw new ServiceUnavailableException('Copy queue busy. Try again.');
+  driveCopyActive++;
+  let session:string|undefined;
+  try{
+    const source=await liveItem(db,owner,id);
+    if(source?.kind!=='file'||!source.object_key)throw new NotFoundException('File unavailable');
+    guardRevision(source,expected);
+    const bytes=Number(source.bytes);
+    if(bytes>512*1024*1024)throw new BadRequestException('Copy supports files up to 512 MiB');
+    session=(await startUpload(db,owner,source.parent_id,name,bytes,null,true)).id;
+    await recordVaultRequest(db,owner,source.name);
+    const object=await readObject(source.object_key);
+    const uploadId=session;
+    await streamDavParts(object.Body as Readable,bytes,partBytes,(part,data)=>putPart(db,owner,uploadId,part,data,true));
+    const result=await accountTransaction(db,owner,async tx=>{
+      const current=await liveItem(tx,owner,id);
+      if(!current||current.revision!==source.revision)throw new ConflictException('Source changed during copy');
+      const done=await finishUploadInTransaction(tx,owner,uploadId,false,undefined,undefined,true);
+      await tx.query('DELETE FROM upload_sessions WHERE owner_id=$1 AND id=$2 AND internal_copy',[owner,uploadId]);
+      return (await tx.query('SELECT '+fields+' FROM drive_items WHERE owner_id=$1 AND id=$2',[owner,done.id])).rows[0];
+    });
+    session=undefined;
+    return result;
+  }finally{
+    if(session)await cancelUpload(db,owner,session,true).catch(()=>{ /* Expiry cleanup retains the reservation until safe. */ });
+    driveCopyActive--;
+  }
 }

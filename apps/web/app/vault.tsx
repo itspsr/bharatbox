@@ -1,5 +1,6 @@
 'use client';
 
+import {useWorkspaceText} from './workspace-language';
 import { useState, type FormEvent } from 'react';
 import { request } from './api';
 import { transmit, type PendingUpload } from './upload';
@@ -15,6 +16,7 @@ function download(file: File) {
 }
 
 export function Vault({ onChange }: { onChange: () => void }) {
+  const tr=useWorkspaceText();
   const [mode, setMode] = useState('protect');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -73,34 +75,33 @@ export function Vault({ onChange }: { onChange: () => void }) {
   }
 
   return <section className="panel grid gap-4 rounded-xl p-5">
-    <h2 className="text-xl font-semibold">Private vault</h2>
-    <p>Encrypt up to 4 GiB in this browser before uploading to Drive. Retry with the same original, password and recovery file after interruption. Allow twice the file size in browser storage. Open new large files with v2.3 or later. Keep your original until you verify recovery.</p>
-    <p>Either your passphrase or your recovery key can unlock a copy. Keep the key offline and separate from Drive. Losing both permanently locks your files.</p>
-    <label className="grid gap-1">Action
+    <h2 className="text-xl font-semibold">{tr("Private vault")}</h2>
+    <p>{tr("Encrypt up to 4 GiB in this browser before uploading to Drive. Retry with the same original, password and recovery file after interruption. Allow twice the file size in browser storage. Open new large files with v2.3 or later. Keep your original until you verify recovery.")}</p>
+    <p>{tr("Either your passphrase or your recovery key can unlock a copy. Keep the key offline and separate from Drive. Losing both permanently locks your files.")}</p>
+    <label className="grid gap-1">{tr("Action")}
       <select disabled={busy} value={mode} onChange={event => { setMode(event.target.value); setStatus(''); }}>
-        <option value="protect">Encrypt and upload</option>
-        <option value="password">Decrypt with passphrase</option>
-        <option value="recover">Decrypt with recovery key</option>
+        <option value="protect">{tr("Encrypt and upload")}</option>
+        <option value="password">{tr("Decrypt with passphrase")}</option>
+        <option value="recover">{tr("Decrypt with recovery key")}</option>
       </select>
     </label>
     {protect ? <div>
-      <p>First time? Download a new key, then select it below. Reuse a saved key for future files.</p>
-      <button disabled={busy} onClick={() => download(new File([newRecoveryKey()], 'bharatbox-' + crypto.randomUUID() + '.bbkey'))}>Download new recovery key</button>
-    </div> : <p>Download the .bbvault file from Drive, then choose it here. Decryption stays on this device.</p>}
-    <p>Large files may use over 500 MiB of browser memory. Keep the original and allow twice its size in free space.</p>
+      <p>{tr("First time? Download a new key, then select it below. Reuse a saved key for future files.")}</p>
+      <button disabled={busy} onClick={() => download(new File([newRecoveryKey()], 'bharatbox-' + crypto.randomUUID() + '.bbkey'))}>{tr("Download new recovery key")}</button>
+    </div> : <p>{tr("Download the .bbvault file from Drive, then choose it here. Decryption stays on this device.")}</p>}
+    <p>{tr("Large files may use over 500 MiB of browser memory. Keep the original and allow twice its size in free space.")}</p>
     <form key={mode} onSubmit={submit} autoComplete="off">
       <fieldset disabled={busy} className="grid gap-4">
-        {!protect && <label><input type="checkbox" name="resume" disabled={typeof window==='undefined'||!('showDirectoryPicker' in window)} /> Resume large-file recovery in a private folder (supported desktop browsers only). This saves readable parts. Never choose a shared or synced folder. After interruption, select the same folder and file. Delete remaining parts if you cancel.</label>}
+        {!protect && <label><input type="checkbox" name="resume" disabled={typeof window==='undefined'||!('showDirectoryPicker' in window)} />{" "}{tr("Resume large-file recovery in a private folder (supported desktop browsers only). This saves readable parts. Never choose a shared or synced folder. After interruption, select the same folder and file. Delete remaining parts if you cancel.")}</label>}
         <label className="grid gap-1">{protect ? 'Original file' : 'Encrypted file'}
           <input required name="file" type="file" accept={protect ? undefined : '.bbvault'} />
         </label>
-        {mode !== 'password' && <label className="grid gap-1">Saved recovery key
+        {mode !== 'password' && <label className="grid gap-1">{tr("Saved recovery key")}
           <input required name="key" type="file" accept=".bbkey" />
         </label>}
-        {mode !== 'recover' && <label className="grid gap-1">Vault passphrase (12+ characters)
-          <input required name="password" type="password" autoComplete="new-password" minLength={12} />
+        {mode !== 'recover' && <label className="grid gap-1">{tr("Vault passphrase (12+ characters)")}<input required name="password" type="password" autoComplete="new-password" minLength={12} />
         </label>}
-        {protect && <label className="grid gap-1">Confirm vault passphrase
+        {protect && <label className="grid gap-1">{tr("Confirm vault passphrase")}
           <input required name="confirm" type="password" autoComplete="new-password" minLength={12} />
         </label>}
         <button className="primary">{protect ? 'Encrypt and upload' : 'Decrypt and download'}</button>

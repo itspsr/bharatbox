@@ -12,7 +12,12 @@ Close the terminal with Ctrl+C before ejecting. Keep the entire bharatbox_data d
 
 ## Full workspace
 
-Install Git and Docker Compose v2. In a terminal run
+Install Git, Docker Compose v2 and Python 3. For the new polish source candidate, Linux/macOS can use `./install.sh --dry-run`, then `./install.sh` to start locally. On Windows use the local-only `install.ps1` with Docker Desktop. Choose separate existing, empty directories for a fresh Windows installation with
+`./install.ps1 -DryRun -DbPath D:/bb-db -DataPath E:/bb-files` (replace the example
+paths). Run again without `-DryRun` to start. The installer preserves the original
+configuration on re-run and never removes data on `-Uninstall`. Real Docker Desktop
+filesystem and drive behavior remains Untested. The phone pairing QR is available
+in Settings after opening the server locally. Existing installations should follow [Safe updates](SAFE_UPDATES.md). For the standard manual method, in a terminal run
 
 ```sh
 git clone https://github.com/itspsr/bharatbox.git
@@ -26,3 +31,17 @@ Open <http://localhost:8080> and register locally before sharing. Use [phone set
 ## Practice recovery
 
 Before using family photos, [restore a disposable sample image](RECOVERY_DRILL.md) with the desktop Backup Drive wizard.
+
+## Recommended setup guides
+
+- [HTTPS](HTTPS.md) and [private family access](TAILSCALE.md)
+- [Optional public share links](CLOUDFLARE_TUNNEL.md)
+- [Storage layout](STORAGE_LAYOUT.md) and [power recovery](POWER_RECOVERY.md)
+- [Drive health](SMART_ALERTS.md), [Restic backups](BACKUP_RESTIC.md), [safe updates](SAFE_UPDATES.md)
+- [Mobile sync](MOBILE_SYNC.md) and [browser installation](PWA_INSTALL.md)
+
+## Quick guide
+
+**हिन्दी** — पहले ./install.sh --dry-run चलाएँ। ड्राइव का स्थान और पोर्ट जाँचें। फिर इंस्टॉल करके एक छोटी फ़ाइल खोलें।
+
+**Hinglish** — Pehle ./install.sh --dry-run chalayein. Drive ka path aur port check karein. Install ke baad ek chhoti file kholein.

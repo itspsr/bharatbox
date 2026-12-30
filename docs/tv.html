@@ -6,18 +6,40 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#071614;color:white;font:18px system-ui}
 main{height:100dvh;display:grid;place-items:center}section{padding:6vw;max-width:700px}b{color:#a4edc7;letter-spacing:.15em}h1{font-size:clamp(34px,6vw,72px);line-height:1.05}button,label{display:inline-block;background:#acf3ce;color:#06251c;border:0;padding:12px 18px;font:inherit;border-radius:24px;cursor:pointer;margin:4px}
-nav{position:fixed;bottom:3vh;width:100%;text-align:center}img{width:100vw;height:100dvh;object-fit:contain;background:black}nav.idle{opacity:0}nav:focus-within{opacity:1}p{line-height:1.5}
-</style><script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "BharatBox", "item": "https://bharatbox.cloud/"}, {"@type": "ListItem", "position": 2, "name": "BharatBox TV slideshow for photos on your own device", "item": "https://bharatbox.cloud/tv.html"}]}]}</script><title>BharatBox TV slideshow for photos on your own device</title><meta content="Play a full-screen slideshow of local photos on your device with BharatBox. Check keyboard controls and choose a small selection for your family TV." name="description"/><link href="https://bharatbox.cloud/tv.html" rel="canonical"/><meta content="BharatBox TV slideshow for photos on your own device" property="og:title"/><meta content="Play a full-screen slideshow of local photos on your device with BharatBox. Check keyboard controls and choose a small selection for your family TV." property="og:description"/><meta content="https://bharatbox.cloud/tv.html" property="og:url"/><meta content="article" property="og:type"/><meta content="https://bharatbox.cloud/site/assets/social-en.jpg" property="og:image"/><meta content="BharatBox TV slideshow for photos on your own device" name="twitter:title"/><meta content="Play a full-screen slideshow of local photos on your device with BharatBox. Check keyboard controls and choose a small selection for your family TV." name="twitter:description"/><meta content="summary_large_image" name="twitter:card"/><meta content="https://bharatbox.cloud/site/assets/social-en.jpg" name="twitter:image"/></head><body><main><section><b>BHARATBOX / TV</b><h1>Family slideshow</h1><p>Choose photos from this device. Use Chrome’s Cast tab option for a compatible TV. Files stay in this tab. Use arrows to move and Space to pause.</p><label>Choose photos<input accept="image/jpeg,image/png,image/webp" hidden="" multiple="" type="file"/></label></section><img alt="Selected photograph" height="640" hidden="" src="icon.svg" style="max-width:100%;object-fit:contain" width="960"/></main>
+nav{position:fixed;bottom:3vh;width:100%;text-align:center}canvas{width:100vw;height:100dvh;object-fit:contain;background:black}nav.idle{opacity:0}nav:focus-within{opacity:1}p{line-height:1.5}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "BharatBox", "item": "https://bharatbox.cloud/"}, {"@type": "ListItem", "position": 2, "name": "BharatBox TV slideshow for photos on your own device", "item": "https://bharatbox.cloud/tv.html"}]}]}</script><title>BharatBox TV slideshow for photos on your own device</title><meta content="Play a full-screen slideshow of local photos on your device with BharatBox. Check keyboard controls and choose a small selection for your family TV." name="description"/><link href="https://bharatbox.cloud/tv.html" rel="canonical"/><meta content="BharatBox TV slideshow for photos on your own device" property="og:title"/><meta content="Play a full-screen slideshow of local photos on your device with BharatBox. Check keyboard controls and choose a small selection for your family TV." property="og:description"/><meta content="https://bharatbox.cloud/tv.html" property="og:url"/><meta content="article" property="og:type"/><meta content="https://bharatbox.cloud/site/assets/social-en.jpg" property="og:image"/><meta content="BharatBox TV slideshow for photos on your own device" name="twitter:title"/><meta content="Play a full-screen slideshow of local photos on your device with BharatBox. Check keyboard controls and choose a small selection for your family TV." name="twitter:description"/><meta content="summary_large_image" name="twitter:card"/><meta content="https://bharatbox.cloud/site/assets/social-en.jpg" name="twitter:image"/></head><body><main><section><b>BHARATBOX / TV</b><h1>Family slideshow</h1><p>Choose photos from this device. Use Chrome’s Cast tab option for a compatible TV. Files stay in this tab. Use arrows to move and Space to pause.</p><label>Choose photos<input accept="image/jpeg,image/png,image/webp" hidden="" multiple="" type="file"/></label></section><canvas hidden role="img" aria-label="Selected photograph" width="960" height="640"></canvas></main>
 <nav hidden=""><button id="prev">←</button><button id="play">Pause</button><button id="next">→</button><button id="full">Full screen</button><button id="exit">End</button></nav>
 <script>
-const q=s=>document.querySelector(s),img=q('img'),nav=q('nav')
-let files=[],index=0,playing=true,url,hide,timer
-function show(step){
+const q=s=>document.querySelector(s),img=q('canvas'),nav=q('nav')
+let files=[],index=0,playing=true,hide,timer,revision=0
+async function show(step){
  if(!files.length)return
  index=(index+step+files.length)%files.length
- if(url)URL.revokeObjectURL(url)
- url=URL.createObjectURL(files[index])
- img.src=url
+ const file=files[index],current=++revision
+ try{
+  const bytes=new Uint8Array(await file.slice(0,12).arrayBuffer())
+  const signature=(...values)=>values.every((n,i)=>bytes[i]===n)
+  const type=signature(255,216,255)?'image/jpeg':signature(137,80,78,71,13,10,26,10)?'image/png':
+    signature(82,73,70,70)&&String.fromCharCode(...bytes.slice(8,12))==='WEBP'?'image/webp':null
+  if(!type||file.type!==type)throw Error()
+  const bitmap=await createImageBitmap(file)
+  try{
+   if(current!==revision)return
+   const scale=Math.min(1,3840/Math.max(bitmap.width,bitmap.height))
+   img.width=Math.max(1,Math.round(bitmap.width*scale))
+   img.height=Math.max(1,Math.round(bitmap.height*scale))
+   img.getContext('2d').drawImage(bitmap,0,0,img.width,img.height)
+   img.setAttribute('aria-label','Selected photograph')
+  }finally{bitmap.close()}
+ }catch{
+  if(current===revision){
+   img.width=960;img.height=640
+   const ctx=img.getContext('2d')
+   ctx.fillStyle='white';ctx.font='28px sans-serif'
+   ctx.fillText('Photo unavailable. Choose Next.',40,320)
+   img.setAttribute('aria-label','Photo unavailable')
+  }
+ }
 }
 function controls(){
  nav.classList.remove('idle')
