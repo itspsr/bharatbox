@@ -53,6 +53,7 @@ services:
   db:
     restart: unless-stopped
     image: postgres:17
+    entrypoint: ["/bin/sh", "-ec", "while [ ! -s /run/bharatbox/db/password ]; do sleep 1; done; exec docker-entrypoint.sh postgres"]
     environment:
       POSTGRES_USER: bharatbox
       POSTGRES_DB: bharatbox
@@ -68,12 +69,14 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+      start_period: 90s
   storage:
     restart: unless-stopped
     image: ghcr.io/itspsr/bharatbox-storage:v3.0.0-beta.1
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
+        while [ ! -s /run/bharatbox/storage/password ]; do sleep 1; done
         export MINIO_ROOT_PASSWORD="$$$(cat /run/bharatbox/storage/password)"
         exec minio server /data
     environment:
@@ -89,11 +92,16 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+      start_period: 90s
   api:
     restart: unless-stopped
     image: ghcr.io/itspsr/bharatbox-app:v3.0.0-beta.1
-    entrypoint: ["bharatbox-api"]
-    command: [node, dist/server.js]
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        while [ ! -s /run/bharatbox/db/password ] || [ ! -s /run/bharatbox/storage/password ] || [ ! -s /run/bharatbox/auth/key ]; do sleep 1; done
+        node -e "const wait=async()=>{for(let i=0;i<180;i++){try{const r=await fetch('http://storage:9000/minio/health/ready');if(r.ok)return}catch{}await new Promise(r=>setTimeout(r,1000))}process.exit(1)};wait()"
+        exec bharatbox-api node dist/server.js
     environment:
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
       PUBLIC_SHARE_ORIGIN: ${PUBLIC_SHARE_ORIGIN:-}
@@ -119,6 +127,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+      start_period: 90s
   redis:
     restart: unless-stopped
     image: redis:8-alpine
@@ -130,10 +139,10 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+      start_period: 90s
   worker:
     image: ghcr.io/itspsr/bharatbox-app:v3.0.0-beta.1
-    entrypoint: ["bharatbox-api"]
-    command: [node, dist/worker.js]
+    entrypoint: ["/bin/sh", "-ec", "while [ ! -s /run/bharatbox/db/password ] || [ ! -s /run/bharatbox/storage/password ]; do sleep 1; done; exec bharatbox-api node dist/worker.js"]
     environment:
       REDIS_URL: redis://redis:6379
       REMINDER_INTERVAL_MS: ${REMINDER_INTERVAL_MS:-15000}
@@ -159,14 +168,14 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+      start_period: 90s
   media:
     restart: unless-stopped
     image: ghcr.io/itspsr/bharatbox-app:v3.0.0-beta.1
     cpus: 1.0
     mem_limit: 768m
     pids_limit: 96
-    entrypoint: ["bharatbox-api"]
-    command: [nice, -n, "10", node, dist/media-worker.js]
+    entrypoint: ["/bin/sh", "-ec", "while [ ! -s /run/bharatbox/db/password ] || [ ! -s /run/bharatbox/storage/password ]; do sleep 1; done; exec bharatbox-api nice -n 10 node dist/media-worker.js"]
     environment:
       S3_ENDPOINT: http://storage:9000
       S3_PATH_STYLE: "true"
@@ -193,6 +202,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+      start_period: 90s
 volumes:
   pgdata:
   objects:
