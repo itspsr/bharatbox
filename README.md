@@ -158,6 +158,11 @@ Try one sample photo first. Use a separate backup and keep your original files.
 **Docker v2.3.0**  
 [Guide](docs/INSTALL.md) · [SHA-256](docs/DOWNLOADS.md#container-digest)
 
+**Railway one-click deploy (beta)**  
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/bharatbox)
+
+BharatBox itself is free; Railway is paid hosting after its trial. Self-hosting on your own laptop or home server stays ₹0. Keep a separate backup — this is beta software.
+
 **Pendrive**  
 [Guide](docs/PENDRIVE.md) · [SHA256SUMS](https://github.com/itspsr/bharatbox/releases/download/v3.0.0-beta.1/SHA256SUMS)
 
