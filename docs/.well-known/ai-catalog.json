@@ -1,0 +1,17 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "identifier": "https://bharatbox.cloud",
+    "displayName": "BharatBox",
+    "documentationUrl": "https://bharatbox.cloud/mcp.html"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:bharatbox.cloud:mcp:bharatbox",
+      "displayName": "BharatBox",
+      "description": "Local stdio MCP preview: search a self-hosted BharatBox workspace, 6 read-only tools.",
+      "type": "application/mcp-server+json",
+      "url": "https://bharatbox.cloud/mcp-server.json"
+    }
+  ]
+}
