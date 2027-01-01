@@ -64,7 +64,8 @@ async function ollamaFetch(baseUrl: string, path: string, { method = 'GET', body
     // which Node's fetch kills at its own headers timeout.
     const payload = path === '/api/generate' && body && typeof body === 'object'
       ? { ...(body as Record<string, unknown>), stream: true } : body;
-    // codeql[js/request-forgery] -- host allowlisted to home network above; fixed path; no redirects
+    // Host allowlisted to home network above; fixed path; no redirects.
+    // codeql[js/request-forgery]
     const res = await fetchImpl(`${v.url}${path}`, {
       method, signal: ctl.signal, redirect: 'error',
       headers: payload ? { 'content-type': 'application/json' } : undefined,
