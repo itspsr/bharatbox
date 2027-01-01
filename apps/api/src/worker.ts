@@ -5,11 +5,15 @@ import { claimReminderPush, recordDueReminders, settleReminderPush } from './rem
 import { sendReminderPush } from './push';
 import { db } from './request-auth';
 import { expireUpload } from './storage';
+import { processNextAiTagJob } from './ai';
 
 const queueName = 'drive-cleanup';
 const jobName = 'expire-uploads';
 const reminderQueueName = 'reminders';
 const reminderJobName = 'dispatch-due-reminders';
+const aiQueueName = 'ai-tagging';
+const aiJobName = 'tag-photos';
+const aiInterval = Number(process.env.AI_TAGGING_INTERVAL_MS ?? 20000);
 const batchSize = 25;
 const pushBatchSize = 10;
 
@@ -28,6 +32,7 @@ async function main() {
   const workerConnection = { url: redisUrl, maxRetriesPerRequest: null };
   const queue = new Queue(queueName, { connection: producerConnection });
   const reminderQueue = new Queue(reminderQueueName, { connection: producerConnection });
+  const aiQueue = new Queue(aiQueueName, { connection: producerConnection });
   let stopping = false;
   const worker = new Worker(queueName, async job => {
     if (job.name !== jobName) throw new Error('Unrecognized cleanup job');
@@ -65,6 +70,15 @@ async function main() {
     }
   }, { connection: workerConnection });
 
+  // Self-hosted AI photo tagging: one photo at a time (old hardware),
+  // only for accounts that enabled AI and did not pause tagging.
+  const aiWorker = new Worker(aiQueueName, async job => {
+    if (job.name !== aiJobName) throw new Error('Unrecognized AI job');
+    for (let index = 0; index < 20 && !stopping; index++) {
+      if (!(await processNextAiTagJob(db))) break;
+    }
+  }, { connection: workerConnection, concurrency: 1 });
+
   const queueError = (error: Error) => console.error('Background queue error', error.name);
   queue.on('error', queueError);
   worker.on('error', queueError);
@@ -72,8 +86,11 @@ async function main() {
   reminderWorker.on('error', queueError);
   worker.on('failed', (_job, error) => console.error('Drive cleanup job failed', error.name));
   reminderWorker.on('failed', (_job, error) => console.error('Reminder job failed', error.name));
+  aiQueue.on('error', queueError);
+  aiWorker.on('error', queueError);
+  aiWorker.on('failed', (_job, error) => console.error('AI tagging job failed', error.name));
 
-  const workers = [worker, reminderWorker];
+  const workers = [worker, reminderWorker, aiWorker];
   await Promise.all(workers.map(active => active.waitUntilReady()));
   const clients = await Promise.all(workers.map(active => active.getBackend().client));
   const options = {
@@ -85,6 +102,7 @@ async function main() {
   await Promise.all([
     queue.upsertJobScheduler(jobName, { every: interval }, { name: jobName, opts: options }),
     reminderQueue.upsertJobScheduler(reminderJobName, { every: reminderInterval }, { name: reminderJobName, opts: options }),
+    aiQueue.upsertJobScheduler(aiJobName, { every: Number.isSafeInteger(aiInterval) && aiInterval >= 1000 ? aiInterval : 20000 }, { name: aiJobName, opts: options }),
   ]);
 
   const health = createServer((request, response) => {
@@ -101,7 +119,7 @@ async function main() {
     if (stopping) return;
     stopping = true;
     health.close();
-    await Promise.all([worker.close(), queue.close(), reminderWorker.close(), reminderQueue.close()]);
+    await Promise.all([worker.close(), queue.close(), reminderWorker.close(), reminderQueue.close(), aiWorker.close(), aiQueue.close()]);
     await db.end();
   }
 

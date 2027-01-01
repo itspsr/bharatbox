@@ -5,6 +5,7 @@ import { ConnectPhone } from './connect-phone';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { request, type Account } from './api';
 import { WebdavSettings } from './webdav-settings';
+import { AiSettings } from './ai-settings';
 import { AdminHealth } from './admin-health';
 import { QuotaSettings } from './quota-settings';
 
@@ -140,6 +141,7 @@ export function SecuritySettings({ account, onAccountChange, onSignOut }: Props)
       </details>
       <ConnectPhone />
       <WebdavSettings/>
+      <AiSettings/>
       {account.is_admin&&<AdminHealth/>}
       <details className="my-4"><summary>{tr("BharatBox · Updates")}</summary>
         <p>Check karne par browser GitHub se release list maangega. Update se pehle backup lo.</p>
