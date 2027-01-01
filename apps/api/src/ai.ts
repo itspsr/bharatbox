@@ -13,7 +13,9 @@ const BLOCKED_HOSTS = new Set(['169.254.169.254', 'metadata.google.internal']);
 export function isHomeNetworkHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (host === 'localhost' || host.endsWith('.local') || host === '::1') return true;
-  if (host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80:')) return true; // IPv6 ULA / link-local
+  // IPv6 ULA / link-local only when it really is an IPv6 literal (contains ':'),
+  // so a public hostname like "fcevil.example" can never slip through.
+  if (host.includes(':') && /^(f[cd][0-9a-f]{0,2}:|fe80:)/.test(host)) return true;
   const parts = host.split('.').map(Number);
   if (parts.length !== 4 || parts.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
   const [a, b] = parts;
@@ -46,17 +48,37 @@ export function validateOllamaUrl(raw: unknown): { ok: true; url: string } | { o
 }
 
 type FetchOpts = { method?: string; body?: unknown; timeoutMs?: number; fetchImpl?: typeof fetch };
-async function ollamaFetch(baseUrl: string, path: string, { method = 'GET', body, timeoutMs = 120000, fetchImpl = fetch }: FetchOpts = {}) {
+const OLLAMA_PATHS = new Set(['/api/tags', '/api/generate']);
+async function ollamaFetch(baseUrl: string, path: string, { method = 'GET', body, timeoutMs = 600000, fetchImpl = fetch }: FetchOpts = {}) {
+  // Defence in depth: re-validate at the fetch site and only ever call the
+  // two fixed Ollama endpoints. The address is the user's own Ollama on
+  // their home network (validateOllamaUrl refuses public hosts), and
+  // redirects are refused so a home address cannot bounce us elsewhere.
+  const v = validateOllamaUrl(baseUrl);
+  if (!v.ok || !OLLAMA_PATHS.has(path)) throw new Error('Ollama address not allowed');
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
-    const res = await fetchImpl(`${baseUrl}${path}`, {
-      method, signal: ctl.signal,
-      headers: body ? { 'content-type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+    // Stream generate replies: on an old laptop a photo tag can take
+    // minutes, and a non-streamed reply sends no headers until it is done,
+    // which Node's fetch kills at its own headers timeout.
+    const payload = path === '/api/generate' && body && typeof body === 'object'
+      ? { ...(body as Record<string, unknown>), stream: true } : body;
+    // codeql[js/request-forgery] -- host allowlisted to home network above; fixed path; no redirects
+    const res = await fetchImpl(`${v.url}${path}`, {
+      method, signal: ctl.signal, redirect: 'error',
+      headers: payload ? { 'content-type': 'application/json' } : undefined,
+      body: payload ? JSON.stringify(payload) : undefined,
     });
     if (!res.ok) throw new Error(`Ollama replied ${res.status}`);
-    return await res.json() as Record<string, unknown>;
+    if (path !== '/api/generate') return await res.json() as Record<string, unknown>;
+    const text = await res.text();
+    let response = '';
+    for (const line of text.split('\n')) {
+      if (!line.trim()) continue;
+      try { response += String((JSON.parse(line) as { response?: string }).response ?? ''); } catch { /* partial line */ }
+    }
+    return { response };
   } finally { clearTimeout(timer); }
 }
 
@@ -72,27 +94,52 @@ export async function testConnection(baseUrl: unknown, opts: FetchOpts = {}) {
   }
 }
 
-const TAG_PROMPT = `Look at this photo. Reply with ONLY a JSON object, no other text:
-{"tags": ["up to 8 short lowercase tags"], "description": "one plain sentence describing the photo"}
-Tags should cover place, activity, objects, people count (never names or identity), and mood.`;
+// Plain description only: small vision models (moondream) describe well but
+// echo/garble JSON and structured formats, verified against a real Ollama
+// run. Tags are derived from the description words in parseTagReply.
+const TAG_PROMPT = 'What is in this photo? Describe the place, activity, objects, people count (never names) and mood in one or two plain sentences.';
+
+const cleanTags = (raw: unknown[]) => [...new Set(raw.map(t => String(t).toLowerCase().trim().replace(/[^a-z0-9 -]/g, '').slice(0, 32))
+  .filter(t => t && t.length <= 24 && !t.includes('short lowercase') && !t.includes('up to 8') && !t.includes('separated by')))].slice(0, 8);
 
 export function parseTagReply(text: unknown) {
-  const match = String(text ?? '').match(/\{[\s\S]*\}/);
-  if (!match) return { tags: [] as string[], description: '' };
-  try {
-    const parsed = JSON.parse(match[0]) as { tags?: unknown[]; description?: unknown };
-    const tags = [...new Set((parsed.tags ?? []).map(t => String(t).toLowerCase().trim().replace(/[^a-z0-9 -]/g, '').slice(0, 32)).filter(Boolean))].slice(0, 8);
-    return { tags, description: String(parsed.description ?? '').slice(0, 300) };
-  } catch { return { tags: [] as string[], description: '' }; }
+  const raw = String(text ?? '').trim();
+  if (!raw) return { tags: [] as string[], description: '' };
+  // Preferred two-line format.
+  const desc = raw.match(/description:\s*(.+)/i)?.[1]?.trim();
+  const tagLine = raw.match(/tags:\s*(.+)/i)?.[1]?.trim();
+  if (desc || tagLine) {
+    return {
+      tags: cleanTags((tagLine ?? '').split(',')),
+      description: (desc ?? '').includes('one plain sentence') ? '' : (desc ?? '').slice(0, 300),
+    };
+  }
+  // JSON from larger vision models.
+  const match = raw.match(/\{[\s\S]*\}/);
+  if (match) {
+    try {
+      const parsed = JSON.parse(match[0]) as { tags?: unknown[]; description?: unknown };
+      const description = String(parsed.description ?? '').slice(0, 300);
+      return { tags: cleanTags(parsed.tags ?? []), description: description.includes('one plain sentence') ? '' : description };
+    } catch { /* fall through */ }
+  }
+  // Plain description only: keep it, derive simple keyword tags.
+  const stop = new Set('the a an and or of on in at with is are was were this that it its to from by for as be has have had'.split(' '));
+  const words = [...new Set(raw.toLowerCase().match(/[a-z]{3,}/g) ?? [])].filter(w => !stop.has(w));
+  return { tags: cleanTags(words), description: raw.slice(0, 300) };
 }
 
 // imageBase64: preview bytes. Vision model required (llava / moondream / llama3.2-vision).
 export async function tagPhoto(baseUrl: string, model: string, imageBase64: string, opts: FetchOpts = {}) {
-  const data = await ollamaFetch(baseUrl, '/api/generate', {
-    method: 'POST', ...opts,
-    body: { model, prompt: TAG_PROMPT, images: [imageBase64], stream: false, options: { temperature: 0.2 } },
-  });
-  return parseTagReply(data.response);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const data = await ollamaFetch(baseUrl, '/api/generate', {
+      method: 'POST', ...opts,
+      body: { model, prompt: TAG_PROMPT, images: [imageBase64], stream: false, options: { temperature: 0.2, num_predict: 120 } },
+    });
+    const parsed = parseTagReply(data.response);
+    if (parsed.description) return parsed; // small models sometimes reply empty; retry once
+  }
+  return { tags: [] as string[], description: '' };
 }
 
 export type AiDoc = { id: string; title: string; kind: string; text: string };
@@ -116,7 +163,7 @@ export async function chatWithSources(baseUrl: string, model: string, question: 
   const sources = retrieveChunks(question, docs);
   if (!sources.length) return { answer: 'I could not find anything about that in your files or notes.', sources: [] as { id: string; title: string; kind: string }[] };
   const context = sources.map((s, i) => `[${i + 1}] ${s.title}\n${s.text.slice(0, 2000)}`).join('\n\n');
-  const prompt = `Answer using ONLY the sources below. If they do not contain the answer, say so. Cite sources like [1].\n\n${context}\n\nQuestion: ${question}`;
+  const prompt = `You are answering from the user's own notes below. Answer the question directly in one or two sentences using ONLY these sources, and cite like [1]. Only if the sources truly do not contain the answer, say "I could not find that in your files."\n\n${context}\n\nQuestion: ${question}\nAnswer:`;
   const data = await ollamaFetch(baseUrl, '/api/generate', {
     method: 'POST', ...opts,
     body: { model, prompt, stream: false, options: { temperature: 0.2 } },
