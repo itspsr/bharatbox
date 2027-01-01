@@ -1,0 +1,13 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.itspsr/bharatbox-mcp",
+  "title": "BharatBox",
+  "description": "Local stdio MCP preview: search a self-hosted BharatBox workspace, 6 read-only tools.",
+  "version": "0.1.0",
+  "websiteUrl": "https://bharatbox.cloud/mcp.html",
+  "repository": {
+    "url": "https://github.com/itspsr/bharatbox",
+    "source": "github",
+    "subfolder": "mcp"
+  }
+}
