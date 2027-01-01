@@ -101,6 +101,33 @@ Android beta.4 includes BharatBox's own **Server Console** inside Pocket Server.
 - **Study Hub** is available. [Read the guide](docs/STUDY_HUB.md)
 - **Android, USB and Raspberry Pi** still need physical testing.
 
+## Ready for AI agents (MCP)
+
+Your personal cloud, ready for AI agents. BharatBox ships a local [Model Context Protocol](https://modelcontextprotocol.io) server in [`mcp/`](mcp/README.md) so a trusted AI agent on your own computer can search your Drive, photos, notes, reminders and sheets — while the files stay on your home server, not in someone else's cloud. It opens no listening port and needs no model API key.
+
+Six read-only tools are enabled by default:
+
+| Tool | What the agent can see |
+| --- | --- |
+| `search_drive` | File and folder names, IDs, types and sizes |
+| `storage_usage` | Used and allowed bytes |
+| `list_photos` | Photo names, IDs, sizes and capture dates — no coordinates, no images |
+| `search_notes` | Note titles, IDs, tags and dates — no note bodies |
+| `list_reminders` | Reminder titles, due dates and completion |
+| `list_sheets` | Workbook titles and dates — no cell contents |
+
+Two tools are opt-in by environment variable: `read_note` (`BHARATBOX_NOTE_TEXT=1`) and `create_reminder` (`BHARATBOX_CREATE_REMINDERS=1`). There are no download, Vault-decryption or delete tools.
+
+With the full BharatBox server running and Node.js 22+, connect in one command from the repository root:
+
+```sh
+npm --prefix mcp run setup
+```
+
+Then add the server to your MCP client's configuration and ask things like "How much storage am I using?" or "Find Drive items matching invoice."
+
+Honest limits: this is a preview that ships in the repository — it is not published on npm yet. It works with the full server workspace only; the Android Pocket Server and the public browser demo do not provide this API. Only connect trusted agents: a hosted model may receive everything the tools return. BharatBox is beta software, so keep an independent second backup. Full setup, Docker option and security notes: [`mcp/README.md`](mcp/README.md) · [bharatbox.cloud/mcp.html](https://bharatbox.cloud/mcp.html)
+
 ## Gallery
 
 [Vault preview](docs/site/assets/locker.webp) · [Sheets preview](docs/site/assets/collaborate.webp) · [Watch two Sheets sessions](docs/site/assets/sheets.gif)
