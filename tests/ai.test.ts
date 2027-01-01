@@ -42,6 +42,19 @@ test('URL validation: LAN allowed, metadata/credentials blocked', () => {
   assert.equal(validateOllamaUrl('https://example.com:11434').ok, false);
   assert.equal(validateOllamaUrl('http://100.101.102.103:11434').ok, true);
   assert.equal(validateOllamaUrl('http://my-pc.local:11434').ok, true);
+  // Canonical rebuild: origin comes from validated numbers/constants only.
+  const lan = validateOllamaUrl('http://192.168.1.10:11434/some/path?x=1');
+  assert.equal(lan.ok && lan.url, 'http://192.168.1.10:11434');
+  const mdns = validateOllamaUrl('http://MY-PC.local:11434');
+  assert.equal(mdns.ok && mdns.url, 'http://my-pc.local:11434');
+  const v6 = validateOllamaUrl('http://[fd00::1]:11434');
+  assert.equal(v6.ok && v6.url, 'http://[fd00:0:0:0:0:0:0:1]:11434');
+  // Smuggling attempts stay blocked.
+  assert.equal(validateOllamaUrl('http://fcevil.example:11434').ok, false);
+  assert.equal(validateOllamaUrl('http://8.8.8.8:11434').ok, false);
+  assert.equal(validateOllamaUrl('http://[2606:4700::1]:11434').ok, false);
+  assert.equal(validateOllamaUrl('http://evil.local.evil.com:11434').ok, false);
+  assert.equal(validateOllamaUrl('http://metadata.google.internal:11434').ok, false);
 });
 
 test('connection test lists models; unreachable fails soft', async () => {

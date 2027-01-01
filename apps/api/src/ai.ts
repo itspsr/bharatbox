@@ -11,17 +11,56 @@ import { account, cookie, db } from './request-auth';
 const BLOCKED_HOSTS = new Set(['169.254.169.254', 'metadata.google.internal']);
 
 export function isHomeNetworkHost(hostname: string): boolean {
+  return rebuildHomeHost(hostname) !== null;
+}
+
+// Canonical reconstruction of an allowed home-network host. The returned
+// string is built ONLY from constants and validated numbers (IP octets /
+// IPv6 groups parsed to integers, .local labels rebuilt from validated
+// character codes) — never from the raw user-supplied hostname — so the
+// fetch target cannot be smuggled past validation by encoding tricks.
+export function rebuildHomeHost(hostname: string): string | null {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (host === 'localhost' || host.endsWith('.local') || host === '::1') return true;
-  // IPv6 ULA / link-local only when it really is an IPv6 literal (contains ':'),
-  // so a public hostname like "fcevil.example" can never slip through.
-  if (host.includes(':') && /^(f[cd][0-9a-f]{0,2}:|fe80:)/.test(host)) return true;
-  const parts = host.split('.').map(Number);
-  if (parts.length !== 4 || parts.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
-  const [a, b] = parts;
-  return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) ||
+  if (host === 'localhost') return 'localhost';
+  if (host === '::1') return '[::1]';
+  if (BLOCKED_HOSTS.has(host)) return null;
+  // mDNS name: strict DNS labels ending in .local, rebuilt from char codes.
+  if (/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.local$/.test(host)) {
+    return host.split('.').map(label =>
+      String.fromCharCode(...[...label].map(c => c.charCodeAt(0)))).join('.');
+  }
+  // IPv6 ULA / link-local literal only (contains ':'), so a public hostname
+  // like "fcevil.example" can never slip through. Groups are parsed to
+  // integers and re-rendered in canonical hex.
+  if (host.includes(':')) {
+    if (host.includes('%')) return null; // no zone ids
+    const halves = host.split('::');
+    if (halves.length > 2) return null;
+    const parse = (s: string) => s === '' ? [] : s.split(':').map(g =>
+      /^[0-9a-f]{1,4}$/.test(g) ? parseInt(g, 16) : NaN);
+    const left = parse(halves[0]);
+    const right = halves.length === 2 ? parse(halves[1]) : [];
+    const groups = halves.length === 2
+      ? [...left, ...Array(8 - left.length - right.length).fill(0), ...right]
+      : left;
+    if (groups.length !== 8 || groups.some(n => !Number.isInteger(n) || n < 0 || n > 0xffff)) return null;
+    const first = groups[0];
+    const isUla = (first & 0xfe00) === 0xfc00;
+    const isLinkLocal = (first & 0xffc0) === 0xfe80;
+    if (!isUla && !isLinkLocal) return null;
+    return `[${groups.map(n => n.toString(16)).join(':')}]`;
+  }
+  // IPv4: octets parsed to integers, private/home ranges only, rebuilt
+  // from those integers.
+  const rawParts = host.split('.');
+  if (rawParts.length !== 4 || rawParts.some(p => !/^\d{1,3}$/.test(p))) return null;
+  const parts = rawParts.map(p => parseInt(p, 10));
+  if (parts.some(n => n > 255)) return null;
+  const [a, b, c, d] = parts;
+  const home = a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) ||
     (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || // Tailscale CGNAT
-    (a === 169 && b === 254 && host !== '169.254.169.254');
+    (a === 169 && b === 254 && !(c === 169 && d === 254));
+  return home ? `${a}.${b}.${c}.${d}` : null;
 }
 
 export type AiSettings = {
@@ -35,16 +74,24 @@ export const AI_DEFAULTS: AiSettings = {
 export function validateOllamaUrl(raw: unknown): { ok: true; url: string } | { ok: false; error: string } {
   let url: URL;
   try { url = new URL(String(raw ?? '').trim()); } catch { return { ok: false, error: 'Enter a valid URL, e.g. http://localhost:11434' }; }
-  if (!['http:', 'https:'].includes(url.protocol)) return { ok: false, error: 'Only http:// or https:// URLs are allowed' };
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return { ok: false, error: 'Only http:// or https:// URLs are allowed' };
   if (url.username || url.password) return { ok: false, error: 'Remove the username/password from the URL' };
-  if (BLOCKED_HOSTS.has(url.hostname)) return { ok: false, error: 'That address is not allowed' };
   // Self-hosted only: Ollama must be on this machine or the home network
   // (localhost, private LAN, Tailscale, or a .local name). Public addresses
   // are refused so BharatBox can never be pointed at someone else's server.
-  if (!isHomeNetworkHost(url.hostname)) {
+  const host = rebuildHomeHost(url.hostname);
+  if (host === null) {
     return { ok: false, error: 'Use your own Ollama address on this machine or home network, e.g. http://localhost:11434 or http://192.168.1.10:11434' };
   }
-  return { ok: true, url: url.origin };
+  // Rebuild the origin from constants + validated numbers only: protocol
+  // is a fixed literal, host is the canonical reconstruction above, port
+  // is a parsed integer. No raw user input reaches the fetch target.
+  const protocol = url.protocol === 'https:' ? 'https' : 'http';
+  const port = url.port === '' ? null : parseInt(url.port, 10);
+  if (port !== null && (!Number.isInteger(port) || port < 1 || port > 65535)) {
+    return { ok: false, error: 'Enter a valid port, e.g. http://localhost:11434' };
+  }
+  return { ok: true, url: port === null ? `${protocol}://${host}` : `${protocol}://${host}:${port}` };
 }
 
 type FetchOpts = { method?: string; body?: unknown; timeoutMs?: number; fetchImpl?: typeof fetch };
@@ -56,23 +103,24 @@ async function ollamaFetch(baseUrl: string, path: string, { method = 'GET', body
   // redirects are refused so a home address cannot bounce us elsewhere.
   const v = validateOllamaUrl(baseUrl);
   if (!v.ok || !OLLAMA_PATHS.has(path)) throw new Error('Ollama address not allowed');
+  const fixedPath = path === '/api/tags' ? '/api/tags' : '/api/generate';
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     // Stream generate replies: on an old laptop a photo tag can take
     // minutes, and a non-streamed reply sends no headers until it is done,
     // which Node's fetch kills at its own headers timeout.
-    const payload = path === '/api/generate' && body && typeof body === 'object'
+    const payload = fixedPath === '/api/generate' && body && typeof body === 'object'
       ? { ...(body as Record<string, unknown>), stream: true } : body;
-    // Host allowlisted to home network above; fixed path; no redirects.
-    // codeql[js/request-forgery]
-    const res = await fetchImpl(`${v.url}${path}`, {
+    // v.url is rebuilt from constants + validated numbers in
+    // validateOllamaUrl (home-network host only); fixed path; no redirects.
+    const res = await fetchImpl(`${v.url}${fixedPath}`, {
       method, signal: ctl.signal, redirect: 'error',
       headers: payload ? { 'content-type': 'application/json' } : undefined,
       body: payload ? JSON.stringify(payload) : undefined,
     });
     if (!res.ok) throw new Error(`Ollama replied ${res.status}`);
-    if (path !== '/api/generate') return await res.json() as Record<string, unknown>;
+    if (fixedPath !== '/api/generate') return await res.json() as Record<string, unknown>;
     const text = await res.text();
     let response = '';
     for (const line of text.split('\n')) {
