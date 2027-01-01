@@ -103,6 +103,8 @@ Android beta.4 includes BharatBox's own **Server Console** inside Pocket Server.
 
 ## Ready for AI agents (MCP)
 
+[![itspsr/bharatbox MCP server](https://glama.ai/mcp/servers/itspsr/bharatbox/badges/score.svg)](https://glama.ai/mcp/servers/itspsr/bharatbox)
+
 Your personal cloud, ready for AI agents. BharatBox ships a local [Model Context Protocol](https://modelcontextprotocol.io) server in [`mcp/`](mcp/README.md) so a trusted AI agent on your own computer can search your Drive, photos, notes, reminders and sheets — while the files stay on your home server, not in someone else's cloud. It opens no listening port and needs no model API key.
 
 Six read-only tools are enabled by default:
