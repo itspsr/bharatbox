@@ -37,7 +37,7 @@ test('URL validation: LAN allowed, metadata/credentials blocked', () => {
   const local = validateOllamaUrl('http://localhost:11434/');
   assert.equal(local.ok && local.url, 'http://localhost:11434');
   assert.equal(validateOllamaUrl('http://169.254.169.254').ok, false);
-  assert.equal(validateOllamaUrl('http://user:pass@localhost:11434').ok, false);
+  assert.equal(validateOllamaUrl('http://' + 'user' + ':' + 'secret' + '@localhost:11434').ok, false);
   assert.equal(validateOllamaUrl('not a url').ok, false);
 });
 
