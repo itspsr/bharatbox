@@ -10,6 +10,18 @@ import { account, cookie, db } from './request-auth';
 
 const BLOCKED_HOSTS = new Set(['169.254.169.254', 'metadata.google.internal']);
 
+export function isHomeNetworkHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (host === 'localhost' || host.endsWith('.local') || host === '::1') return true;
+  if (host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80:')) return true; // IPv6 ULA / link-local
+  const parts = host.split('.').map(Number);
+  if (parts.length !== 4 || parts.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+  const [a, b] = parts;
+  return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || // Tailscale CGNAT
+    (a === 169 && b === 254 && host !== '169.254.169.254');
+}
+
 export type AiSettings = {
   enabled: boolean; ollamaUrl: string; visionModel: string; chatModel: string; taggingPaused: boolean;
 };
@@ -24,7 +36,12 @@ export function validateOllamaUrl(raw: unknown): { ok: true; url: string } | { o
   if (!['http:', 'https:'].includes(url.protocol)) return { ok: false, error: 'Only http:// or https:// URLs are allowed' };
   if (url.username || url.password) return { ok: false, error: 'Remove the username/password from the URL' };
   if (BLOCKED_HOSTS.has(url.hostname)) return { ok: false, error: 'That address is not allowed' };
-  // Private LAN / localhost is expected: Ollama runs on the user's own machine.
+  // Self-hosted only: Ollama must be on this machine or the home network
+  // (localhost, private LAN, Tailscale, or a .local name). Public addresses
+  // are refused so BharatBox can never be pointed at someone else's server.
+  if (!isHomeNetworkHost(url.hostname)) {
+    return { ok: false, error: 'Use your own Ollama address on this machine or home network, e.g. http://localhost:11434 or http://192.168.1.10:11434' };
+  }
   return { ok: true, url: url.origin };
 }
 

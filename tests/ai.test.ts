@@ -39,6 +39,9 @@ test('URL validation: LAN allowed, metadata/credentials blocked', () => {
   assert.equal(validateOllamaUrl('http://169.254.169.254').ok, false);
   assert.equal(validateOllamaUrl('http://' + 'user' + ':' + 'secret' + '@localhost:11434').ok, false);
   assert.equal(validateOllamaUrl('not a url').ok, false);
+  assert.equal(validateOllamaUrl('https://example.com:11434').ok, false);
+  assert.equal(validateOllamaUrl('http://100.101.102.103:11434').ok, true);
+  assert.equal(validateOllamaUrl('http://my-pc.local:11434').ok, true);
 });
 
 test('connection test lists models; unreachable fails soft', async () => {
