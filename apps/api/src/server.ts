@@ -25,6 +25,7 @@ import { PhotosController } from './photos';
 import { SheetsController } from './sheets';
 import { RemindersController } from './reminders';
 import { PushController } from './push';
+import { AiController } from './ai';
 import { attachmentDisposition } from './preview';
 import { readFile } from 'node:fs/promises';
 import {
@@ -476,14 +477,14 @@ class BharatBoxController {
 }
 
 let dummyHash: string;
-@Module({ controllers: [VideoController, BharatBoxController, ShareController, NotesController, PhotosController, SheetsController, RemindersController, PushController] })
+@Module({ controllers: [VideoController, BharatBoxController, ShareController, NotesController, PhotosController, SheetsController, RemindersController, PushController, AiController] })
 class BharatBoxModule {}
 
 async function bootstrap() {
   admin.signupQuota(process.env.DEFAULT_QUOTA_GIB);
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   dummyHash = await hashPassword(token());
-  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push', 'sheets', 'photos', 'video', 'activity', 'host-operations', 'health-policy'].map(name =>
+  const schemas = await Promise.all(['schema', 'shares', 'notes', 'reminders', 'push', 'sheets', 'photos', 'video', 'activity', 'host-operations', 'health-policy', 'ai'].map(name =>
     readFile('apps/api/src/' + name + '.sql', 'utf8'),
   ));
   await db.query(schemas.join('\n'));
